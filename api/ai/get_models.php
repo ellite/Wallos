@@ -1,7 +1,7 @@
 <?php
 /*
 This API Endpoint accepts POST requests with a JSON body.
-- type: chatgpt, gemini, openrouter, ollama or openai-compatible
+- type: chatgpt, gemini, openrouter, martllm, ollama or openai-compatible
 - api_key (body): the provider's key. Because of this field, authenticate with the
   X-API-Key header or api_key in the query string.
 - ollama_host: for ollama and openai-compatible.
