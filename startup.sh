@@ -83,8 +83,9 @@ mkdir -p /var/www/html/images/uploads/logos/avatars
 chmod -R 755 /var/www/html/images/uploads/logos
 chown -R www-data:www-data /var/www/html/images/uploads/logos
 
-# Remove crontab for the user
-crontab -d -u root
+# Install the scheduled jobs on every start, including existing containers.
+# Removing this crontab disables renewal/cancellation reminders and email queues.
+crontab /etc/cron.d/cronjobs
 
 # Run updatenextpayment.php and wait for it to finish
 timeout 300 /usr/local/bin/php /var/www/html/endpoints/cronjobs/updatenextpayment.php || echo "Warning: updatenextpayment exited with status $?" >&2
