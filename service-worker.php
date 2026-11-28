@@ -49,6 +49,7 @@ const staticAssets = [
     'scripts/dashboard.js',
     'scripts/subscriptions.js',
     'scripts/subscription-details.js',
+    'scripts/paid-actions.js',
     'scripts/password-toggle.js',
     'scripts/stats.js',
     'scripts/settings.js',
