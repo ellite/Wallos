@@ -11,7 +11,7 @@ For 'add' and 'edit' actions (all optional for 'edit'):
 - price: the price of the subscription (float).
 - currency_id: the currency ID of the subscription (integer).
 - frequency: the payment frequency (integer).
-- cycle: the payment cycle (integer: 1-days, 2-weeks, 3-months, 4-years).
+- cycle: the payment cycle (integer: 1-days, 2-weeks, 3-months, 4-years, 5-one-time).
 - next_payment: the next payment date (YYYY-MM-DD).
 - start_date: the start date of the subscription (YYYY-MM-DD).
 - auto_renew: whether the subscription auto renews (1 or 0, default 1).
@@ -369,6 +369,9 @@ switch ($action) {
         $currencyId = $_POST['currency_id'] ?? null;
         $frequency = $_POST['frequency'] ?? null;
         $cycle = $_POST['cycle'] ?? null;
+        if (validate_frequency($cycle, 5, 5)) {
+            $frequency = 1;
+        }
         $nextPayment = $_POST['next_payment'] ?? null;
         $startDate = $_POST['start_date'] ?? date('Y-m-d');
         
@@ -422,15 +425,19 @@ switch ($action) {
         $price = floatval($price);
         $currencyId = intval($currencyId);
         $frequency = intval($frequency);
-        $cycle = validate_frequency($cycle, 1, 4) ? (int)$cycle : 0;
+        $cycle = validate_frequency($cycle, 1, 5) ? (int)$cycle : 0;
 
-        if (!in_array($cycle, [1, 2, 3, 4], true)) {
+        if (!in_array($cycle, [1, 2, 3, 4, 5], true)) {
             echo json_encode([
                 'success' => false,
                 'title' => 'Invalid parameter',
-                'message' => 'Parameter "cycle" must be 1 (Days), 2 (Weeks), 3 (Months), or 4 (Years).'
+                'message' => 'Parameter "cycle" must be 1 (Days), 2 (Weeks), 3 (Months), 4 (Years), or 5 (One-time).'
             ]);
             exit;
+        }
+
+        if ($cycle === 5) {
+            $autoRenew = 0;
         }
 
         // Validate Dates
@@ -521,6 +528,10 @@ switch ($action) {
             if (!$repRes) {
                 $replacementSubscriptionId = null;
             }
+        }
+
+        if ($cycle === 5) {
+            $autoRenew = 0;
         }
 
         // Process Logo
@@ -638,7 +649,9 @@ switch ($action) {
         $name = isset($_POST['name']) ? validate($_POST['name']) : $subscription['name'];
         $price = isset($_POST['price']) ? floatval($_POST['price']) : $subscription['price'];
         $currencyId = isset($_POST['currency_id']) ? intval($_POST['currency_id']) : $subscription['currency_id'];
-        $frequency = $_POST['frequency'] ?? $subscription['frequency'];
+        $cycle = $_POST['cycle'] ?? $subscription['cycle'];
+        $frequency = validate_frequency($cycle, 5, 5)
+            ? 1 : ($_POST['frequency'] ?? $subscription['frequency']);
         if (!validate_frequency($frequency)) {
             echo json_encode(['success' => false, 'title' => 'Invalid parameter',
                 'message' => 'Parameter "frequency" must be an integer between 1 and 366.']);
@@ -647,7 +660,7 @@ switch ($action) {
         $frequency = (int)$frequency;
 
         $cycle = $_POST['cycle'] ?? $subscription['cycle'];
-        $cycle = validate_frequency($cycle, 1, 4) ? (int)$cycle : 0;
+        $cycle = validate_frequency($cycle, 1, 5) ? (int)$cycle : 0;
         $nextPayment = isset($_POST['next_payment']) ? $_POST['next_payment'] : $subscription['next_payment'];
         
         $autoRenew = $subscription['auto_renew'];
@@ -721,13 +734,17 @@ switch ($action) {
             exit;
         }
 
-        if (!in_array($cycle, [1, 2, 3, 4], true)) {
+        if (!in_array($cycle, [1, 2, 3, 4, 5], true)) {
             echo json_encode([
                 'success' => false,
                 'title' => 'Invalid cycle',
-                'message' => 'Parameter "cycle" must be 1 (Days), 2 (Weeks), 3 (Months), or 4 (Years).'
+                'message' => 'Parameter "cycle" must be 1 (Days), 2 (Weeks), 3 (Months), 4 (Years), or 5 (One-time).'
             ]);
             exit;
+        }
+
+        if ($cycle === 5) {
+            $autoRenew = 0;
         }
 
         // Validate Dates
