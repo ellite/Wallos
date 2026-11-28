@@ -81,6 +81,7 @@ See instructions to run Wallos below.
 #### Baremetal
 
 - NGINX or APACHE websever running
+- SQLite 3.16.0 or newer (including the SQLite library used by PHP).
 - PHP 8.3 with the following modules enabled:
     - curl
     - dom
