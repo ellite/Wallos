@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/http_client.php';
 /*
   allratestoday.com, a second exchange rate provider that needs no account.
 
@@ -34,12 +35,7 @@ if (!function_exists('allratestoday_http_get')) {
      */
     function allratestoday_http_get($url, $context)
     {
-        $body = @file_get_contents($url, false, $context);
-
-        return [
-            'body' => $body,
-            'headers' => isset($http_response_header) ? $http_response_header : null,
-        ];
+        return wallos_http_get($url, $context);
     }
 }
 

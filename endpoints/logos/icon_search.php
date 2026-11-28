@@ -7,6 +7,7 @@
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/http_client.php';
 
 header('Content-Type: application/json');
 
@@ -37,6 +38,7 @@ function iconIndexFetch($url)
     curl_setopt($ch, CURLOPT_TIMEOUT, 20);
     curl_setopt($ch, CURLOPT_USERAGENT, 'Wallos');
 
+    wallos_configure_proxy($ch, $url);
     $response = curl_exec($ch);
     $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     unset($ch);

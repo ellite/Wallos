@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
 
@@ -81,10 +82,14 @@ if ($provider == 1) {
             'header' => 'apikey: ' . $newApiKey,
         ]
     ]);
-    $response = file_get_contents($testKeyUrl, false, $context);
+    $http = wallos_http_get($testKeyUrl, $context);
+    $response = $http['body'];
+    $http_response_header = $http['headers'];
 } else {
     $testKeyUrl = "http://data.fixer.io/api/latest?access_key=$newApiKey";
-    $response = file_get_contents($testKeyUrl);
+    $http = wallos_http_get($testKeyUrl);
+    $response = $http['body'];
+    $http_response_header = $http['headers'];
 }
 
 // apilayer reports the monthly quota in its response headers; keep it for the settings usage bar

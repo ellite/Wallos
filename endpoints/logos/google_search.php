@@ -6,6 +6,7 @@
   Returns the same JSON shape as search.php: {"results": [{thumbnail, image, ...}]}.
 */
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/http_client.php';
 
 header('Content-Type: application/json');
 
@@ -59,6 +60,7 @@ curl_setopt($ch, CURLOPT_URL, 'https://serpapi.com/search.json?' . $query);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_TIMEOUT, 20);
 curl_setopt($ch, CURLOPT_USERAGENT, 'Wallos');
+wallos_configure_proxy($ch, 'https://serpapi.com/search.json');
 $response = curl_exec($ch);
 $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 unset($ch);
