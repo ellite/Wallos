@@ -12,6 +12,10 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
     exit;
 }
 
+// The search may wait on several remote hosts. Release the session lock so
+// navigation and other searches from this browser can proceed meanwhile.
+session_write_close();
+
 if (isset($_GET['search'])) {
     $searchTerm = urlencode($_GET['search'] . " logo");
 
