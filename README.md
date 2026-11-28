@@ -81,6 +81,7 @@ See instructions to run Wallos below.
 #### Baremetal
 
 - NGINX or APACHE websever running
+- SQLite 3.16.0 or newer (including the SQLite library used by PHP).
 - PHP 8.3 with the following modules enabled:
     - curl
     - dom
@@ -270,6 +271,7 @@ Each user sets it up under Settings, in the AI Recommendations section: enable i
 
 **Generate Recommendations** runs it on demand; the run schedule can also repeat it weekly or monthly.
 Recommendations are based on your active subscriptions and household members, and appear on the dashboard.
+Local models can take up to five minutes to respond, especially while loading. The bundled NGINX configuration allows 330 seconds for AI generation; if you run another reverse proxy in front of Wallos, give that route the same timeout.
 When AI is enabled with a model saved and the interface language is not English, the categories section of the settings page can also translate category names into that language.
 
 A local Ollama or OpenAI-compatible server on a private address is blocked unless its host is in the [SSRF allowlist](#ssrf-allowlist).

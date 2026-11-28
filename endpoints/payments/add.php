@@ -5,6 +5,7 @@ require_once '../../includes/inputvalidation.php';
 require_once '../../includes/getsettings.php';
 require_once '../../includes/validate_endpoint.php';
 require_once '../../includes/ssrf_helper.php';
+require_once '../../includes/http_client.php';
 
 if (!file_exists('../../images/uploads/logos')) {
     mkdir('../../images/uploads/logos', 0777, true);
@@ -38,12 +39,13 @@ function getLogoFromUrl($url, $uploadDir, $name, $i18n, $settings)
         $host = parse_url($currentUrl, PHP_URL_HOST);
         $port = parse_url($currentUrl, PHP_URL_PORT) ?: (parse_url($currentUrl, PHP_URL_SCHEME) === 'https' ? 443 : 80);
         
-        $ip = gethostbyname($host);
+        $proxyDns = wallos_catalogue_proxy_dns($currentUrl);
+        $ip = $proxyDns ? null : gethostbyname($host);
 
         $is_private = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false 
                       || is_cgnat_ip($ip);
 
-        if ($is_private) {
+        if (!$proxyDns && $is_private) {
             return ["success" => false, "message" => "Invalid IP Address."];
         }
 
@@ -54,7 +56,10 @@ function getLogoFromUrl($url, $uploadDir, $name, $i18n, $settings)
         
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false); 
 
-        curl_setopt($ch, CURLOPT_RESOLVE, ["{$host}:{$port}:{$ip}"]);
+        if (!$proxyDns) {
+            curl_setopt($ch, CURLOPT_RESOLVE, ["{$host}:{$port}:{$ip}"]);
+        }
+        wallos_configure_proxy($ch, $currentUrl);
 
         $imageData = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);

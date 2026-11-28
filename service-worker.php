@@ -49,6 +49,7 @@ const staticAssets = [
     'scripts/dashboard.js',
     'scripts/subscriptions.js',
     'scripts/subscription-details.js',
+    'scripts/paid-actions.js',
     'scripts/password-toggle.js',
     'scripts/stats.js',
     'scripts/settings.js',
@@ -244,6 +245,10 @@ self.addEventListener('message', function (event) {
 self.addEventListener('fetch', function (event) {
     const request = event.request;
     const url = new URL(request.url);
+
+    // Extension and other non-HTTP requests cannot be stored in Cache API.
+    // Cross-origin resources belong to their own origin's caching policy.
+    if (!['http:', 'https:'].includes(url.protocol) || url.origin !== self.location.origin) return;
 
     // Never intercept non-GET requests (POST, etc.)
     if (request.method !== 'GET') return;

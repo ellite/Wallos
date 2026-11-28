@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/http_client.php';
 /*
   frankfurter.dev, the exchange rate provider that needs no account.
 
@@ -32,14 +33,7 @@ if (!function_exists('frankfurter_http_get')) {
      */
     function frankfurter_http_get($url, $context)
     {
-        $body = @file_get_contents($url, false, $context);
-
-        // PHP populates this only when an HTTP response actually arrived, which
-        // is what separates a refusal from an outage.
-        return [
-            'body' => $body,
-            'headers' => isset($http_response_header) ? $http_response_header : null,
-        ];
+        return wallos_http_get($url, $context);
     }
 }
 
