@@ -17,9 +17,9 @@ if (!in_array($runType, ['weekly', 'monthly'])) {
 echo "Running " . $runType . " AI Recommendations generation.\n";
 
 $stmt = $db->prepare("
-    SELECT user_id, type, api_key, model, url
+    SELECT id, user_id, type, api_key, model, url
     FROM ai_settings
-    WHERE enabled = 1
+    WHERE enabled = 1 AND selected = 1
     AND model != ''
     AND run_schedule = ?
 ");
@@ -323,8 +323,8 @@ PROMPT;
     }
 
     // Update last_successful_run
-    $updateStmt = $db->prepare("UPDATE ai_settings SET last_successful_run = CURRENT_TIMESTAMP WHERE user_id = ?");
-    $updateStmt->bindValue(1, $tempUserId, SQLITE3_INTEGER);
+    $updateStmt = $db->prepare("UPDATE ai_settings SET last_successful_run = CURRENT_TIMESTAMP WHERE id = ?");
+    $updateStmt->bindValue(1, $aiSettings['id'], SQLITE3_INTEGER);
     $updateStmt->execute();
 
     $successes++;

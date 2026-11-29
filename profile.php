@@ -1,6 +1,18 @@
 <?php
 require_once 'includes/header.php';
 
+$canResetLocalPassword = false;
+if ($userData['local_password_set'] === null || (int) $userData['local_password_set'] === 0) {
+    require_once 'includes/oidc_settings.php';
+    require_once 'includes/instance_config.php';
+    $oidcConfiguration = wallos_get_effective_oidc_configuration($db);
+    $adminSettings = wallos_get_admin_settings($db);
+    $passwordLoginDisabled = $oidcConfiguration['enabled'] === 1 && $oidcConfiguration['is_configured']
+        && (int) $oidcConfiguration['settings']['password_login_disabled'] === 1;
+    $canResetLocalPassword = !$passwordLoginDisabled
+        && $adminSettings['smtp_address'] !== '' && $adminSettings['server_url'] !== '';
+}
+
 // Fetch the avatars belonging to the logged-in user
 $uploadedAvatars = [];
 
@@ -94,21 +106,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                             <input type="email" id="email" name="email" autocomplete="email"
                                 value="<?= htmlspecialchars($userData['email']) ?>" required>
                         </div>
-                        <div class="form-group">
-                            <label for="current_password"><?= translate('current_password', $i18n) ?>:</label>
-                            <input type="password" id="current_password" name="current_password" autocomplete="current-password"
-                                <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
-                        </div>
-                        <div class="form-group">
-                            <label for="password"><?= translate('password', $i18n) ?>:</label>
-                            <input type="password" id="password" name="password" autocomplete="new-password"
-                                <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
-                        </div>
-                        <div class="form-group">
-                            <label for="confirm_password"><?= translate('confirm_password', $i18n) ?>:</label>
-                            <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password"
-                                <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
-                        </div>
+                        <?php require 'includes/profile_password_fields.php'; ?>
                         <?php
                         $currencies = array();
                         $query = "SELECT * FROM currencies WHERE user_id = :userId";

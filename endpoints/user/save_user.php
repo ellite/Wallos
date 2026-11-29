@@ -6,6 +6,7 @@ require_once '../../includes/validate_endpoint.php';
 require_once '../../includes/frankfurter.php';
 require_once '../../includes/allratestoday.php';
 require_once '../../includes/default_names.php';
+require_once '../../includes/local_password.php';
 
 if (!file_exists('../../images/uploads/logos')) {
     mkdir('../../images/uploads/logos', 0777, true);
@@ -304,13 +305,14 @@ if (
         // remember-me cookie that someone else got hold of cannot be turned
         // into a permanent takeover.
         $currentPassword = (string) ($_POST['current_password'] ?? '');
-        $stmt = $db->prepare("SELECT password FROM user WHERE id = :userId");
+        $stmt = $db->prepare("SELECT password, local_password_set FROM user WHERE id = :userId");
         $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
         $storedRow = $stmt->execute()->fetchArray(SQLITE3_ASSOC);
-        if (!$storedRow || $currentPassword === '' || !password_verify($currentPassword, $storedRow['password'])) {
+        $passwordError = wallos_profile_password_error($storedRow, $currentPassword);
+        if ($passwordError !== null) {
             echo json_encode([
                 "success" => false,
-                "message" => translate('current_password_incorrect', $i18n)
+                "message" => translate($passwordError, $i18n)
             ]);
             exit();
         }
@@ -336,7 +338,7 @@ if (
     }
 
     if (isset($_POST['password']) && $_POST['password'] != "" && !$demoMode) {
-        $sql = "UPDATE user SET avatar = :avatar, firstname = :firstname, lastname = :lastname, email = :email, password = :password, main_currency = :main_currency, language = :language WHERE id = :userId";
+        $sql = "UPDATE user SET avatar = :avatar, firstname = :firstname, lastname = :lastname, email = :email, password = :password, local_password_set = 1, main_currency = :main_currency, language = :language WHERE id = :userId";
     } else {
         $sql = "UPDATE user SET avatar = :avatar, firstname = :firstname, lastname = :lastname, email = :email, main_currency = :main_currency, language = :language WHERE id = :userId";
     }

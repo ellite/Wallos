@@ -1215,9 +1215,7 @@ document.addEventListener('DOMContentLoaded', function () {
   loadGoogleSearchUsage();
   loadFixerUsage();
 
-  if (document.getElementById("ai_type")) {
-    toggleAiInputs();
-  }
+  document.querySelectorAll("#aiProviders > .ai-provider").forEach(toggleAiInputs);
 
 });
 
@@ -1513,12 +1511,12 @@ if (foldersEl) {
   });
 }
 
-function fetch_ai_models() {
+function fetch_ai_models(row) {
   const endpoint = 'endpoints/ai/fetch_models.php';
-  const type = document.querySelector("#ai_type").value;
-  const api_key = document.querySelector("#ai_api_key").value.trim();
-  const ollama_host = document.querySelector("#ai_ollama_host").value.trim();
-  const modelSelect = document.querySelector("#ai_model");
+  const type = row.querySelector('[data-field="ai_type"]').value;
+  const api_key = row.querySelector('[data-field="ai_api_key"]').value.trim();
+  const ollama_host = row.querySelector('[data-field="ai_ollama_host"]').value.trim();
+  const modelSelect = row.querySelector('[data-field="ai_model"]');
 
   fetch(endpoint, {
     method: 'POST',
@@ -1531,13 +1529,16 @@ function fetch_ai_models() {
     .then(response => response.json())
     .then(data => {
       if (data.success) {
+        const previousModel = modelSelect.value;
         modelSelect.innerHTML = '';
         data.models.forEach(model => {
           const option = document.createElement('option');
           option.value = model.id;
           option.textContent = model.name;
           modelSelect.appendChild(option);
+          if (model.id === previousModel) option.selected = true;
         });
+        refreshAiProviderSelect();
       } else {
         showErrorMessage(data.message);
       }
@@ -1547,14 +1548,16 @@ function fetch_ai_models() {
     });
 }
 
-function toggleAiInputs() {
-  const type = document.getElementById("ai_type").value;
-  const apiKeyInput = document.getElementById("ai_api_key");
+function toggleAiInputs(row) {
+  const type = row.querySelector('[data-field="ai_type"]').value;
+  const apiKeyInput = row.querySelector('[data-field="ai_api_key"]');
   const apiKeyToggleIcon = apiKeyInput.closest(".password-field")?.querySelector(".password-toggle i");
-  const urlGroup = document.getElementById("ai_url_group");
-  const urlInput = document.getElementById("ai_ollama_host");
-  const testButtonUrl = document.getElementById("fetchModelsButton2");
-  const testButtonKey = document.getElementById("fetchModelsButton");
+  const urlGroup = row.querySelector('[data-field="ai_url_group"]');
+  const urlInput = row.querySelector('[data-field="ai_ollama_host"]');
+  const testButtonUrl = row.querySelector('[data-field="fetchModelsButton2"]');
+  const testButtonKey = row.querySelector('[data-field="fetchModelsButton"]');
+
+  apiKeyInput.closest(".password-field")?.classList.toggle("hidden", type === "ollama");
 
   // Reset key visibility
   apiKeyInput.type = "password";
@@ -1578,41 +1581,93 @@ function toggleAiInputs() {
     urlGroup.style.display = "none";
     testButtonUrl.classList.add("hidden");      // hidden anyway (group hidden)
   }
+  refreshAiProviderSelect();
 }
 
-function saveAiSettingsButton() {
-  const aiEnabled = document.querySelector("#ai_enabled").checked;
-  const aiType = document.querySelector("#ai_type").value;
-  const aiApiKey = document.querySelector("#ai_api_key").value.trim();
-  const aiOllamaHost = document.querySelector("#ai_ollama_host").value.trim();
-  const aiModel = document.querySelector("#ai_model").value;
-  const aiRunSchedule = document.querySelector("#ai_run_schedule").value;
+// Option values identify rows independently of their current position or database ID.
+function refreshAiProviderSelect() {
+  const select = document.getElementById('ai_active_provider');
+  const selectedKey = select.value;
+  const rows = Array.from(document.querySelectorAll('#aiProviders > .ai-provider'));
+  select.replaceChildren();
+  rows.forEach(row => {
+    const type = row.querySelector('[data-field="ai_type"]');
+    const model = row.querySelector('[data-field="ai_model"]').value;
+    const title = type.selectedOptions[0].textContent + (model ? ` · ${model}` : '');
+    row.querySelector('.ai-provider-title').textContent = title;
+    select.add(new Option(title, row.dataset.providerKey));
+  });
+  select.disabled = rows.length === 0;
+  if (rows.some(row => row.dataset.providerKey === selectedKey)) select.value = selectedKey;
+}
 
-  fetch('endpoints/ai/save_settings.php', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRF-Token': window.csrfToken,
-    },
-    body: JSON.stringify({ ai_enabled: aiEnabled, ai_type: aiType, api_key: aiApiKey, ollama_host: aiOllamaHost, model: aiModel, ai_run_schedule: aiRunSchedule })
-  })
-    .then(response => response.json())
-    .then(data => {
-      if (data.success) {
-        showSuccessMessage(data.message);
-        const runAiActionButton = document.querySelector("#runAiRecommendations");
-        if (data.enabled) {
-          runAiActionButton.classList.remove("hidden");
-        } else {
-          runAiActionButton.classList.add("hidden");
-        }
-      } else {
-        showErrorMessage(data.message);
-      }
-    })
-    .catch(error => {
-      showErrorMessage(translate('unknown_error'));
+let aiProviderCounter = 0;
+
+function addAiProvider() {
+  const template = document.getElementById('aiProviderTemplate');
+  const fragment = template.content.cloneNode(true);
+  const row = fragment.querySelector('.ai-provider');
+  const suffix = `new_${++aiProviderCounter}`;
+  row.querySelectorAll('[id]').forEach(input => {
+    const label = row.querySelector(`label[for="${input.id}"]`);
+    input.id = `${input.dataset.field}_${suffix}`;
+    if (label) label.htmlFor = input.id;
+  });
+  row.querySelector('details').open = true;
+  row.dataset.providerKey = suffix;
+  document.getElementById('aiProviders').appendChild(row);
+  toggleAiInputs(row);
+  refreshAiProviderSelect();
+}
+
+function removeAiProvider(button) {
+  const row = button.closest('.ai-provider');
+  row.remove();
+  refreshAiProviderSelect();
+  if (!document.querySelector('#aiProviders > .ai-provider')) {
+    document.getElementById('ai_enabled').checked = false;
+  }
+}
+
+async function saveAiSettingsButton() {
+  const button = document.getElementById('saveAiSettings');
+  const rows = Array.from(document.querySelectorAll('#aiProviders > .ai-provider'));
+  const providers = rows.map(row => {
+    const value = field => row.querySelector(`[data-field="${field}"]`).value.trim();
+    return { id: Number(row.dataset.providerId), ai_type: value('ai_type'),
+      api_key: value('ai_api_key'), ollama_host: value('ai_ollama_host'), model: value('ai_model') };
+  });
+  const activeKey = document.getElementById('ai_active_provider').value;
+  const activeIndex = rows.findIndex(row => row.dataset.providerKey === activeKey);
+  button.disabled = true;
+  try {
+    const response = await fetch('endpoints/ai/save_settings.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.csrfToken },
+      body: JSON.stringify({ providers, active_provider: activeIndex < 0 ? null : activeIndex,
+        ai_enabled: document.getElementById('ai_enabled').checked,
+        ai_run_schedule: document.getElementById('ai_run_schedule').value })
     });
+    const data = await response.json();
+    if (!data.success) {
+      showErrorMessage(data.message);
+      return;
+    }
+    rows.forEach((row, index) => {
+      row.dataset.providerId = data.provider_ids[index];
+      const type = row.querySelector('[data-field="ai_type"]');
+      row.querySelector('.ai-provider-title').textContent = `${type.selectedOptions[0].textContent} · ${providers[index].model}`;
+      row.querySelector('details').open = false;
+    });
+    document.getElementById('runAiRecommendations').classList.toggle('hidden', !data.enabled);
+    const translateButton = document.getElementById('translateCategories');
+    if (translateButton) translateButton.classList.toggle('hidden', !data.enabled);
+    showSuccessMessage(data.message);
+  } catch (error) {
+    showErrorMessage(translate('unknown_error'));
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function translateCategories() {
