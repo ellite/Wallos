@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.13.0](https://github.com/ellite/Wallos/compare/v5.12.0...v5.13.0) (2026-11-29)
+
+
+### Features
+
+* **i18n:** add Hindi (hi) translation ([#1335](https://github.com/ellite/Wallos/issues/1335)) ([b406f22](https://github.com/ellite/Wallos/commit/b406f22598407f994ab901eee7a2aa7e11f924b3))
+
 ## [5.12.0](https://github.com/ellite/Wallos/compare/v5.11.3...v5.12.0) (2026-11-29)
 
 
