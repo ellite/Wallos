@@ -18,11 +18,8 @@ if (session_status() === PHP_SESSION_NONE) {
     ]);
     session_start();
 }
-if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
-    $db->close();
-    header("Location: .");
-    exit();
-}
+// Signed-in users may also request a reset. Setting a password still requires
+// the independent, unexpired token delivered to the account's email address.
 
 $requestMode = true;
 $resetMode = false;
@@ -158,7 +155,7 @@ if (isset($_POST['password']) && $_POST['password'] != "" && isset($_POST['confi
             // spent. There is then no way to ask for another without an
             // administrator.
             $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-            $stmt = $db->prepare("UPDATE user SET password = :password WHERE id = :id");
+            $stmt = $db->prepare("UPDATE user SET password = :password, local_password_set = 1 WHERE id = :id");
             $passwordChanged = false;
 
             if ($stmt !== false) {
