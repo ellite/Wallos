@@ -1433,6 +1433,16 @@ header #avatar {
   color: inherit;
 }
 
+.account-fixer .settings-notes>p:not(:first-child) {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.account-fixer .settings-notes>p>span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .credits-list>div>span,
 .updates-list>p>span {
   color: var(--text-muted);
