@@ -1098,7 +1098,7 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
     ?>
 
     <?php
-    $sql = "SELECT * FROM ai_settings WHERE user_id = :userId LIMIT 1";
+    $sql = "SELECT * FROM ai_settings WHERE user_id = :userId AND selected = 1 LIMIT 1";
     $stmt = $db->prepare($sql);
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
@@ -1106,6 +1106,14 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
     $aiSettings = [];
     if ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         $aiSettings = $row;
+    }
+
+    $stmt = $db->prepare("SELECT * FROM ai_settings WHERE user_id = :userId ORDER BY id");
+    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $result = $stmt->execute();
+    $aiProviders = [];
+    while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
+        $aiProviders[] = $row;
     }
 
     $canTranslateCategories = !empty($aiSettings['enabled']) && !empty($aiSettings['model']) && $lang != 'en';
@@ -1504,48 +1512,77 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                 <input type="checkbox" id="ai_enabled" name="ai_enabled" <?= isset($aiSettings['enabled']) && $aiSettings['enabled'] ? "checked" : "" ?>>
                 <label for="ai_enabled" class="capitalize"><?= translate('enabled', $i18n) ?></label>
             </div>
-            <div class="form-group">
-                <label for="ai_type"><?= translate('provider', $i18n) ?>:</label>
-                <select id="ai_type" name="ai_type" onchange="toggleAiInputs()">
-                    <option value="chatgpt" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'chatgpt') ? 'selected' : '' ?>>ChatGPT</option>
-                    <option value="gemini" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'gemini') ? 'selected' : '' ?>>Gemini</option>
-                    <option value="openrouter" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'openrouter') ? 'selected' : '' ?>>OpenRouter</option>
-                    <option value="ollama" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'ollama') ? 'selected' : '' ?>>Local Ollama</option>
-                    <option value="openai-compatible" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'openai-compatible') ? 'selected' : '' ?>>OpenAI Compatible</option>
+            <div id="aiProviders">
+            <?php foreach (array_merge($aiProviders, [null]) as $providerIndex => $provider):
+                $isTemplate = $provider === null;
+                $provider = $provider ?? [];
+                $providerNames = ['chatgpt' => 'ChatGPT', 'gemini' => 'Gemini', 'openrouter' => 'OpenRouter', 'ollama' => 'Local Ollama', 'openai-compatible' => 'OpenAI Compatible'];
+            ?>
+            <?php if ($isTemplate): ?><template id="aiProviderTemplate"><?php endif; ?>
+            <div class="ai-provider" data-provider-id="<?= (int) ($provider['id'] ?? 0) ?>" data-provider-key="provider_<?= (int) ($provider['id'] ?? 0) ?>">
+                <details>
+                    <summary class="ai-provider-heading">
+                        <span class="ai-provider-title"><?= htmlspecialchars(($providerNames[$provider['type'] ?? 'chatgpt'] ?? '') . (!empty($provider['model']) ? ' · ' . $provider['model'] : '')) ?></span>
+                        <button type="button" class="button secondary-button thin" onclick="removeAiProvider(this)"><?= translate('delete', $i18n) ?></button>
+                    </summary>
+                    <div class="ai-provider-fields">
+                        <div class="form-group">
+                            <label for="ai_type_<?= $providerIndex ?>"><?= translate('provider', $i18n) ?>:</label>
+                            <select id="ai_type_<?= $providerIndex ?>" data-field="ai_type" name="ai_type" onchange="toggleAiInputs(this.closest('.ai-provider'))">
+                                <option value="chatgpt" <?= (isset($provider['type']) && $provider['type'] == 'chatgpt') ? 'selected' : '' ?>>ChatGPT</option>
+                                <option value="gemini" <?= (isset($provider['type']) && $provider['type'] == 'gemini') ? 'selected' : '' ?>>Gemini</option>
+                                <option value="openrouter" <?= (isset($provider['type']) && $provider['type'] == 'openrouter') ? 'selected' : '' ?>>OpenRouter</option>
+                                <option value="ollama" <?= (isset($provider['type']) && $provider['type'] == 'ollama') ? 'selected' : '' ?>>Local Ollama</option>
+                                <option value="openai-compatible" <?= (isset($provider['type']) && $provider['type'] == 'openai-compatible') ? 'selected' : '' ?>>OpenAI Compatible</option>
+                            </select>
+                        </div>
+                        <div class="form-group-inline" id="ai_url_group_<?= $providerIndex ?>" data-field="ai_url_group"
+                            <?= (!isset($provider['type']) || !in_array($provider['type'], ['ollama', 'openai-compatible'])) ? 'style="display:none"' : '' ?>>
+                            <input type="text" id="ai_ollama_host_<?= $providerIndex ?>" data-field="ai_ollama_host" name="ai_ollama_host" autocomplete="off"
+                                placeholder="<?= (isset($provider['type']) && $provider['type'] == 'openai-compatible') ? 'http://localhost:11434/v1' : 'http://localhost:11434' ?>"
+                                value="<?= isset($provider['url']) ? htmlspecialchars($provider['url']) : '' ?>" />
+                                <button type="button" id="fetchModelsButton2_<?= $providerIndex ?>" data-field="fetchModelsButton2"
+                                    class="button thin <?= (!isset($provider['type']) || $provider['type'] != 'ollama') ? 'hidden' : '' ?>"
+                                    onclick="fetch_ai_models(this.closest('.ai-provider'))">
+                                    <?= translate('test', $i18n) ?>
+                                </button>
+                        </div>
+                        <div class="form-group-inline">
+                            <input type="password" id="ai_api_key_<?= $providerIndex ?>" data-field="ai_api_key" name="ai_api_key" autocomplete="off"
+                                class="<?= (isset($provider['type']) && $provider['type'] == 'ollama') ? 'hidden' : '' ?>"
+                                placeholder="<?= translate('api_key', $i18n) ?>"
+                                value="<?= isset($provider['api_key']) ? htmlspecialchars($provider['api_key']) : '' ?>" />
+                            <button type="button" id="fetchModelsButton_<?= $providerIndex ?>" data-field="fetchModelsButton" class="button thin" onclick="fetch_ai_models(this.closest('.ai-provider'))">
+                                <?= translate('test', $i18n) ?>
+                            </button>
+                        </div>
+                        <div class="form-group">
+                            <label for="ai_model_<?= $providerIndex ?>"><?= translate('ai_model', $i18n) ?>:</label>
+                            <select id="ai_model_<?= $providerIndex ?>" data-field="ai_model" name="ai_model" onchange="refreshAiProviderSelect()">
+                                <option value=""><?= translate('select_ai_model', $i18n) ?></option>
+                                <?php if (!empty($provider['model'])): ?>
+                                    <option value="<?= htmlspecialchars($provider['model']) ?>" selected>
+                                        <?= htmlspecialchars($provider['model']) ?>
+                                    </option>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                    </div>
+                </details>
+            </div>
+            <?php if ($isTemplate): ?></template><?php endif; ?>
+            <?php endforeach; ?>
+            </div>
+            <button type="button" class="button secondary-button thin" onclick="addAiProvider()"><?= translate('add_ai_provider', $i18n) ?></button>
+            <div class="form-group ai-active-provider">
+                <label for="ai_active_provider"><?= translate('active_ai_provider', $i18n) ?>:</label>
+                <select id="ai_active_provider" name="ai_active_provider" <?= !$aiProviders ? 'disabled' : '' ?>>
+                    <?php foreach ($aiProviders as $provider): ?>
+                        <option value="provider_<?= (int) $provider['id'] ?>" <?= !empty($provider['selected']) ? 'selected' : '' ?>><?= htmlspecialchars(($providerNames[$provider['type']] ?? $provider['type']) . ' · ' . $provider['model']) ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
-            <div class="form-group-inline" id="ai_url_group" 
-                <?= (!isset($aiSettings['type']) || !in_array($aiSettings['type'], ['ollama', 'openai-compatible'])) ? 'style="display:none"' : '' ?>>
-                <input type="text" id="ai_ollama_host" name="ai_ollama_host" autocomplete="off"
-                    placeholder="<?= (isset($aiSettings['type']) && $aiSettings['type'] == 'openai-compatible') ? 'http://localhost:11434/v1' : 'http://localhost:11434' ?>"
-                    value="<?= isset($aiSettings['url']) ? htmlspecialchars($aiSettings['url']) : '' ?>" />
-                    <button type="button" id="fetchModelsButton2" 
-                        class="button thin <?= (!isset($aiSettings['type']) || $aiSettings['type'] != 'ollama') ? 'hidden' : '' ?>" 
-                        onclick="fetch_ai_models()">
-                        <?= translate('test', $i18n) ?>
-                    </button>
-            </div>
-            <div class="form-group-inline">
-                <input type="password" id="ai_api_key" name="ai_api_key" autocomplete="off"
-                    class="<?= (isset($aiSettings['type']) && $aiSettings['type'] == 'ollama') ? 'hidden' : '' ?>"
-                    placeholder="<?= translate('api_key', $i18n) ?>"
-                    value="<?= isset($aiSettings['api_key']) ? htmlspecialchars($aiSettings['api_key']) : '' ?>" />
-                <button type="button" id="fetchModelsButton" class="button thin" onclick="fetch_ai_models()">
-                    <?= translate('test', $i18n) ?>
-                </button>
-            </div>
-            <div class="form-group">
-                <label for="ai_model"><?= translate('ai_model', $i18n) ?>:</label>
-                <select id="ai_model" name="ai_model">
-                    <option value=""><?= translate('select_ai_model', $i18n) ?></option>
-                    <?php if (!empty($aiSettings['model'])): ?>
-                        <option value="<?= htmlspecialchars($aiSettings['model']) ?>" selected>
-                            <?= htmlspecialchars($aiSettings['model']) ?>
-                        </option>
-                    <?php endif; ?>
-                </select>
-            </div>
-            <div class="form-group">
+            <div class="form-group ai-run-schedule">
                 <label for="ai_run_schedule" class="flex"><?= translate('run_schedule', $i18n) ?>:</label>
                 <select id="ai_run_schedule" name="ai_run_schedule">
                     <option value="manual" <?= (isset($aiSettings['run_schedule']) && $aiSettings['run_schedule'] == 'manual') ? 'selected' : '' ?>><?= translate('manually', $i18n) ?>

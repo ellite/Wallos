@@ -5104,3 +5104,47 @@ body.details-open {
   background-color: var(--box-background-color);
   cursor: pointer;
 }
+
+.ai-provider {
+  border: 1px solid var(--border-color, #8888);
+  border-radius: 8px;
+  padding: 8px 20px;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+
+.ai-provider-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ai-provider summary {
+  cursor: pointer;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.ai-provider-fields {
+  padding-top: 8px;
+}
+
+.ai-provider-heading::before {
+  content: '▸';
+}
+
+.ai-provider details[open] > summary::before {
+  content: '▾';
+}
+
+.ai-provider-title {
+  flex: 1;
+  min-width: 100px;
+}
+
+.account-ai-settings .ai-active-provider,
+.account-ai-settings .ai-run-schedule {
+  margin-top: 20px;
+}
