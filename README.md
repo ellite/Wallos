@@ -81,15 +81,31 @@ This fork extends Wallos into a complete two-way personal cashflow manager by in
 
 ### Quick Start (This Fork)
 
-To run this fork locally with Income tracking enabled:
+To run this fork with Income tracking enabled:
+
+#### Option A: Docker Compose (Recommended)
 
 ```bash
 # 1. Clone this repository
 git clone https://github.com/Nathair/Wallos.git
 cd Wallos
 
-# 2. Start with Docker Compose (builds the local container)
-docker compose up -d --build
+# 2. Start container (pulls prebuilt image ghcr.io/nathair/wallos:latest)
+docker compose up -d
+```
+
+*(Optional: to build locally from source instead of pulling from GHCR, run `docker compose up -d --build`)*
+
+#### Option B: Standalone Docker Run
+
+```bash
+docker run -d --name wallos \
+  -v /path/to/config/wallos/db:/var/www/html/db \
+  -v /path/to/config/wallos/logos:/var/www/html/images/uploads/logos \
+  -e TZ=Europe/Berlin \
+  -p 8282:80 \
+  --restart unless-stopped \
+  ghcr.io/nathair/wallos:latest
 ```
 
 The application will be accessible at `http://localhost:8282`.
@@ -212,8 +228,9 @@ bellamy/wallos:latest
 services:
   wallos:
     container_name: wallos
-    build: .
-    image: wallos-custom:latest
+    image: ghcr.io/nathair/wallos:latest
+    # Uncomment the line below to build locally from source:
+    # build: .
     ports:
       - "8282:80/tcp"
     environment:
