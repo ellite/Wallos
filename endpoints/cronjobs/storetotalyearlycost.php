@@ -73,6 +73,25 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     } else {
         echo "Error inserting total yearly cost for user " . $userId . "<br />\n";
     }
+
+    $incomeTableExists = (bool) $db->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='incomes'");
+    $yearlyIncomeTableExists = (bool) $db->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='total_yearly_income'");
+    if ($incomeTableExists && $yearlyIncomeTableExists) {
+        $totalYearlyIncome = 0;
+        $incStmt = $db->prepare("SELECT * FROM incomes WHERE user_id = :userId AND inactive = 0");
+        $incStmt->bindParam(':userId', $userId, SQLITE3_INTEGER);
+        $resIncomes = $incStmt->execute();
+        while ($resIncomes && ($rowInc = $resIncomes->fetchArray(SQLITE3_ASSOC))) {
+            $convertedIncome = getPriceConverted($rowInc['price'], $rowInc['currency_id'], $db, $userId);
+            $totalYearlyIncome += getPricePerMonth($rowInc['cycle'], $rowInc['frequency'], $convertedIncome) * 12;
+        }
+        $insInc = $db->prepare("INSERT INTO total_yearly_income (user_id, date, cost, currency) VALUES (:userId, :date, :cost, :currency)");
+        $insInc->bindParam(':userId', $userId, SQLITE3_INTEGER);
+        $insInc->bindParam(':date', $currentDateString, SQLITE3_TEXT);
+        $insInc->bindParam(':cost', $totalYearlyIncome, SQLITE3_FLOAT);
+        $insInc->bindParam(':currency', $userCurrencyId, SQLITE3_INTEGER);
+        $insInc->execute();
+    }
     } catch (Throwable $e) {
         error_log('Skipping yearly cost for user ' . $row['id'] . ': ' . $e->getMessage());
     }

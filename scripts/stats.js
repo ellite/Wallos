@@ -257,6 +257,65 @@ function loadHorizontalBarGraph(container, dataPoints, currency, run) {
     chart.render();
 }
 
+function loadCashflowBarGraph(container, labels, incomeValues, expenseValues, currency, incomeLabel, expenseLabel, run) {
+    if (!run) return;
+    const el = document.getElementById(container);
+    if (!el) return;
+
+    const t = _chartTheme();
+    const cs = getComputedStyle(document.documentElement);
+    const successColor = cs.getPropertyValue('--success-color').trim() || '#16A34A';
+    const fmt = val => currency
+        ? new Intl.NumberFormat(navigator.language, { style: 'currency', currency }).format(val)
+        : new Intl.NumberFormat(navigator.language).format(val);
+
+    const chart = new ApexCharts(el, {
+        chart: {
+            type: 'bar',
+            height: 320,
+            background: 'transparent',
+            fontFamily: t.font,
+            toolbar: { show: false },
+            zoom: { enabled: false },
+        },
+        theme: { mode: t.dark ? 'dark' : 'light' },
+        series: [
+            { name: incomeLabel, data: incomeValues },
+            { name: expenseLabel, data: expenseValues },
+        ],
+        xaxis: {
+            categories: labels,
+            labels: { style: { fontFamily: t.font, colors: t.text } },
+        },
+        yaxis: {
+            labels: {
+                formatter: fmt,
+                style: { fontFamily: t.font, colors: t.text },
+            },
+        },
+        colors: [successColor, t.main],
+        plotOptions: {
+            bar: {
+                columnWidth: '60%',
+                borderRadius: 4,
+                borderRadiusApplication: 'end',
+            },
+        },
+        dataLabels: { enabled: false },
+        grid: { borderColor: t.border },
+        tooltip: {
+            style: { fontFamily: t.font },
+            y: { formatter: fmt },
+        },
+        legend: {
+            show: true,
+            labels: { colors: t.text },
+            fontFamily: t.font,
+        },
+    });
+    chart.render();
+}
+
 
 function closeSubMenus() {
     var subMenus = document.querySelectorAll('.filtermenu-submenu-content');

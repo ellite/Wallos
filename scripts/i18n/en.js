@@ -69,4 +69,13 @@ let i18n = {
   failed_add_folder: "Failed to add folder",
   failed_save_folder: "Failed to save folder",
   failed_remove_folder: "Failed to remove folder",
+  // Income
+  income_deleted: "Income deleted",
+  error_deleting_income: "Error deleting income",
+  failed_to_load_income: "Failed to load income",
+  edit_income: "Edit income",
+  add_income: "Add income",
+  confirm_delete_income: "Are you sure you want to delete this income entry?",
+  no_incomes_selected: "No income entries selected",
+  confirm_bulk_delete_income: "Delete {count} income entry(ies)? This cannot be undone.",
 }

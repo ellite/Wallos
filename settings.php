@@ -107,12 +107,22 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
             <div class="form-group-inline">
                 <label for="monthly_budget"><?= $userData['currency_symbol'] ?></label>
                 <input type="number" id="monthly_budget" name="monthly_budget" autocomplete="off" value="<?= $userData['budget'] ?>"
-                    placeholder="Budget">
+                    placeholder="Budget" <?= !empty($userData['budget_from_income']) ? 'disabled' : '' ?>>
                 <input type="submit" value="<?= translate('save', $i18n) ?>" id="saveMonthlyBudget" onClick="saveMonthlyBudget()" />
+            </div>
+            <div class="form-group-inline">
+                <input type="checkbox" id="budget_from_income" name="budget_from_income" <?= !empty($userData['budget_from_income']) ? 'checked' : '' ?>
+                    onChange="toggleBudgetFromIncome()">
+                <label for="budget_from_income">
+                    <?= translate('budget_from_income', $i18n) ?>
+                </label>
             </div>
             <div class="settings-notes">
                 <p>
                     <i class="fa-solid fa-circle-info"></i> <?= translate('monthly_budget_info', $i18n) ?>
+                </p>
+                <p id="budgetFromIncomeInfo" <?= !empty($userData['budget_from_income']) ? '' : 'hidden' ?>>
+                    <i class="fa-solid fa-circle-info"></i> <?= translate('budget_from_income_info', $i18n) ?>
                 </p>
             </div>
         </div>

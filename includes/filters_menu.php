@@ -1,10 +1,13 @@
-<?php require_once __DIR__ . '/default_names.php'; ?>
+<?php
+require_once __DIR__ . '/default_names.php';
+$isIncomeFilterMenu = !empty($incomeFilterMode);
+?>
 <div class="filtermenu-content">
   <?php
   if (count($members) > 1) {
     ?>
     <div class="filtermenu-submenu">
-      <div class="filter-title" onClick="toggleSubMenu('member')"><?= translate("member", $i18n) ?></div>
+      <div class="filter-title" onClick="toggleSubMenu('member')"><?= translate($isIncomeFilterMenu ? "received_by" : "member", $i18n) ?></div>
       <div class="filtermenu-submenu-content" id="filter-member">
         <?php
         foreach ($members as $member) {
@@ -100,7 +103,7 @@
   if (count($payment_methods) > 1) {
     ?>
     <div class="filtermenu-submenu">
-      <div class="filter-title" onClick="toggleSubMenu('payment')"><?= translate("payment_method", $i18n) ?></div>
+      <div class="filter-title" onClick="toggleSubMenu('payment')"><?= translate($isIncomeFilterMenu ? "payout_method" : "payment_method", $i18n) ?></div>
       <div class="filtermenu-submenu-content" id="filter-payment">
         <?php
         foreach ($payment_methods as $payment) {
@@ -159,10 +162,10 @@
   </div>
 
   <div class="filtermenu-submenu">
-    <div class="filter-title" onClick="toggleSubMenu('paid_status')"><?= translate("payment_status", $i18n) ?></div>
+    <div class="filter-title" onClick="toggleSubMenu('paid_status')"><?= translate($isIncomeFilterMenu ? "receipt_status" : "payment_status", $i18n) ?></div>
     <div class="filtermenu-submenu-content" id="filter-paid_status">
-      <div class="filter-item capitalize" data-paidstatus="paid"><?= translate("paid", $i18n) ?></div>
-      <div class="filter-item capitalize" data-paidstatus="unpaid"><?= translate("unpaid", $i18n) ?></div>
+      <div class="filter-item capitalize" data-paidstatus="paid"><?= translate($isIncomeFilterMenu ? "received" : "paid", $i18n) ?></div>
+      <div class="filter-item capitalize" data-paidstatus="unpaid"><?= translate($isIncomeFilterMenu ? "pending_confirmation" : "unpaid", $i18n) ?></div>
     </div>
   </div>
 

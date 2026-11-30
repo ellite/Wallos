@@ -18,7 +18,7 @@ if ($userIdToDelete == 1 || $userIdToDelete != $userId) {
     // Collect this account's uploaded logo files before its rows go, so they
     // can be removed from disk afterwards if nothing else references them.
     $logoFilesToCheck = [];
-    $logoQuery = $db->prepare('SELECT logo, logo_variant FROM subscriptions WHERE user_id = :id');
+    $logoQuery = $db->prepare('SELECT logo, logo_variant FROM subscriptions WHERE user_id = :id UNION ALL SELECT logo, logo_variant FROM incomes WHERE user_id = :id');
     $logoQuery->bindValue(':id', $userIdToDelete, SQLITE3_INTEGER);
     $logoResult = $logoQuery->execute();
     while ($logoResult && ($logoRow = $logoResult->fetchArray(SQLITE3_ASSOC))) {
@@ -49,6 +49,23 @@ if ($userIdToDelete == 1 || $userIdToDelete != $userId) {
     $stmt = $db->prepare('DELETE FROM subscriptions WHERE user_id = :id');
     $stmt->bindValue(':id', $userIdToDelete, SQLITE3_INTEGER);
     $result = $stmt->execute();
+
+    // Delete incomes
+    $stmt = $db->prepare('DELETE FROM income_categories WHERE income_id IN (SELECT id FROM incomes WHERE user_id = :id)');
+    $stmt->bindValue(':id', $userIdToDelete, SQLITE3_INTEGER);
+    $stmt->execute();
+
+    $stmt = $db->prepare('DELETE FROM income_payers WHERE income_id IN (SELECT id FROM incomes WHERE user_id = :id)');
+    $stmt->bindValue(':id', $userIdToDelete, SQLITE3_INTEGER);
+    $stmt->execute();
+
+    $stmt = $db->prepare('DELETE FROM incomes WHERE user_id = :id');
+    $stmt->bindValue(':id', $userIdToDelete, SQLITE3_INTEGER);
+    $stmt->execute();
+
+    $stmt = $db->prepare('DELETE FROM total_yearly_income WHERE user_id = :id');
+    $stmt->bindValue(':id', $userIdToDelete, SQLITE3_INTEGER);
+    $stmt->execute();
 
     // Delete settings
     $stmt = $db->prepare('DELETE FROM settings WHERE user_id = :id');

@@ -68,7 +68,7 @@ wallos_test('missing or invalid cookies default to light, same as the pre-auth p
 wallos_test('every shortcut icon declares its type, and the shortcut/icon set is unchanged', function () {
     $manifest = render_manifest(['theme' => 'light']);
 
-    assert_same(6, count($manifest['shortcuts']), 'all six dashboard shortcuts are still present');
+    assert_same(7, count($manifest['shortcuts']), 'all seven dashboard shortcuts are still present');
     foreach ($manifest['shortcuts'] as $shortcut) {
         foreach ($shortcut['icons'] as $icon) {
             assert_same('image/png', $icon['type'] ?? null, $shortcut['name'] . ' shortcut icon declares its type');

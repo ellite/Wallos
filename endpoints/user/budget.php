@@ -35,6 +35,12 @@ if (isset($data['use_custom_period'])) {
     $binds[':useCustomPeriod'] = ['value' => $useCustomPeriod, 'type' => SQLITE3_INTEGER];
 }
 
+if (isset($data['budget_from_income'])) {
+    $budgetFromIncome = filter_var($data['budget_from_income'], FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
+    $sets[] = 'budget_from_income = :budgetFromIncome';
+    $binds[':budgetFromIncome'] = ['value' => $budgetFromIncome, 'type' => SQLITE3_INTEGER];
+}
+
 // The period shapes the statistics on its own, so it is saved whether or not an
 // amount to budget against came with it.
 if (isset($data['budget_period_type']) || isset($data['budget_period_anchor_date'])) {

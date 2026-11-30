@@ -4,8 +4,12 @@ require_once __DIR__ . '/currency_rates.php';
 require_once __DIR__ . '/default_names.php';
 require_once __DIR__ . '/subscription_payers.php';
 require_once __DIR__ . '/subscription_categories.php';
+require_once __DIR__ . '/income_payers.php';
+require_once __DIR__ . '/income_categories.php';
+require_once __DIR__ . '/upcoming_incomes.php';
 require_once __DIR__ . '/payments_due.php';
 
+if (!function_exists('getPricePerMonth')) {
 function getPricePerMonth($cycle, $frequency, $price)
 {
     $frequency = max(1, (int)$frequency);
@@ -26,10 +30,13 @@ function getPricePerMonth($cycle, $frequency, $price)
             return 0;
     }
 }
+}
 
-function getPriceConverted($price, $currency, $database, $userId)
+if (!function_exists('getPriceConverted')) {
+function getPriceConverted($price, $currency, $database, $userId = null)
 {
     return wallos_convert_price($price, $currency, $database, $userId);
+}
 }
 
 // Get categories
@@ -97,6 +104,30 @@ $r = $stmt->execute();
 $menuPaymentCounts = [];
 while ($row = $r->fetchArray(SQLITE3_ASSOC)) {
     $menuPaymentCounts[$row['payment_method_id']] = $row['cnt'];
+}
+
+$hasIncomesTable = (bool) $db->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='incomes'");
+if ($hasIncomesTable) {
+    $stmt = $db->prepare("SELECT ic.category_id AS category_id, COUNT(*) as cnt FROM income_categories ic JOIN incomes i ON i.id = ic.income_id WHERE i.user_id = :userId GROUP BY ic.category_id");
+    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $r = $stmt->execute();
+    while ($r && ($row = $r->fetchArray(SQLITE3_ASSOC))) {
+        $menuCategoryCounts[$row['category_id']] = ($menuCategoryCounts[$row['category_id']] ?? 0) + $row['cnt'];
+    }
+
+    $stmt = $db->prepare("SELECT ip.payer_id AS payer_user_id, COUNT(*) as cnt FROM income_payers ip JOIN incomes i ON i.id = ip.income_id WHERE i.user_id = :userId GROUP BY ip.payer_id");
+    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $r = $stmt->execute();
+    while ($r && ($row = $r->fetchArray(SQLITE3_ASSOC))) {
+        $menuMemberCounts[$row['payer_user_id']] = ($menuMemberCounts[$row['payer_user_id']] ?? 0) + $row['cnt'];
+    }
+
+    $stmt = $db->prepare("SELECT payment_method_id, COUNT(*) as cnt FROM incomes WHERE user_id = :userId AND inactive = 0 GROUP BY payment_method_id");
+    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $r = $stmt->execute();
+    while ($r && ($row = $r->fetchArray(SQLITE3_ASSOC))) {
+        $menuPaymentCounts[$row['payment_method_id']] = ($menuPaymentCounts[$row['payment_method_id']] ?? 0) + $row['cnt'];
+    }
 }
 
 $activeSubscriptions = 0;
@@ -337,11 +368,165 @@ $useCustomPeriod = !empty($userData['use_custom_period']);
 $periodScopesStatistics = $useCustomPeriod && $periodDiffersFromCalendarMonth;
 
 $amountNeededThisPeriod = computeAmountNeededInPeriod($subscriptions ?? [], $today, $budgetPeriodEnd, $db, $userId);
+$totalCostInFullPeriod = computeAmountNeededInPeriod($subscriptions ?? [], $budgetPeriodStart, $budgetPeriodEnd, $db, $userId);
+
+// --- Income & Cashflow calculations ---
+$incomes = [];
+$activeIncomes = 0;
+$inactiveIncomes = 0;
+$oneTimeIncomesCount = 0;
+$totalIncomePerMonth = 0;
+$totalIncomePerYear = 0;
+$expectedIncomeThisMonth = 0;
+$expectedIncomeThisPeriod = 0;
+$totalIncomeInFullPeriod = 0;
+$largestIncome = ['price' => 0];
+$incomeCategoryCost = [];
+foreach ($categories as $cid => $catRow) {
+    $incomeCategoryCost[$cid] = ['cost' => 0, 'name' => $catRow['name']];
+}
+$incomeMemberCost = [];
+foreach ($members as $mid => $memRow) {
+    $incomeMemberCost[$mid] = ['cost' => 0, 'name' => $memRow['name']];
+}
+
+if ($hasIncomesTable) {
+    $incQuery = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_income_id, start_date, auto_renew, paid_at FROM incomes";
+    $incConditions = ["user_id = :userId"];
+    $incParams = [':userId' => $userId];
+
+    if (!empty($filteredMemberIds)) {
+        $incConditions[] = incomePayerFilterCondition($filteredMemberIds, $incParams);
+    }
+    if (!empty($filteredCategoryIds)) {
+        $incConditions[] = incomeCategoryFilterCondition($filteredCategoryIds, $incParams);
+    }
+    if (isset($_GET['payment']) && $_GET['payment'] !== '') {
+        $paymentIds = array_map('intval', explode(',', $_GET['payment']));
+        $incConditions[] = "payment_method_id IN (" . implode(',', $paymentIds) . ")";
+    }
+
+    $incQuery .= " WHERE " . implode(' AND ', $incConditions);
+    $incStmt = $db->prepare($incQuery);
+    foreach ($incParams as $key => $value) {
+        $incStmt->bindValue($key, $value, SQLITE3_INTEGER);
+    }
+    $incResult = $incStmt->execute();
+    while ($incResult && ($row = $incResult->fetchArray(SQLITE3_ASSOC))) {
+        $incomes[] = $row;
+    }
+
+    if (!empty($incomes)) {
+        $payersByIncome = getPayersByIncome($db, $incomes);
+        $categoriesByIncome = getCategoriesByIncome($db, $incomes);
+
+        foreach ($incomes as $income) {
+            $incCycle = (int) $income['cycle'];
+            $incFreq = max(1, (int) $income['frequency']);
+            $incCurrency = $income['currency_id'];
+            if ($incCurrency != $userData['main_currency']) {
+                $usesMultipleCurrencies = true;
+            }
+
+            $incPayerIds = $payersByIncome[$income['id']] ?? [];
+            $incCatIds = $categoriesByIncome[$income['id']] ?? [];
+
+            $convertedIncome = getPriceConverted($income['price'], $incCurrency, $db, $userId);
+            $monthlyIncomeFull = getPricePerMonth($incCycle, $incFreq, $convertedIncome);
+
+            $share = 1;
+            if (!empty($filteredMemberIds) && count($incPayerIds) > 0) {
+                $share = count(array_intersect($incPayerIds, $filteredMemberIds)) / count($incPayerIds);
+            }
+            if (!empty($filteredCategoryIds) && count($incCatIds) > 0) {
+                $share *= count(array_intersect($incCatIds, $filteredCategoryIds)) / count($incCatIds);
+            }
+
+            $convertedIncome *= $share;
+            $monthlyIncome = $monthlyIncomeFull * $share;
+
+            if ((int) $income['inactive'] === 0) {
+                if ($incCycle !== 5) {
+                    $activeIncomes++;
+                    $totalIncomePerMonth += $monthlyIncome;
+
+                    $payerShare = count($incPayerIds) > 0 ? $monthlyIncomeFull / count($incPayerIds) : 0;
+                    foreach ($incPayerIds as $pid) {
+                        if (isset($incomeMemberCost[$pid])) {
+                            $incomeMemberCost[$pid]['cost'] += $payerShare;
+                        }
+                    }
+
+                    $catShare = count($incCatIds) > 0 ? $monthlyIncomeFull / count($incCatIds) : 0;
+                    foreach ($incCatIds as $cid) {
+                        if (isset($incomeCategoryCost[$cid])) {
+                            $incomeCategoryCost[$cid]['cost'] += $catShare;
+                        }
+                    }
+
+                    if ($monthlyIncome > $largestIncome['price']) {
+                        $largestIncome = [
+                            'price' => $monthlyIncome,
+                            'name' => $income['name'],
+                            'logo' => $income['logo'],
+                            'logo_text_color' => $income['logo_text_color'] ?? null,
+                            'logo_variant' => $income['logo_variant'] ?? null,
+                        ];
+                    }
+
+                    $nextIncDate = DateTime::createFromFormat('Y-m-d', trim($income['next_payment']));
+                    $todayVal = new DateTime('today');
+                    $endOfMonth = new DateTime('last day of this month');
+                    if ($nextIncDate && $nextIncDate >= $todayVal && $nextIncDate <= $endOfMonth) {
+                        $daysRem = $endOfMonth->diff($nextIncDate)->days + 1;
+                        $times = getPaymentsDueInRemainingDays($incCycle, $incFreq, $daysRem);
+                        $expectedIncomeThisMonth += $convertedIncome * $times;
+                    }
+                } else {
+                    $oneTimeIncomesCount++;
+                    $nextIncDate = DateTime::createFromFormat('Y-m-d', trim($income['next_payment']));
+                    $todayVal = new DateTime('today');
+                    $endOfMonth = new DateTime('last day of this month');
+                    $startOfMonth = new DateTime('first day of this month');
+                    if ($nextIncDate && $nextIncDate >= $startOfMonth && $nextIncDate <= $endOfMonth) {
+                        $catShare = count($incCatIds) > 0 ? $convertedIncome / count($incCatIds) : 0;
+                        foreach ($incCatIds as $cid) {
+                            if (isset($incomeCategoryCost[$cid])) {
+                                $incomeCategoryCost[$cid]['cost'] += $catShare;
+                            }
+                        }
+                    }
+                    if ($nextIncDate && $nextIncDate >= $todayVal && $nextIncDate <= $endOfMonth && !isIncomeReceived($income['paid_at'] ?? null, 5, 1, $income['next_payment'], $income['auto_renew'] ?? 1)) {
+                        $expectedIncomeThisMonth += $convertedIncome;
+                    }
+                }
+            } else {
+                $inactiveIncomes++;
+            }
+        }
+
+        $totalIncomePerYear = $totalIncomePerMonth * 12;
+        $expectedIncomeThisPeriod = computeAmountNeededInPeriod($incomes, $today, $budgetPeriodEnd, $db, $userId);
+        $totalIncomeInFullPeriod = computeAmountNeededInPeriod($incomes, $budgetPeriodStart, $budgetPeriodEnd, $db, $userId);
+    }
+}
+
+$netMonthlyBalance = $totalIncomePerMonth - $totalCostPerMonth;
+$netYearlyBalance = $totalIncomePerYear - $totalCostPerYear;
+$netPeriodBalance = $totalIncomeInFullPeriod - $totalCostInFullPeriod;
+
+$budgetFromIncome = !empty($userData['budget_from_income']);
+$effectiveMonthlyBudget = ($budgetFromIncome && $totalIncomePerMonth > 0)
+    ? $totalIncomePerMonth
+    : ($userData['budget'] ?? 0);
+$effectivePeriodBudget = ($budgetFromIncome && $totalIncomeInFullPeriod > 0)
+    ? $totalIncomeInFullPeriod
+    : ($userData['period_budget'] ?? 0);
 
 $showVsMonthlyBudgetGraph = false;
 $vsMonthlyBudgetDataPoints = [];
-if (isset($userData['budget']) && $userData['budget'] > 0) {
-    $monthlyBudget = $userData['budget'];
+if ($effectiveMonthlyBudget > 0) {
+    $monthlyBudget = $effectiveMonthlyBudget;
     $monthlyBudgetLeft = max(0, $monthlyBudget - $totalCostPerMonth);
     $monthlyBudgetUsed = min(100, ($totalCostPerMonth / $monthlyBudget) * 100);
     if ($totalCostPerMonth > $monthlyBudget) {
@@ -367,8 +552,8 @@ if (isset($userData['budget']) && $userData['budget'] > 0) {
 
 $showVsPeriodBudgetGraph = false;
 $vsPeriodBudgetDataPoints = [];
-if ($periodDiffersFromCalendarMonth && isset($userData['period_budget']) && $userData['period_budget'] > 0) {
-    $periodBudget = $userData['period_budget'];
+if ($periodDiffersFromCalendarMonth && $effectivePeriodBudget > 0) {
+    $periodBudget = $effectivePeriodBudget;
     $periodBudgetLeft = max(0, $periodBudget - $amountNeededThisPeriod);
     $periodBudgetUsed = min(100, ($amountNeededThisPeriod / $periodBudget) * 100);
     if ($amountNeededThisPeriod > $periodBudget) {

@@ -1,7 +1,7 @@
 let currentDetailsId = null;
 
 function showSubscriptionDetails(event, id) {
-  const card = document.querySelector(`.subscription[data-id="${id}"]`);
+  const card = document.querySelector(`.subscription:not(.income-card)[data-id="${id}"]`);
   if (card && card.classList.contains('flipped')) {
     card.classList.remove('flipped');
     return;
@@ -18,12 +18,39 @@ function showSubscriptionDetails(event, id) {
       if (!data || data.error || data === "Error") {
         showErrorMessage(translate('failed_to_load_subscription'));
       } else {
-        renderSubscriptionDetails(data);
+        renderSubscriptionDetails(data, false);
       }
     })
     .catch((error) => {
       console.log(error);
       showErrorMessage(translate('failed_to_load_subscription'));
+    });
+}
+
+function showIncomeDetails(event, id) {
+  const card = document.querySelector(`.subscription.income-card[data-id="${id}"]`);
+  if (card && card.classList.contains('flipped')) {
+    card.classList.remove('flipped');
+    return;
+  }
+  const url = `endpoints/income/get.php?id=${id}`;
+  fetch(url)
+    .then((response) => {
+      if (response.ok) {
+        return response.json();
+      }
+      showErrorMessage(translate('failed_to_load_income'));
+    })
+    .then((data) => {
+      if (!data || data.error || data === "Error") {
+        showErrorMessage(translate('failed_to_load_income'));
+      } else {
+        renderSubscriptionDetails(data, true);
+      }
+    })
+    .catch((error) => {
+      console.log(error);
+      showErrorMessage(translate('failed_to_load_income'));
     });
 }
 
@@ -41,7 +68,6 @@ function detailsFormatPrice(price, currencyId) {
       return new Intl.NumberFormat(detailsLocale(), { style: 'currency', currency: currency.code }).format(value);
     } catch (e) { /* unknown currency code, fall through */ }
   }
-  // Symbols are stored as HTML entities (e.g. &yen;) and the result is set via textContent
   const decoder = document.createElement('textarea');
   decoder.innerHTML = currency ? (currency.symbol || currency.code || '') : '';
   return `${decoder.value}${value.toFixed(2)}`;
@@ -73,7 +99,7 @@ function detailsBillingCycleText(cycle, frequency) {
 function detailsProgressPercentage(subscription) {
   const cycleDays = { 1: 1, 2: 7, 3: 30, 4: 365 }[subscription.cycle];
   if (!cycleDays) {
-    return null; // one-time purchase
+    return null;
   }
   const totalDays = cycleDays * subscription.frequency;
   const nextPayment = new Date(subscription.next_payment + "T00:00:00");
@@ -109,6 +135,21 @@ function detailsIsPaidThisCycle(subscription) {
   return paidDate >= cycleStart && paidDate <= nextPayment;
 }
 
+function detailsIsIncomeReceived(income) {
+  if (typeof income.received_this_cycle === 'boolean') {
+    return income.received_this_cycle;
+  }
+  if (Number(income.cycle) === 5) {
+    if (income.paid_at) return true;
+    if (Number(income.auto_renew) === 1 && income.next_payment) {
+      const todayStr = new Date().toISOString().split("T")[0];
+      return income.next_payment <= todayStr;
+    }
+    return false;
+  }
+  return detailsIsPaidThisCycle(income);
+}
+
 function detailsAddChip(container, text, style) {
   const chip = document.createElement('span');
   chip.className = 'details-chip' + (style ? ' ' + style : '');
@@ -116,7 +157,7 @@ function detailsAddChip(container, text, style) {
   container.appendChild(chip);
 }
 
-function renderSubscriptionDetails(subscription) {
+function renderSubscriptionDetails(subscription, isIncome = false) {
   const lookups = window.subscriptionLookups;
   const strings = lookups.i18n;
   currentDetailsId = subscription.id;
@@ -124,10 +165,6 @@ function renderSubscriptionDetails(subscription) {
   const logoContainer = document.querySelector('#details-logo');
   logoContainer.innerHTML = "";
   if (subscription.logo) {
-    // When a themed variant exists, render both images; CSS (see
-    // .logo-theme-original/.logo-theme-variant in styles.css) shows only the
-    // one matching the current theme, so it updates instantly even if the
-    // user toggles theme while the popup is open.
     if (subscription.logo_text_color && subscription.logo_variant) {
       const nativeTheme = subscription.logo_text_color === 'dark' ? 'light' : 'dark';
 
@@ -165,27 +202,74 @@ function renderSubscriptionDetails(subscription) {
   if (subscription.inactive) {
     detailsAddChip(chips, strings.inactive, 'warn');
   }
-  if (!isOneTime && !subscription.inactive && detailsIsPaidThisCycle(subscription)) {
-    detailsAddChip(chips, strings.paid || 'Paid', 'ok');
-  }
-  if (isOneTime) {
-    detailsAddChip(chips, strings.one_time, 'muted');
-  } else if (Number(subscription.auto_renew) === 1) {
-    detailsAddChip(chips, strings.automatic, 'ok');
+
+  if (isIncome) {
+    const received = !subscription.inactive && detailsIsIncomeReceived(subscription);
+    if (!subscription.inactive) {
+      detailsAddChip(chips, received ? (strings.received || 'Received') : (strings.pending_confirmation || 'Expected'), received ? 'ok' : 'manual');
+    }
+    if (isOneTime) {
+      detailsAddChip(chips, strings.one_time, 'muted');
+      detailsAddChip(
+        chips,
+        Number(subscription.auto_renew) === 1 ? (strings.auto_credit_on_date || strings.automatic) : (strings.manual_confirmation || strings.manual_renewal),
+        Number(subscription.auto_renew) === 1 ? 'ok' : 'manual'
+      );
+    } else if (Number(subscription.auto_renew) === 1) {
+      detailsAddChip(chips, strings.automatic, 'ok');
+    } else {
+      detailsAddChip(chips, strings.manual_renewal, 'manual');
+    }
   } else {
-    detailsAddChip(chips, strings.manual_renewal, 'manual');
+    if (!isOneTime && !subscription.inactive && detailsIsPaidThisCycle(subscription)) {
+      detailsAddChip(chips, strings.paid || 'Paid', 'ok');
+    }
+    if (isOneTime) {
+      detailsAddChip(chips, strings.one_time, 'muted');
+    } else if (Number(subscription.auto_renew) === 1) {
+      detailsAddChip(chips, strings.automatic, 'ok');
+    } else {
+      detailsAddChip(chips, strings.manual_renewal, 'manual');
+    }
   }
 
-  document.querySelector('#details-price').textContent = detailsFormatPrice(subscription.price, subscription.currency_id);
+  const priceEl = document.querySelector('#details-price');
+  priceEl.classList.toggle('income-price', isIncome);
+  priceEl.textContent = (isIncome ? '+' : '') + detailsFormatPrice(subscription.price, subscription.currency_id);
   document.querySelector('#details-billing-cycle').textContent = isOneTime ? "" : detailsBillingCycleText(subscription.cycle, subscription.frequency);
 
   const progressTrack = document.querySelector('#details-progress-track');
+  const progressBar = document.querySelector('#details-progress');
   const progress = detailsProgressPercentage(subscription);
   if (progress === null || subscription.inactive) {
     progressTrack.classList.add('hide');
   } else {
     progressTrack.classList.remove('hide');
-    document.querySelector('#details-progress').style.width = progress + "%";
+    progressBar.classList.toggle('income-progress', isIncome);
+    progressBar.style.width = progress + "%";
+  }
+
+  const nextPaymentLabel = document.querySelector('#details-next-payment-label');
+  if (nextPaymentLabel) {
+    if (isIncome) {
+      nextPaymentLabel.textContent = isOneTime
+        ? (strings.income_date_label || strings.next_payment_label)
+        : (strings.next_income_label || strings.next_payment_label);
+    } else {
+      nextPaymentLabel.textContent = strings.next_payment_label || '';
+    }
+  }
+  const payerLabel = document.querySelector('#details-payer-label');
+  if (payerLabel) {
+    payerLabel.textContent = isIncome ? (strings.received_by_label || strings.paid_by_label) : (strings.paid_by_label || '');
+  }
+  const pmLabel = document.querySelector('#details-payment-method-label');
+  if (pmLabel) {
+    pmLabel.textContent = isIncome ? (strings.payout_method_label || strings.payment_method_label) : (strings.payment_method_label || '');
+  }
+  const cancelLabel = document.querySelector('#details-cancellation-label');
+  if (cancelLabel) {
+    cancelLabel.textContent = isIncome ? (strings.end_date_notification || strings.cancellation_notification) : (strings.cancellation_notification || '');
   }
 
   document.querySelector('#details-next-payment').textContent = detailsFormatDate(subscription.next_payment);
@@ -243,7 +327,9 @@ function renderSubscriptionDetails(subscription) {
   }
 
   const replacementItem = document.querySelector('#details-replacement-item');
-  const replacementName = subscription.replacement_subscription_id ? lookups.subscriptionNames[subscription.replacement_subscription_id] : null;
+  const replacementMap = isIncome ? (lookups.incomeNames || {}) : lookups.subscriptionNames;
+  const replacementId = isIncome ? (subscription.replacement_income_id || subscription.replacement_subscription_id) : subscription.replacement_subscription_id;
+  const replacementName = replacementId ? replacementMap[replacementId] : null;
   if (replacementName) {
     replacementItem.classList.remove('hide');
     document.querySelector('#details-replacement').textContent = replacementName;
@@ -254,8 +340,6 @@ function renderSubscriptionDetails(subscription) {
   const notesItem = document.querySelector('#details-notes-item');
   if (subscription.notes) {
     notesItem.classList.remove('hide');
-    // notes_html is rendered server-side through render_notes_markdown()
-    // (Parsedown safe mode) - never raw user text.
     document.querySelector('#details-notes').innerHTML = subscription.notes_html;
   } else {
     notesItem.classList.add('hide');
@@ -269,34 +353,90 @@ function renderSubscriptionDetails(subscription) {
     urlButton.classList.add('hide');
   }
 
+  const renewIncomeButton = document.querySelector('#details-renew-income-button');
   const markPaidButton = document.querySelector('#details-mark-paid-button');
   const unmarkPaidButton = document.querySelector('#details-unmark-paid-button');
-  const canTogglePaid = !isOneTime && !subscription.inactive;
-  const paidThisCycle = detailsIsPaidThisCycle(subscription);
 
-  if (canTogglePaid && !paidThisCycle) {
-    markPaidButton.classList.remove('hide');
-    markPaidButton.onclick = function (e) {
-      markAsPaid(e, subscription.id);
-      closeSubscriptionDetails();
+  if (isIncome) {
+    const canToggleReceived = !subscription.inactive;
+    const received = detailsIsIncomeReceived(subscription);
+    const canRenewManualIncome = !isOneTime && !subscription.auto_renew && !subscription.inactive;
+
+    if (renewIncomeButton) {
+      if (canRenewManualIncome) {
+        renewIncomeButton.classList.remove('hide');
+        renewIncomeButton.onclick = function (e) {
+          renewIncomeAction(e, subscription.id);
+          closeSubscriptionDetails();
+        };
+      } else {
+        renewIncomeButton.classList.add('hide');
+      }
+    }
+
+    markPaidButton.title = strings.mark_as_received || '';
+    markPaidButton.setAttribute('aria-label', strings.mark_as_received || '');
+    unmarkPaidButton.title = strings.mark_as_unreceived || '';
+    unmarkPaidButton.setAttribute('aria-label', strings.mark_as_unreceived || '');
+
+    if (canToggleReceived && !received) {
+      markPaidButton.classList.remove('hide');
+      markPaidButton.onclick = function (e) {
+        markIncomeReceived(e, subscription.id);
+        closeSubscriptionDetails();
+      };
+    } else {
+      markPaidButton.classList.add('hide');
+    }
+
+    if (canToggleReceived && received) {
+      unmarkPaidButton.classList.remove('hide');
+      unmarkPaidButton.onclick = function (e) {
+        unmarkIncomeReceived(e, subscription.id);
+        closeSubscriptionDetails();
+      };
+    } else {
+      unmarkPaidButton.classList.add('hide');
+    }
+
+    document.querySelector('#details-export-button').onclick = function () {
+      exportIncomeCalendar(subscription.id);
     };
   } else {
-    markPaidButton.classList.add('hide');
-  }
+    if (renewIncomeButton) {
+      renewIncomeButton.classList.add('hide');
+    }
+    const canTogglePaid = !isOneTime && !subscription.inactive;
+    const paidThisCycle = detailsIsPaidThisCycle(subscription);
+    markPaidButton.title = strings.mark_as_paid || '';
+    markPaidButton.setAttribute('aria-label', strings.mark_as_paid || '');
+    unmarkPaidButton.title = strings.mark_as_unpaid || '';
+    unmarkPaidButton.setAttribute('aria-label', strings.mark_as_unpaid || '');
 
-  if (canTogglePaid && paidThisCycle) {
-    unmarkPaidButton.classList.remove('hide');
-    unmarkPaidButton.onclick = function (e) {
-      unmarkPaid(e, subscription.id);
-      closeSubscriptionDetails();
+    if (canTogglePaid && !paidThisCycle) {
+      markPaidButton.classList.remove('hide');
+      markPaidButton.onclick = function (e) {
+        markAsPaid(e, subscription.id);
+        closeSubscriptionDetails();
+      };
+    } else {
+      markPaidButton.classList.add('hide');
+    }
+
+    if (canTogglePaid && paidThisCycle) {
+      unmarkPaidButton.classList.remove('hide');
+      unmarkPaidButton.onclick = function (e) {
+        unmarkPaid(e, subscription.id);
+        closeSubscriptionDetails();
+      };
+    } else {
+      unmarkPaidButton.classList.add('hide');
+    }
+
+    document.querySelector('#details-export-button').onclick = function () {
+      exportCalendar(subscription.id);
     };
-  } else {
-    unmarkPaidButton.classList.add('hide');
   }
-
-  document.querySelector('#details-export-button').onclick = function () {
-    exportCalendar(subscription.id);
-  };
 
   document.querySelector('#subscription-details').classList.add('is-open');
   document.querySelector('#details-backdrop').classList.add('is-open');
@@ -329,10 +469,10 @@ function decodeHtmlEntities(str) {
   return txt.value;
 }
 
-function exportCalendar(subscriptionId) {
-  fetch('endpoints/subscription/exportcalendar.php', {
+function downloadIcsResponse(endpoint, id) {
+  fetch(endpoint, {
     method: 'POST',
-    body: JSON.stringify({ id: subscriptionId }),
+    body: JSON.stringify({ id: id }),
     headers: {
       'Content-Type': 'application/json',
       'X-CSRF-Token': window.csrfToken,
@@ -345,7 +485,6 @@ function exportCalendar(subscriptionId) {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        // Use the subscription name for the file name, replacing any characters that are invalid in file names
         a.download = `${decodeHtmlEntities(data.name).replace(/[\/\\:*?"<>|]/g, '_').toLowerCase()}.ics`;
         document.body.appendChild(a);
         a.click();
@@ -355,4 +494,12 @@ function exportCalendar(subscriptionId) {
       }
     })
     .catch(error => console.error('Error:', error));
+}
+
+function exportCalendar(subscriptionId) {
+  downloadIcsResponse('endpoints/subscription/exportcalendar.php', subscriptionId);
+}
+
+function exportIncomeCalendar(incomeId) {
+  downloadIcsResponse('endpoints/income/exportcalendar.php', incomeId);
 }

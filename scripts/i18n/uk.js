@@ -69,4 +69,13 @@ let i18n = {
   failed_add_folder: "Не вдалося додати папку",
   failed_save_folder: "Не вдалося зберегти папку",
   failed_remove_folder: "Не вдалося видалити папку",
+  // Income
+  income_deleted: "Прихід видалено",
+  error_deleting_income: "Помилка видалення приходу",
+  failed_to_load_income: "Не вдалося завантажити прихід",
+  edit_income: "Редагувати прихід",
+  add_income: "Додати прихід",
+  confirm_delete_income: "Ви впевнені, що хочете видалити цей запис приходу?",
+  no_incomes_selected: "Не вибрано жодного запису приходу",
+  confirm_bulk_delete_income: "Видалити записи приходу ({count})? Цю дію не можна скасувати.",
 }

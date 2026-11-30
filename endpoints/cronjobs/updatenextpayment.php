@@ -42,6 +42,34 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     }
 }
 
+// Advance recurring automatic incomes
+$incomeTableExists = (bool) $db->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='incomes'");
+if ($incomeTableExists) {
+    $incomeQuery = "SELECT id, next_payment, frequency, cycle FROM incomes WHERE next_payment < :currentDate AND auto_renew = 1 AND inactive = 0 AND cycle IN (1, 2, 3, 4)";
+    $incomeStmt = $db->prepare($incomeQuery);
+    $incomeStmt->bindValue(':currentDate', $currentDate->format('Y-m-d'));
+    $incomeResult = $incomeStmt->execute();
+
+    while ($incomeResult && ($row = $incomeResult->fetchArray(SQLITE3_ASSOC))) {
+        $incomeId = $row['id'];
+        try {
+            $nextIncomeDate = wallos_advance_payment($row['next_payment'], $row['frequency'], $row['cycle'], $currentDate);
+            $updateIncome = $db->prepare("UPDATE incomes SET next_payment = :nextPaymentDate WHERE id = :incomeId");
+            $updateIncome->bindValue(':nextPaymentDate', $nextIncomeDate->format('Y-m-d'));
+            $updateIncome->bindValue(':incomeId', $incomeId, SQLITE3_INTEGER);
+            $updateIncome->execute();
+        } catch (Throwable $e) {
+            error_log('Skipping income ' . $incomeId . ': ' . $e->getMessage());
+            continue;
+        }
+    }
+
+    // Auto-credit due one-time incomes configured with auto_renew = 1
+    $oneTimeIncomeStmt = $db->prepare("UPDATE incomes SET paid_at = next_payment WHERE cycle = 5 AND auto_renew = 1 AND inactive = 0 AND (paid_at IS NULL OR paid_at = '') AND next_payment <= :currentDate");
+    $oneTimeIncomeStmt->bindValue(':currentDate', $currentDate->format('Y-m-d'));
+    $oneTimeIncomeStmt->execute();
+}
+
 $formattedDate = $currentDate->format('Y-m-d');
 
 $deleteQuery = "DELETE FROM last_update_next_payment_date";

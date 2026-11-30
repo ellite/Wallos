@@ -22,6 +22,8 @@ function deleteLogoFileIfUnused($db, $filename, $logosDir)
     $stmt = $db->prepare(
         'SELECT 1 FROM subscriptions WHERE logo = :name OR logo_variant = :name
          UNION ALL
+         SELECT 1 FROM incomes WHERE logo = :name OR logo_variant = :name
+         UNION ALL
          SELECT 1 FROM payment_methods WHERE icon = :name
          LIMIT 1'
     );

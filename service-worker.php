@@ -48,6 +48,7 @@ const staticAssets = [
     'scripts/common.js',
     'scripts/dashboard.js',
     'scripts/subscriptions.js',
+    'scripts/income.js',
     'scripts/subscription-details.js',
     'scripts/paid-actions.js',
     'scripts/password-toggle.js',
@@ -131,6 +132,7 @@ const staticAssets = [
     'images/siteicons/svg/mobile-menu/settings.php',
     'images/siteicons/svg/mobile-menu/statistics.php',
     'images/siteicons/svg/mobile-menu/subscriptions.php',
+    'images/siteicons/svg/mobile-menu/income.php',
     'images/siteicons/svg/mobile-menu/about.php',
     'images/siteicons/svg/mobile-menu/admin.php',
     'images/siteicons/svg/mobile-menu/logout.php',
@@ -181,6 +183,7 @@ const staticAssets = [
 const pagesToPrefetch = [
     'index.php',
     'subscriptions.php',
+    'income.php',
     'profile.php',
     'calendar.php',
     'settings.php',

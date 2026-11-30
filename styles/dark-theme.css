@@ -206,3 +206,8 @@ select {
         color: #F0F2F7;
     }
 }
+
+:root {
+    --success-color: #22C55E;
+    --success-color-rgb: 34, 197, 94;
+}

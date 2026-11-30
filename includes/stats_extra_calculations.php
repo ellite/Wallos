@@ -210,4 +210,90 @@ foreach ($newSubscriptionsPerYear as $year => $yearCount) {
 }
 $showYearlyNewGraph = count($newPerYearDataPoints) >= 2;
 
+// --- Income extra projections & splits ---
+$incomeProjectionBuckets = [];
+for ($i = 0; $i < 12; $i++) {
+    $bucketDate = (clone $projectionStart)->modify("+$i months");
+    $incomeProjectionBuckets[$bucketDate->format('Y-m')] = [
+        'label' => $monthLabelFormatter->format($bucketDate),
+        'total' => 0,
+    ];
+}
+
+$manualIncomesCount = 0;
+if (!empty($incomes)) {
+    foreach ($incomes as $income) {
+        if ($income['inactive']) {
+            continue;
+        }
+        $incCycle = (int) $income['cycle'];
+        $incFreq = max(1, (int) $income['frequency']);
+        $convertedIncome = getPriceConverted($income['price'], $income['currency_id'], $db, $userId);
+
+        if ((int) $income['auto_renew'] !== 1) {
+            $manualIncomesCount++;
+        }
+
+        $incTimestamp = strtotime($income['next_payment'] ?? '');
+        if ($incTimestamp !== false) {
+            $incDate = (new DateTime())->setTimestamp($incTimestamp);
+            if ($incCycle === 5) {
+                if ($incDate >= $projectionStart && $incDate < $projectionEnd) {
+                    $bKey = $incDate->format('Y-m');
+                    if (isset($incomeProjectionBuckets[$bKey])) {
+                        $incomeProjectionBuckets[$bKey]['total'] += $convertedIncome;
+                    }
+                }
+            } elseif (isset($cycleStepUnits[$incCycle])) {
+                // Walk backwards or forwards into the 12-month window
+                $safety = 0;
+                while ($incDate < $projectionStart && $safety < 1000) {
+                    $incDate->modify("+{$incFreq} {$cycleStepUnits[$incCycle]}");
+                    $safety++;
+                }
+                while ($incDate < $projectionEnd && $safety < 2000) {
+                    $bKey = $incDate->format('Y-m');
+                    if (isset($incomeProjectionBuckets[$bKey])) {
+                        $incomeProjectionBuckets[$bKey]['total'] += $convertedIncome;
+                    }
+                    $incDate->modify("+{$incFreq} {$cycleStepUnits[$incCycle]}");
+                    $safety++;
+                }
+            }
+        }
+    }
+}
+
+$incomePerDay = ($totalIncomePerMonth ?? 0) > 0 ? (($totalIncomePerMonth * 12) / 365.25) : 0;
+
+$cashflowProjectionLabels = [];
+$cashflowIncomeValues = [];
+$cashflowExpenseValues = [];
+$hasAnyProjectedIncome = false;
+foreach ($projectionBuckets as $bKey => $expBucket) {
+    $incTotal = round($incomeProjectionBuckets[$bKey]['total'] ?? 0, 2);
+    $expTotal = round($expBucket['total'], 2);
+    if ($incTotal > 0) {
+        $hasAnyProjectedIncome = true;
+    }
+    $cashflowProjectionLabels[] = $expBucket['label'];
+    $cashflowIncomeValues[] = $incTotal;
+    $cashflowExpenseValues[] = $expTotal;
+}
+$showCashflowComparisonGraph = $hasAnyProjectedIncome && ($showProjectionGraph || $activeIncomes > 0);
+
+$incomeCategoryDataPoints = [];
+if (!empty($incomeCategoryCost)) {
+    foreach ($incomeCategoryCost as $catItem) {
+        if ($catItem['cost'] > 0) {
+            $incomeCategoryDataPoints[] = [
+                'label' => html_entity_decode($catItem['name']),
+                'y' => round($catItem['cost'], 2),
+            ];
+        }
+    }
+}
+usort($incomeCategoryDataPoints, fn($a, $b) => $b['y'] <=> $a['y']);
+$showIncomeCategoryGraph = count($incomeCategoryDataPoints) > 1;
+
 ?>

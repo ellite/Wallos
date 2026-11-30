@@ -52,3 +52,39 @@ for (const action of ['markAsPaid', 'unmarkPaid']) {
     });
   }
 }
+
+const incomeActionEndpoints = {
+  markIncomeReceived: 'mark_received',
+  unmarkIncomeReceived: 'unmark_received',
+  renewIncomeAction: 'renew',
+};
+
+for (const action of Object.keys(incomeActionEndpoints)) {
+  for (const page of ['income', 'dashboard', 'calendar']) {
+    test(`${action} saves and refreshes on ${page}`, async () => {
+      let request, refresh, reloads = 0;
+      const errors = [], successes = [];
+      const context = {
+        fetch: async (url, options) => { request = { url, options }; return { ok: true, json: async () => ({ success: true, id: 23, message: 'Saved' }) }; },
+        window: { csrfToken: 'csrf', location: { reload: () => reloads++ } },
+        showSuccessMessage: message => successes.push(message),
+        showErrorMessage: message => errors.push(message),
+        translate: key => key,
+      };
+      if (page === 'income') context.fetchIncomes = (...args) => { refresh = args; };
+      vm.runInNewContext(source, context);
+      const event = { stopPropagation() {}, preventDefault() {} };
+      context[action](event, 23);
+      await new Promise(resolve => setImmediate(resolve));
+      const endpoint = incomeActionEndpoints[action];
+      assert.equal(request.url, `endpoints/income/${endpoint}.php`);
+      assert.equal(request.options.method, 'POST');
+      assert.equal(request.options.headers['X-CSRF-Token'], 'csrf');
+      assert.deepEqual(JSON.parse(request.options.body), { id: 23 });
+      assert.equal(reloads, page === 'income' ? 0 : 1);
+      if (refresh) assert.deepEqual(refresh, [23, event, endpoint]);
+      assert.deepEqual(successes, ['Saved']);
+      assert.deepEqual(errors, []);
+    });
+  }
+}
