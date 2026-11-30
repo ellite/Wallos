@@ -1,5 +1,36 @@
 # Changelog
 
+## [5.13.0](https://github.com/ellite/Wallos/compare/v5.12.0...v5.13.0) (2026-11-29)
+
+
+### Features
+
+* **i18n:** add Hindi (hi) translation ([#1335](https://github.com/ellite/Wallos/issues/1335)) ([b406f22](https://github.com/ellite/Wallos/commit/b406f22598407f994ab901eee7a2aa7e11f924b3))
+
+## [5.12.0](https://github.com/ellite/Wallos/compare/v5.11.3...v5.12.0) (2026-11-29)
+
+
+### Features
+
+* support multiple saved AI providers with an active provider selector ([cde0ce3](https://github.com/ellite/Wallos/commit/cde0ce367e72c2418d5aba081eded8ae6c964d47))
+
+
+### Bug Fixes
+
+* accept one-time purchases when creating and editing through the API ([#1326](https://github.com/ellite/Wallos/issues/1326)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* allow slow local AI recommendations to finish ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* exclude extension and cross-origin requests from service worker caching ([#1322](https://github.com/ellite/Wallos/issues/1322)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* handle local password recovery for OIDC-created accounts ([cde0ce3](https://github.com/ellite/Wallos/commit/cde0ce367e72c2418d5aba081eded8ae6c964d47))
+* honor disabled SMTP encryption in every email job ([#956](https://github.com/ellite/Wallos/issues/956)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* make migrations atomic and finish schema setup before serving requests ([#921](https://github.com/ellite/Wallos/issues/921)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* prevent currency provider notes from collapsing on mobile ([cde0ce3](https://github.com/ellite/Wallos/commit/cde0ce367e72c2418d5aba081eded8ae6c964d47))
+* release session locks during remote logo searches ([#1096](https://github.com/ellite/Wallos/issues/1096)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* require patched NGINX in container builds ([#1320](https://github.com/ellite/Wallos/issues/1320)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* restore scheduled notification jobs at startup ([#958](https://github.com/ellite/Wallos/issues/958)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* scale price distribution bins to subscription amounts ([#1242](https://github.com/ellite/Wallos/issues/1242)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* support outbound proxies for currency providers and logo catalogues ([#1327](https://github.com/ellite/Wallos/issues/1327)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* support paid actions on dashboard and calendar popups ([#1310](https://github.com/ellite/Wallos/issues/1310)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+
 ## [5.11.3](https://github.com/ellite/Wallos/compare/v5.11.2...v5.11.3) (2026-11-20)
 
 

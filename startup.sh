@@ -49,10 +49,10 @@ shutdown_once() {
 # Handle all common stop signals
 trap 'shutdown_once' SIGTERM SIGINT SIGQUIT
 
-# Create / migrate the database BEFORE nginx accepts traffic.
-# Otherwise a concurrent request can open SQLite with default flags and
-# create an empty wallos.db, so createdatabase.php skips the full schema
-# and migrations fail (e.g. "no such table: user").
+# Create / migrate the database BEFORE nginx accepts traffic and before
+# scheduled jobs start. Otherwise a concurrent request can open SQLite with
+# default flags and create an empty wallos.db, so createdatabase.php skips the
+# full schema and migrations fail (e.g. "no such table: user").
 mkdir -p /var/www/html/db /var/www/html/images/uploads/logos/avatars
 chmod -R 755 /var/www/html/db/ /var/www/html/images/uploads/logos
 chown -R www-data:www-data /var/www/html/db/ /var/www/html/images/uploads/logos
@@ -62,8 +62,12 @@ echo "Initializing database..."
 /usr/local/bin/php /var/www/html/endpoints/cronjobs/createdatabase.php || echo "WARNING: createdatabase.php failed"
 /usr/local/bin/php /var/www/html/endpoints/db/migrate.php || echo "WARNING: migrate.php failed"
 
-chmod -R 755 /var/www/html/db/
-chown -R www-data:www-data /var/www/html/db/
+chmod -R 755 /var/www/html/db/ /var/www/html/images/uploads/logos
+chown -R www-data:www-data /var/www/html/db/ /var/www/html/images/uploads/logos
+
+# Install the scheduled jobs on every start, including existing containers.
+# Removing this crontab disables renewal/cancellation reminders and email queues.
+crontab /etc/cron.d/cronjobs
 
 # Start both PHP-FPM and Nginx
 echo "Launching php-fpm"
@@ -79,9 +83,6 @@ nginx -g 'daemon off;' &
 NGINX_PID=$!
 
 touch ~/startup.txt
-
-# Remove crontab for the user
-crontab -d -u root
 
 # Run updatenextpayment.php and wait for it to finish
 timeout 300 /usr/local/bin/php /var/www/html/endpoints/cronjobs/updatenextpayment.php || echo "Warning: updatenextpayment exited with status $?" >&2

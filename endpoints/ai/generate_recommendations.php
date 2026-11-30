@@ -1,7 +1,11 @@
 <?php
-set_time_limit(300);
+set_time_limit(330);
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
+
+// Authentication and CSRF validation are complete. Do not block other requests
+// from this browser while a local model loads or generates its response.
+session_write_close();
 require_once '../../includes/ssrf_helper.php';
 require_once '../../includes/ai_client.php';
 

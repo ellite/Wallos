@@ -11,7 +11,7 @@ For 'add' and 'edit' actions (all optional for 'edit'):
 - price: the price of the subscription (float).
 - currency_id: the currency ID of the subscription (integer).
 - frequency: the payment frequency (integer).
-- cycle: the payment cycle (integer: 1-days, 2-weeks, 3-months, 4-years).
+- cycle: the payment cycle (integer: 1-days, 2-weeks, 3-months, 4-years, 5-one-time).
 - next_payment: the next payment date (YYYY-MM-DD).
 - start_date: the start date of the subscription (YYYY-MM-DD).
 - auto_renew: whether the subscription auto renews (1 or 0, default 1).
@@ -50,6 +50,7 @@ error_reporting(E_ERROR | E_PARSE);
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/inputvalidation.php';
 require_once '../../includes/ssrf_helper.php';
+require_once '../../includes/http_client.php';
 require_once '../../includes/logo_theme_variant.php';
 require_once '../../includes/subscription_payers.php';
 require_once '../../includes/subscription_categories.php';
@@ -142,10 +143,11 @@ function getLogoFromUrl($url, $uploadDir, $name, $settings)
         $parts = parse_url($currentUrl);
         $host = $parts['host'];
         $port = $parts['port'] ?? ($parts['scheme'] === 'https' ? 443 : 80);
-        $ip = gethostbyname($host);
+        $proxyDns = wallos_catalogue_proxy_dns($currentUrl);
+        $ip = $proxyDns ? null : gethostbyname($host);
 
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false 
-            || is_cgnat_ip($ip)) {
+        if (!$proxyDns && (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false
+            || is_cgnat_ip($ip))) {
             return ['success' => false, 'message' => 'Invalid IP Address.'];
         }
 
@@ -153,7 +155,10 @@ function getLogoFromUrl($url, $uploadDir, $name, $settings)
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
         curl_setopt($ch, CURLOPT_TIMEOUT, 5);
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
-        curl_setopt($ch, CURLOPT_RESOLVE, ["$host:$port:$ip"]);
+        if (!$proxyDns) {
+            curl_setopt($ch, CURLOPT_RESOLVE, ["$host:$port:$ip"]);
+        }
+        wallos_configure_proxy($ch, $currentUrl);
 
         $imageData = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -369,6 +374,9 @@ switch ($action) {
         $currencyId = $_POST['currency_id'] ?? null;
         $frequency = $_POST['frequency'] ?? null;
         $cycle = $_POST['cycle'] ?? null;
+        if (validate_frequency($cycle, 5, 5)) {
+            $frequency = 1;
+        }
         $nextPayment = $_POST['next_payment'] ?? null;
         $startDate = $_POST['start_date'] ?? date('Y-m-d');
         
@@ -422,15 +430,19 @@ switch ($action) {
         $price = floatval($price);
         $currencyId = intval($currencyId);
         $frequency = intval($frequency);
-        $cycle = validate_frequency($cycle, 1, 4) ? (int)$cycle : 0;
+        $cycle = validate_frequency($cycle, 1, 5) ? (int)$cycle : 0;
 
-        if (!in_array($cycle, [1, 2, 3, 4], true)) {
+        if (!in_array($cycle, [1, 2, 3, 4, 5], true)) {
             echo json_encode([
                 'success' => false,
                 'title' => 'Invalid parameter',
-                'message' => 'Parameter "cycle" must be 1 (Days), 2 (Weeks), 3 (Months), or 4 (Years).'
+                'message' => 'Parameter "cycle" must be 1 (Days), 2 (Weeks), 3 (Months), 4 (Years), or 5 (One-time).'
             ]);
             exit;
+        }
+
+        if ($cycle === 5) {
+            $autoRenew = 0;
         }
 
         // Validate Dates
@@ -521,6 +533,10 @@ switch ($action) {
             if (!$repRes) {
                 $replacementSubscriptionId = null;
             }
+        }
+
+        if ($cycle === 5) {
+            $autoRenew = 0;
         }
 
         // Process Logo
@@ -638,7 +654,9 @@ switch ($action) {
         $name = isset($_POST['name']) ? validate($_POST['name']) : $subscription['name'];
         $price = isset($_POST['price']) ? floatval($_POST['price']) : $subscription['price'];
         $currencyId = isset($_POST['currency_id']) ? intval($_POST['currency_id']) : $subscription['currency_id'];
-        $frequency = $_POST['frequency'] ?? $subscription['frequency'];
+        $cycle = $_POST['cycle'] ?? $subscription['cycle'];
+        $frequency = validate_frequency($cycle, 5, 5)
+            ? 1 : ($_POST['frequency'] ?? $subscription['frequency']);
         if (!validate_frequency($frequency)) {
             echo json_encode(['success' => false, 'title' => 'Invalid parameter',
                 'message' => 'Parameter "frequency" must be an integer between 1 and 366.']);
@@ -647,7 +665,7 @@ switch ($action) {
         $frequency = (int)$frequency;
 
         $cycle = $_POST['cycle'] ?? $subscription['cycle'];
-        $cycle = validate_frequency($cycle, 1, 4) ? (int)$cycle : 0;
+        $cycle = validate_frequency($cycle, 1, 5) ? (int)$cycle : 0;
         $nextPayment = isset($_POST['next_payment']) ? $_POST['next_payment'] : $subscription['next_payment'];
         
         $autoRenew = $subscription['auto_renew'];
@@ -721,13 +739,17 @@ switch ($action) {
             exit;
         }
 
-        if (!in_array($cycle, [1, 2, 3, 4], true)) {
+        if (!in_array($cycle, [1, 2, 3, 4, 5], true)) {
             echo json_encode([
                 'success' => false,
                 'title' => 'Invalid cycle',
-                'message' => 'Parameter "cycle" must be 1 (Days), 2 (Weeks), 3 (Months), or 4 (Years).'
+                'message' => 'Parameter "cycle" must be 1 (Days), 2 (Weeks), 3 (Months), 4 (Years), or 5 (One-time).'
             ]);
             exit;
+        }
+
+        if ($cycle === 5) {
+            $autoRenew = 0;
         }
 
         // Validate Dates

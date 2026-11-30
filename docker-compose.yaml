@@ -6,6 +6,10 @@ services:
       - "8282:80/tcp"
     environment:
       TZ: 'America/Toronto'
+      # Optional outbound proxy (lowercase names; socks5h resolves DNS at the proxy)
+      # all_proxy: 'socks5h://proxy:1080'
+      # https_proxy: 'http://proxy:3128'
+      # no_proxy: 'localhost,127.0.0.1'
       # Optional OIDC environment variables
       # OIDC_ENABLED: "true"
       # OIDC_PROVIDER_NAME: "Authelia"

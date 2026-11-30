@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 /*
 This API Endpoint accepts POST requests only.
 It receives the following parameters:
@@ -168,10 +169,14 @@ if ($provider === 1) {
             'ignore_errors' => true
         ]
     ]);
-    $response = @file_get_contents($testKeyUrl, false, $context);
+    $http = wallos_http_get($testKeyUrl, $context);
+    $response = $http['body'];
+    $http_response_header = $http['headers'];
 } else {
     $testKeyUrl = "http://data.fixer.io/api/latest?access_key=" . urlencode($fixerApiKey);
-    $response = @file_get_contents($testKeyUrl);
+    $http = wallos_http_get($testKeyUrl);
+    $response = $http['body'];
+    $http_response_header = $http['headers'];
 }
 
 if ($response === false) {
