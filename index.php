@@ -165,7 +165,11 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                     foreach ($overdueSubscriptions as $subscription) {
                         $subscriptionName = htmlSafe($subscription['name']);
                         $subscriptionDisplayNextPayment = formatDate($subscription['next_payment'], $lang);
-                        $subscriptionDisplayPrice = formatPrice($subscription['price'], $currencies[$subscription['currency_id']]['code'], $currencies);
+                        $subscriptionDisplay = get_dashboard_display_price($subscription['price'], $subscription['currency_id'], $userData['main_currency'], $settings, $db, $userId);
+                        $subscriptionDisplayPrice = formatPrice($subscriptionDisplay['price'], $currencies[$subscriptionDisplay['currency_id']]['code'], $currencies);
+                        $subscriptionDisplayOriginalPrice = $subscriptionDisplay['original_price'] !== null
+                            ? formatPrice($subscriptionDisplay['original_price'], $currencies[$subscriptionDisplay['original_currency_id']]['code'], $currencies)
+                            : null;
                         ?>
                         <div class="subscription-item" onClick="showSubscriptionDetails(event, <?= $subscription['id'] ?>)" data-id="<?= $subscription['id'] ?>">
                             <?php
@@ -181,7 +185,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                             ?>
                             <div class="subscription-item-info">
                                 <p class="subscription-item-date"> <?= $subscriptionDisplayNextPayment ?></p>
-                                <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?></p>
+                                <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?><?php if ($subscriptionDisplayOriginalPrice !== null) { ?> <span class="original_price">(<?= $subscriptionDisplayOriginalPrice ?>)</span><?php } ?></p>
                             </div>
                         </div>
                         <?php
@@ -201,7 +205,11 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                     foreach ($overdueIncomes as $income) {
                         $incomeName = htmlSafe($income['name']);
                         $incomeDisplayDate = formatDate($income['next_payment'], $lang);
-                        $incomeDisplayPrice = '+' . formatPrice($income['price'], $currencies[$income['currency_id']]['code'], $currencies);
+                        $incomeDisplay = get_dashboard_display_price($income['price'], $income['currency_id'], $userData['main_currency'], $settings, $db, $userId);
+                        $incomeDisplayPrice = '+' . formatPrice($incomeDisplay['price'], $currencies[$incomeDisplay['currency_id']]['code'], $currencies);
+                        $incomeDisplayOriginalPrice = $incomeDisplay['original_price'] !== null
+                            ? formatPrice($incomeDisplay['original_price'], $currencies[$incomeDisplay['original_currency_id']]['code'], $currencies)
+                            : null;
                         ?>
                         <div class="subscription-item income-item" onClick="showIncomeDetails(event, <?= $income['id'] ?>)" data-id="<?= $income['id'] ?>">
                             <?php
@@ -217,7 +225,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                             ?>
                             <div class="subscription-item-info">
                                 <p class="subscription-item-date"><?= $incomeDisplayDate ?></p>
-                                <p class="subscription-item-price"><?= $incomeDisplayPrice ?></p>
+                                <p class="subscription-item-price"><?= $incomeDisplayPrice ?><?php if ($incomeDisplayOriginalPrice !== null) { ?> <span class="original_price">(<?= $incomeDisplayOriginalPrice ?>)</span><?php } ?></p>
                             </div>
                         </div>
                         <?php
@@ -241,7 +249,11 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                     foreach ($upcomingSubscriptions as $subscription) {
                         $subscriptionName = htmlSafe($subscription['name']);
                         $subscriptionDisplayNextPayment = formatDate($subscription['next_payment'], $lang);
-                        $subscriptionDisplayPrice = formatPrice($subscription['price'], $currencies[$subscription['currency_id']]['code'], $currencies);
+                        $subscriptionDisplay = get_dashboard_display_price($subscription['price'], $subscription['currency_id'], $userData['main_currency'], $settings, $db, $userId);
+                        $subscriptionDisplayPrice = formatPrice($subscriptionDisplay['price'], $currencies[$subscriptionDisplay['currency_id']]['code'], $currencies);
+                        $subscriptionDisplayOriginalPrice = $subscriptionDisplay['original_price'] !== null
+                            ? formatPrice($subscriptionDisplay['original_price'], $currencies[$subscriptionDisplay['original_currency_id']]['code'], $currencies)
+                            : null;
                         ?>
                         <div class="subscription-item" onClick="showSubscriptionDetails(event, <?= $subscription['id'] ?>)" data-id="<?= $subscription['id'] ?>">
                             <?php
@@ -257,7 +269,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                             ?>
                             <div class="subscription-item-info">
                                 <p class="subscription-item-date"> <?= $subscriptionDisplayNextPayment ?></p>
-                                <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?></p>
+                                <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?><?php if ($subscriptionDisplayOriginalPrice !== null) { ?> <span class="original_price">(<?= $subscriptionDisplayOriginalPrice ?>)</span><?php } ?></p>
                             </div>
                         </div>
                         <?php
@@ -281,7 +293,11 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                             foreach ($upcomingIncomes as $income) {
                                 $incomeName = htmlSafe($income['name']);
                                 $incomeDisplayDate = formatDate($income['next_payment'], $lang);
-                                $incomeDisplayPrice = '+' . formatPrice($income['price'], $currencies[$income['currency_id']]['code'], $currencies);
+                                $incomeDisplay = get_dashboard_display_price($income['price'], $income['currency_id'], $userData['main_currency'], $settings, $db, $userId);
+                                $incomeDisplayPrice = '+' . formatPrice($incomeDisplay['price'], $currencies[$incomeDisplay['currency_id']]['code'], $currencies);
+                                $incomeDisplayOriginalPrice = $incomeDisplay['original_price'] !== null
+                                    ? formatPrice($incomeDisplay['original_price'], $currencies[$incomeDisplay['original_currency_id']]['code'], $currencies)
+                                    : null;
                                 ?>
                                 <div class="subscription-item income-item" onClick="showIncomeDetails(event, <?= $income['id'] ?>)" data-id="<?= $income['id'] ?>">
                                     <?php
@@ -297,7 +313,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                                     ?>
                                     <div class="subscription-item-info">
                                         <p class="subscription-item-date"><?= $incomeDisplayDate ?></p>
-                                        <p class="subscription-item-price"><?= $incomeDisplayPrice ?></p>
+                                        <p class="subscription-item-price"><?= $incomeDisplayPrice ?><?php if ($incomeDisplayOriginalPrice !== null) { ?> <span class="original_price">(<?= $incomeDisplayOriginalPrice ?>)</span><?php } ?></p>
                                     </div>
                                 </div>
                                 <?php
@@ -318,7 +334,11 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                         foreach ($upcomingCancellations as $subscription) {
                             $subscriptionName = htmlSafe($subscription['name']);
                             $subscriptionDisplayCancellationDate = formatDate($subscription['cancellation_date'], $lang);
-                            $subscriptionDisplayPrice = formatPrice($subscription['price'], $currencies[$subscription['currency_id']]['code'], $currencies);
+                            $subscriptionDisplay = get_dashboard_display_price($subscription['price'], $subscription['currency_id'], $userData['main_currency'], $settings, $db, $userId);
+                            $subscriptionDisplayPrice = formatPrice($subscriptionDisplay['price'], $currencies[$subscriptionDisplay['currency_id']]['code'], $currencies);
+                            $subscriptionDisplayOriginalPrice = $subscriptionDisplay['original_price'] !== null
+                                ? formatPrice($subscriptionDisplay['original_price'], $currencies[$subscriptionDisplay['original_currency_id']]['code'], $currencies)
+                                : null;
                             ?>
                             <div class="subscription-item" onClick="showSubscriptionDetails(event, <?= $subscription['id'] ?>)" data-id="<?= $subscription['id'] ?>">
                                 <?php
@@ -334,7 +354,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                                 ?>
                                 <div class="subscription-item-info">
                                     <p class="subscription-item-date"> <?= $subscriptionDisplayCancellationDate ?></p>
-                                    <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?></p>
+                                    <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?><?php if ($subscriptionDisplayOriginalPrice !== null) { ?> <span class="original_price">(<?= $subscriptionDisplayOriginalPrice ?>)</span><?php } ?></p>
                                 </div>
                             </div>
                             <?php
@@ -375,6 +395,13 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
             </div>
         <?php } ?>
 
+        <?php
+        // The payment-period card measures a different window from the calendar
+        // month, so it does not replace the month-end figure. Decide once
+        // whether that card renders, and show "amount due this month" in
+        // exactly one of the two cards.
+        $showPeriodBlock = $periodScopesStatistics || (isset($periodBudget) && $periodBudget > 0);
+        ?>
         <?php if (isset($totalCostPerMonth)) { ?>
             <div class="budget-subscriptions">
                 <h2><?= translate('monthly_budget', $i18n) ?></h2>
@@ -388,6 +415,16 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                                 </p>
                             </div>
                         </div>
+                        <?php if (!$showPeriodBlock) { ?>
+                            <div class="subscription-item thin">
+                                <p class="subscription-item-title"><?= translate("amount_due", $i18n) ?></p>
+                                <div class="subscription-item-info">
+                                    <p class="subscription-item-value">
+                                        <?= CurrencyFormatter::format($amountDueThisMonth, $currencies[$userData['main_currency']]['code']) ?>
+                                    </p>
+                                </div>
+                            </div>
+                        <?php } ?>
                         <?php if (isset($monthlyBudget) && $monthlyBudget > 0) { ?>
                             <div class="subscription-item thin">
                                 <p class="subscription-item-title"><?= translate("budget", $i18n) ?></p>
@@ -432,7 +469,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         <?php } ?>
 
         <?php
-        if ($periodScopesStatistics || (isset($periodBudget) && $periodBudget > 0)) { ?>
+        if ($showPeriodBlock) { ?>
             <div class="budget-subscriptions">
                 <h2><?= translate(isset($periodBudget) && $periodBudget > 0 ? 'period_budget' : 'payment_period', $i18n) ?></h2>
                 <?php if (isset($budgetPeriodLabel)) { ?>
@@ -445,6 +482,14 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                             <div class="subscription-item-info">
                                 <p class="subscription-item-value">
                                     <?= CurrencyFormatter::format($amountNeededThisPeriod, $currencies[$userData['main_currency']]['code']) ?>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="subscription-item thin">
+                            <p class="subscription-item-title"><?= translate("amount_due", $i18n) ?></p>
+                            <div class="subscription-item-info">
+                                <p class="subscription-item-value">
+                                    <?= CurrencyFormatter::format($amountDueThisMonth, $currencies[$userData['main_currency']]['code']) ?>
                                 </p>
                             </div>
                         </div>
