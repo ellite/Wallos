@@ -21,6 +21,7 @@
 ## Table of Contents
 
 - [🌟 What's New in this Fork (Income Tracking)](#-whats-new-in-this-fork-income-tracking)
+- [🔧 Upstream Improvements & Bugfixes Cherry-Picked](#-upstream-improvements--bugfixes-cherry-picked)
 - [Quick Start (This Fork)](#quick-start-this-fork)
 - [Introduction](#introduction)
 - [Features](#features)
@@ -76,6 +77,16 @@ This fork extends Wallos into a complete two-way personal cashflow manager by in
 | Income Details & Actions | Monthly Cashflow Stats |
 | :---: | :---: |
 | ![Income Details](.agents/docs/screenshots/income_details_popup.png) | ![Stats](.agents/docs/screenshots/stats_dark.png) |
+
+---
+
+### 🔧 Upstream Improvements & Bugfixes Cherry-Picked
+
+In addition to Income Tracking, this fork incorporates essential fixes and improvements from upstream pull requests (tested and adapted for full backward compatibility and security):
+
+- **[PR #1315](https://github.com/ellite/Wallos/pull/1315) — Dashboard Currency Conversion**: Converts preview prices on dashboard tiles (Overdue, Upcoming Payments, Upcoming Cancellations, and Upcoming Incomes) into the user's main currency when `convert_currency` is enabled.
+- **[PR #1316](https://github.com/ellite/Wallos/pull/1316) — Calendar-Month Amount Due**: Restores the clear "Amount due this month" metric on the dashboard whether or not a rolling payment period budget is active.
+- **[PR #1318](https://github.com/ellite/Wallos/pull/1318) — Exclude Yearly Plans from Monthly Cost**: Adds an opt-in toggle under Settings → Experience to exclude annual subscriptions from the monthly cost calculation (for users who prefer monthly costs to reflect only recurring monthly expenses), while keeping them in yearly totals.
 
 ---
 
