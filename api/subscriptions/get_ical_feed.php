@@ -13,6 +13,8 @@ require_once '../../includes/currency_rates.php';
 require_once '../../includes/ical_helper.php';
 require_once '../../includes/subscription_payers.php';
 require_once '../../includes/subscription_categories.php';
+require_once '../../includes/income_payers.php';
+require_once '../../includes/income_categories.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -206,6 +208,71 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         END:VEVENT
 
         ICS;
+    }
+
+    $onlySubscriptions = isset($_REQUEST['only_subscriptions']) && $_REQUEST['only_subscriptions'] === 'true';
+    $hasIncomesTable = (bool) $db->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='incomes'");
+    if (!$onlySubscriptions && $hasIncomesTable) {
+        $incStmt = $db->prepare("SELECT * FROM incomes WHERE user_id = :userId AND inactive = 0 ORDER BY next_payment ASC");
+        $incStmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+        $incRes = $incStmt->execute();
+        $incomes = [];
+        while ($incRes && ($row = $incRes->fetchArray(SQLITE3_ASSOC))) {
+            $incomes[] = $row;
+        }
+        $payersByIncome = getPayersByIncome($db, $incomes);
+        $categoriesByIncome = getCategoriesByIncome($db, $incomes);
+
+        foreach ($incomes as $income) {
+            $wasConverted = isset($_REQUEST['convert_currency']) && $_REQUEST['convert_currency'] === 'true' && $canConvertCurrency && $income['currency_id'] != $userCurrencyId;
+            if ($wasConverted) {
+                $income['price'] = getPriceConverted($income['price'], $income['currency_id'], $db);
+                $income['currency_id'] = $userCurrencyId;
+            }
+            $catLabel = payerNamesLabel($categoriesByIncome[$income['id']] ?? [], $categories) ?: 'No category';
+            $payerLabel = payerNamesLabel($payersByIncome[$income['id']] ?? [], $members) ?: 'Unknown member';
+            $pmLabel = $paymentMethods[$income['payment_method_id']] ?? 'Unknown payment method';
+            $currSymbol = isset($currencies[$income['currency_id']]) ? $currencies[$income['currency_id']]['symbol'] : '';
+            $trigger = ($income['notify_days_before'] == -1) ? $globalNotificationDays : ($income['notify_days_before'] ?: 1);
+            $priceStr = number_format($income['price'], 2);
+
+            $uid = 'wallos-income-' . $income['id'] . '@wallos';
+            $summary = icalEscape('[+] ' . html_entity_decode($income['name'], ENT_QUOTES, 'UTF-8'));
+            $notes = icalEscape($income['notes']);
+            $category = icalEscape($catLabel);
+            $paymentMethod = icalEscape($pmLabel);
+            $payer = icalEscape($payerLabel);
+            $description = "Amount: +{$currSymbol}{$priceStr}\\nCategory: {$category}\\nPayout Method: {$paymentMethod}\\nRecipient: {$payer}\\nNotes: {$notes}";
+            $dtstamp = gmdate('Ymd\THis\Z');
+            $dtstart = (new DateTime($income['next_payment']))->format('Ymd');
+            $dtend = (new DateTime($income['next_payment']))->format('Ymd');
+            $location = icalEscape($income['url'] ?? '');
+            $alarm_trigger = '-P' . $trigger . 'D';
+
+            $summaryLine = icalFold('SUMMARY:' . $summary);
+            $descriptionLine = icalFold('DESCRIPTION:' . $description);
+            $locationLine = icalFold('LOCATION:' . $location);
+
+            $icsContent .= <<<ICS
+        BEGIN:VEVENT
+        UID:$uid
+        DTSTAMP:$dtstamp
+        $summaryLine
+        $descriptionLine
+        DTSTART;VALUE=DATE:$dtstart
+        DTEND;VALUE=DATE:$dtend
+        $locationLine
+        STATUS:CONFIRMED
+        TRANSP:OPAQUE
+        BEGIN:VALARM
+        ACTION:DISPLAY
+        DESCRIPTION:Reminder
+        TRIGGER:$alarm_trigger
+        END:VALARM
+        END:VEVENT
+
+        ICS;
+        }
     }
 
     $icsContent .= "END:VCALENDAR\n";

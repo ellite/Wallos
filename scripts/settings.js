@@ -1,11 +1,26 @@
 const saveIconContent = '<i class="fa-solid fa-check"></i>';
 const deleteIconContent = '<i class="fa-solid fa-trash-can"></i>';
 
+function toggleBudgetFromIncome() {
+  const checkbox = document.getElementById("budget_from_income");
+  const monthlyInput = document.getElementById("monthly_budget");
+  const infoNote = document.getElementById("budgetFromIncomeInfo");
+  if (!checkbox) return;
+  if (monthlyInput) {
+    monthlyInput.disabled = checkbox.checked;
+  }
+  if (infoNote) {
+    infoNote.hidden = !checkbox.checked;
+  }
+}
+
 function saveMonthlyBudget() {
   const button = document.getElementById("saveMonthlyBudget");
   button.disabled = true;
 
   const budget = Number(document.getElementById("monthly_budget").value || 0);
+  const budgetFromIncomeEl = document.getElementById("budget_from_income");
+  const budgetFromIncome = budgetFromIncomeEl ? budgetFromIncomeEl.checked : false;
 
   if (Number.isNaN(budget) || budget < 0) {
     showErrorMessage(translate("invalid_budget"));
@@ -19,7 +34,7 @@ function saveMonthlyBudget() {
       'Content-Type': 'application/json',
       'X-CSRF-Token': window.csrfToken,
     },
-    body: JSON.stringify({ monthly_budget: budget }),
+    body: JSON.stringify({ monthly_budget: budget, budget_from_income: budgetFromIncome }),
   })
     .then(response => response.json())
     .then(data => {
@@ -1291,6 +1306,13 @@ function setShowMonthlyPrice() {
   const value = showMonthlyPriceCheckbox.checked;
 
   storeSettingsOnDB('monthly_price', value);
+}
+
+function setExcludeYearlyFromMonthly() {
+  const excludeYearlyFromMonthlyCheckbox = document.querySelector("#excludeyearlyfrommonthly");
+  const value = excludeYearlyFromMonthlyCheckbox.checked;
+
+  storeSettingsOnDB('exclude_yearly_from_monthly', value);
 }
 
 function setConvertCurrency() {

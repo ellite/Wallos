@@ -297,6 +297,15 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                         class="secondary-button thin mobile-grow" id="export-csv" <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
                 </div>
             </div>
+            <div>
+                <h3><?= translate('export_incomes', $i18n) ?></h3>
+                <div class="form-group-inline wrap">
+                    <input type="button" value="<?= translate('export_as_json', $i18n) ?>" onClick="exportIncomeAsJson()"
+                        class="secondary-button thin mobile-grow" id="export-income-json" <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
+                    <input type="button" value="<?= translate('export_as_csv', $i18n) ?>" onClick="exportIncomeAsCsv()"
+                        class="secondary-button thin mobile-grow" id="export-income-csv" <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
+                </div>
+            </div>
         </div>
         <div>
             <?php

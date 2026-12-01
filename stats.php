@@ -200,7 +200,8 @@ $potentialMonthlySavings = get_upcoming_cancellations_monthly_value($upcomingCan
 
   $showAnyGraph = $showCategoryCostGraph || $showMemberCostGraph || $showPaymentMethodsGraph || $showTotalMonthlyCostGraph
     || ($showMonthlyStats && $showVsMonthlyBudgetGraph) || ($showPeriodStats && $showVsPeriodBudgetGraph)
-    || $showProjectionGraph || $showLifetimeGraph || $showCycleGraph || $showCurrencyGraph || $showHistogramGraph || $showYearlyNewGraph;
+    || $showProjectionGraph || $showLifetimeGraph || $showCycleGraph || $showCurrencyGraph || $showHistogramGraph || $showYearlyNewGraph
+    || !empty($showCashflowComparisonGraph) || !empty($showIncomeCategoryGraph);
 
   $showTrendsSection = $showTotalMonthlyCostGraph || $showProjectionGraph || $monthOverMonthDelta !== null;
   $showBudgetSection = ($showMonthlyStats && (isset($monthlyBudgetUsed) || isset($monthlyBudgetLeft) || isset($monthlyOverBudgetAmount) || $showVsMonthlyBudgetGraph))
@@ -315,6 +316,96 @@ $potentialMonthlySavings = get_upcoming_cancellations_monthly_value($upcomingCan
       ?>
     </div>
   </section>
+
+  <?php if (!empty($incomes)) { ?>
+    <section class="stats-section">
+      <h2><?= translate('income_and_cashflow', $i18n) ?></h2>
+      <div class="statistics">
+        <div class="statistic">
+          <span><?= ($activeIncomes ?? 0) + ($oneTimeIncomesCount ?? 0) ?></span>
+          <div class="title"><?= translate('active_incomes', $i18n) ?></div>
+        </div>
+        <div class="statistic">
+          <span class="income-value">+<?= CurrencyFormatter::format($totalIncomePerMonth, $code) ?></span>
+          <div class="title"><?= translate('monthly_income', $i18n) ?></div>
+        </div>
+        <div class="statistic">
+          <span class="income-value">+<?= CurrencyFormatter::format($totalIncomePerYear, $code) ?></span>
+          <div class="title"><?= translate('yearly_income', $i18n) ?></div>
+        </div>
+        <?php if ($totalIncomePerMonth > 0) { ?>
+          <div class="statistic">
+            <span class="income-value">+<?= CurrencyFormatter::format($incomePerDay, $code) ?></span>
+            <div class="title"><?= translate('income_per_day', $i18n) ?></div>
+          </div>
+        <?php } ?>
+        <?php if (!empty($largestIncome['name'])) { ?>
+          <div class="statistic short">
+            <span class="income-value">+<?= CurrencyFormatter::format($largestIncome['price'], $code) ?></span>
+            <div class="title"><?= translate('largest_income', $i18n) ?></div>
+            <?php
+            if (!empty($largestIncome['logo'])) {
+              $largestIncLogoSrc = "images/uploads/logos/" . $largestIncome['logo'];
+              $largestIncLogoVariant = !empty($largestIncome['logo_variant']) ? "images/uploads/logos/" . $largestIncome['logo_variant'] : null;
+              ?>
+              <div class="subtitle">
+                <?= renderThemedLogoImg($largestIncLogoSrc, $largestIncLogoVariant, $largestIncome['logo_text_color'] ?? null, '', 'alt="' . htmlSafe($largestIncome['name']) . '" title="' . htmlSafe($largestIncome['name']) . '"') ?>
+              </div>
+              <?php
+            } else {
+              ?>
+              <div class="subtitle"><?= htmlSafe($largestIncome['name']) ?></div>
+              <?php
+            }
+            ?>
+          </div>
+        <?php } ?>
+        <?php if ($periodScopesStatistics) { ?>
+          <div class="statistic">
+            <span class="income-value">+<?= CurrencyFormatter::format($expectedIncomeThisPeriod, $code) ?></span>
+            <div class="title"><?= translate('expected_income_this_period', $i18n) ?></div>
+            <div class="period-range"><?= htmlspecialchars($budgetPeriodLabel, ENT_QUOTES, 'UTF-8') ?></div>
+          </div>
+        <?php } else { ?>
+          <div class="statistic">
+            <span class="income-value">+<?= CurrencyFormatter::format($expectedIncomeThisMonth, $code) ?></span>
+            <div class="title"><?= translate('expected_income', $i18n) ?></div>
+          </div>
+        <?php } ?>
+        <div class="statistic">
+          <span class="<?= $netMonthlyBalance >= 0 ? 'balance-positive' : 'balance-negative' ?>"><?= ($netMonthlyBalance >= 0 ? '+' : '-') . CurrencyFormatter::format(abs($netMonthlyBalance), $code) ?></span>
+          <div class="title"><?= translate('net_monthly_balance', $i18n) ?></div>
+        </div>
+        <div class="statistic">
+          <span class="<?= $netYearlyBalance >= 0 ? 'balance-positive' : 'balance-negative' ?>"><?= ($netYearlyBalance >= 0 ? '+' : '-') . CurrencyFormatter::format(abs($netYearlyBalance), $code) ?></span>
+          <div class="title"><?= translate('net_yearly_balance', $i18n) ?></div>
+        </div>
+      </div>
+
+      <?php if (!empty($showCashflowComparisonGraph) || !empty($showIncomeCategoryGraph)) { ?>
+        <div class="graphs">
+          <?php if (!empty($showCashflowComparisonGraph)) { ?>
+            <section class="graph x2">
+              <header>
+                <?= translate('income_vs_expenses', $i18n) ?>
+                <div class="sub-header">(12 <?= translate('months', $i18n) ?>)</div>
+              </header>
+              <div id="cashflowComparisonChart" style="width: 100%;"></div>
+            </section>
+          <?php } ?>
+          <?php if (!empty($showIncomeCategoryGraph)) { ?>
+            <section class="graph">
+              <header>
+                <?= translate('income_category_split', $i18n) ?>
+                <div class="sub-header">(<?= translate('monthly_income', $i18n) ?>)</div>
+              </header>
+              <div id="incomeCategorySplitChart" style="width: 100%;"></div>
+            </section>
+          <?php } ?>
+        </div>
+      <?php } ?>
+    </section>
+  <?php } ?>
 
   <?php
   if ($showTrendsSection) {
@@ -729,6 +820,12 @@ if ($showAnyGraph) {
       loadBarGraph("priceHistogramChart", <?php echo json_encode($histogramDataPoints, JSON_NUMERIC_CHECK); ?>, "", <?= $showHistogramGraph ? 1 : 0 ?>, null);
       loadBarGraph("newPerYearChart", <?php echo json_encode($newPerYearDataPoints, JSON_NUMERIC_CHECK); ?>, "", <?= $showYearlyNewGraph ? 1 : 0 ?>, null);
       loadHorizontalBarGraph("lifetimeSpendChart", <?php echo json_encode($lifetimeDataPoints, JSON_NUMERIC_CHECK); ?>, "<?= $code ?>", <?= $showLifetimeGraph ? 1 : 0 ?>);
+      <?php if (!empty($showCashflowComparisonGraph)) { ?>
+      loadCashflowBarGraph("cashflowComparisonChart", <?= json_encode($cashflowProjectionLabels) ?>, <?= json_encode($cashflowIncomeValues, JSON_NUMERIC_CHECK) ?>, <?= json_encode($cashflowExpenseValues, JSON_NUMERIC_CHECK) ?>, "<?= $code ?>", <?= json_encode(htmlToText(translate('income', $i18n))) ?>, <?= json_encode(htmlToText(translate('subscriptions', $i18n))) ?>, 1);
+      <?php } ?>
+      <?php if (!empty($showIncomeCategoryGraph)) { ?>
+      loadGraph("incomeCategorySplitChart", <?= json_encode($incomeCategoryDataPoints, JSON_NUMERIC_CHECK) ?>, "<?= $code ?>", 1);
+      <?php } ?>
     }
   </script>
   <?php

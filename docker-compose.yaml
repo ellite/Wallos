@@ -1,7 +1,9 @@
 services:
   wallos:
     container_name: wallos
-    image: bellamy/wallos:latest
+    image: ghcr.io/nathair/wallos:latest
+    # Uncomment the line below to build locally from source instead of pulling from GHCR:
+    # build: .
     ports:
       - "8282:80/tcp"
     environment:

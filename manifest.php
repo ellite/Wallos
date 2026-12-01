@@ -69,6 +69,15 @@ $manifest = [
             ],
         ],
         [
+            'name' => 'Income',
+            'short_name' => 'Income',
+            'description' => 'View your income',
+            'url' => 'income.php',
+            'icons' => [
+                ['src' => 'images/siteicons/pwa/subscriptions.png', 'type' => 'image/png', 'sizes' => '96x96'],
+            ],
+        ],
+        [
             'name' => 'Calendar',
             'short_name' => 'Calendar',
             'description' => 'View your calendar',

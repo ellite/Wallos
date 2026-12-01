@@ -19,6 +19,7 @@ env:
 
 jobs:
   release:
+    if: github.repository == 'ellite/Wallos'
     runs-on: ubuntu-latest
     outputs:
       release_created: ${{ steps.rp.outputs.release_created }}

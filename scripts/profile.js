@@ -366,6 +366,64 @@ function exportAsCsv() {
         });
 }
 
+function exportIncomeAsJson() {
+    fetch("endpoints/incomes/export.php")
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const incomes = JSON.stringify(data.incomes);
+                const element = document.createElement('a');
+                element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(incomes));
+                element.setAttribute('download', 'income.json');
+                element.style.display = 'none';
+                document.body.appendChild(element);
+                element.click();
+                document.body.removeChild(element);
+            } else {
+                showErrorMessage(data.message);
+            }
+        })
+        .catch(error => {
+            console.log(error);
+            showErrorMessage(translate('unknown_error'));
+        });
+}
+
+function exportIncomeAsCsv() {
+    fetch("endpoints/incomes/export.php")
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const incomes = data.incomes;
+                if (!incomes || incomes.length === 0) {
+                    const element = document.createElement('a');
+                    element.setAttribute('href', csvDataUri('Name,Cycle,Next Date,Confirmation,Received,Category,Payout Method,Recipient,Amount,Notes,URL,State,Notifications,End Date,Active'));
+                    element.setAttribute('download', 'income.csv');
+                    element.style.display = 'none';
+                    document.body.appendChild(element);
+                    element.click();
+                    document.body.removeChild(element);
+                    return;
+                }
+                const header = Object.keys(incomes[0]).map(csvField).join(',');
+                const csv = incomes.map(item => Object.values(item).map(csvField).join(',')).join('\n');
+                const csvWithHeader = header + '\n' + csv;
+                const element = document.createElement('a');
+                element.setAttribute('href', csvDataUri(csvWithHeader));
+                element.setAttribute('download', 'income.csv');
+                element.style.display = 'none';
+                document.body.appendChild(element);
+                element.click();
+                document.body.removeChild(element);
+            } else {
+                showErrorMessage(data.message);
+            }
+        })
+        .catch(() => {
+            showErrorMessage(translate('unknown_error'));
+        });
+}
+
 function deleteAccount(userId) {
     if (!confirm(translate('delete_account_confirmation'))) {
         return;

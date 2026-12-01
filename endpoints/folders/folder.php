@@ -115,11 +115,16 @@ function handleDeleteFolder($db, $userId, $i18n)
         $folderId = $_POST['folderId'];
 
         // Folders are lightweight pockets: deleting one simply detaches its
-        // subscriptions instead of blocking the deletion.
+        // subscriptions and incomes instead of blocking the deletion.
         $detach = $db->prepare("UPDATE subscriptions SET folder_id = NULL WHERE folder_id = :folderId AND user_id = :userId");
         $detach->bindParam(':folderId', $folderId, SQLITE3_INTEGER);
         $detach->bindParam(':userId', $userId, SQLITE3_INTEGER);
         $detach->execute();
+
+        $detachIncome = $db->prepare("UPDATE incomes SET folder_id = NULL WHERE folder_id = :folderId AND user_id = :userId");
+        $detachIncome->bindParam(':folderId', $folderId, SQLITE3_INTEGER);
+        $detachIncome->bindParam(':userId', $userId, SQLITE3_INTEGER);
+        $detachIncome->execute();
 
         $sql = "DELETE FROM folders WHERE id = :folderId AND user_id = :userId";
         $stmt = $db->prepare($sql);

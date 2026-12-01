@@ -14,9 +14,15 @@
   [![Discord](https://img.shields.io/discord/1237073478910214235?logo=discord&style=flat-square)](https://discord.gg/anex9GUrPW)
 </div>
 
+> [!NOTE]
+> **About this fork**: This repository is an enhanced fork of [Wallos by @ellite](https://github.com/ellite/Wallos) introducing native **Income Tracking ("Прихід") & Net Cashflow** while maintaining 100% backward compatibility and adhering to Wallos's design system.
+> If you are looking for the upstream subscriptions-only tracker, visit [ellite/Wallos](https://github.com/ellite/Wallos).
 
 ## Table of Contents
 
+- [🌟 What's New in this Fork (Income Tracking)](#-whats-new-in-this-fork-income-tracking)
+- [🔧 Upstream Improvements & Bugfixes Cherry-Picked](#-upstream-improvements--bugfixes-cherry-picked)
+- [Quick Start (This Fork)](#quick-start-this-fork)
 - [Introduction](#introduction)
 - [Features](#features)
 - [Demo](#demo)
@@ -39,6 +45,83 @@
   - [Translations](#translations)
 - [License](#license)
 - [Links](#links)
+
+## 🌟 What's New in this Fork (Income Tracking)
+
+This fork extends Wallos into a complete two-way personal cashflow manager by introducing native **Income Tracking** alongside subscription expenses:
+
+- **Symmetric Income Management (`income.php`)**: Track salary, freelance payouts, dividends, tax returns, and one-off receipts with the exact same UX, filtering, sorting, grid/list layouts, and categorization you love in Wallos.
+- **Confirmation Workflow**:
+  - **Regular income**: Cycle confirmation with one-click "Mark as Received" / "Undo" actions.
+  - **One-time income (`cycle = 5`)**: Choose between automatic confirmation on the expected date or manual receipt tracking.
+  - Quick-action banner on the Dashboard displaying payments awaiting confirmation.
+- **Net Cashflow & Financial Balance**:
+  - **Dashboard**: Real-time summary cards for Total Incomes, Total Expenses, and Net Balance (`Income − Expenses`).
+  - **Calendar**: Color-coded events for both scheduled incomes and expenses with day-by-day cashflow totals.
+  - **Statistics**: Interactive monthly comparison charts (Income vs Expense bars) and yearly financial overview.
+- **Budget from Income**: Option in Settings to automatically base your monthly spending budget on your actual income (`budget_from_income`).
+- **Seamless Ecosystem Integration**:
+  - Dedicated iCal calendar feed (`endpoints/income/exportcalendar.php`).
+  - Full REST API (`/api/income/*`) with API key authentication.
+  - Complete JSON & CSV backup export/import compatibility.
+  - Light & Dark theme support across all new components.
+  - 27 language dictionaries (with native English & Ukrainian localization).
+  - 100% backward compatible: original subscriptions database and workflows remain untouched.
+
+### Screenshots
+
+| Dashboard & Net Balance | Income Grid |
+| :---: | :---: |
+| ![Dashboard](.agents/docs/screenshots/dashboard_dark.png) | ![Income Grid](.agents/docs/screenshots/income_grid_dark.png) |
+
+| Income Details & Actions | Monthly Cashflow Stats |
+| :---: | :---: |
+| ![Income Details](.agents/docs/screenshots/income_details_popup.png) | ![Stats](.agents/docs/screenshots/stats_dark.png) |
+
+---
+
+### 🔧 Upstream Improvements & Bugfixes Cherry-Picked
+
+In addition to Income Tracking, this fork incorporates essential fixes and improvements from upstream pull requests (tested and adapted for full backward compatibility and security):
+
+- **[PR #1315](https://github.com/ellite/Wallos/pull/1315) — Dashboard Currency Conversion**: Converts preview prices on dashboard tiles (Overdue, Upcoming Payments, Upcoming Cancellations, and Upcoming Incomes) into the user's main currency when `convert_currency` is enabled.
+- **[PR #1316](https://github.com/ellite/Wallos/pull/1316) — Calendar-Month Amount Due**: Restores the clear "Amount due this month" metric on the dashboard whether or not a rolling payment period budget is active.
+- **[PR #1318](https://github.com/ellite/Wallos/pull/1318) — Exclude Yearly Plans from Monthly Cost**: Adds an opt-in toggle under Settings → Experience to exclude annual subscriptions from the monthly cost calculation (for users who prefer monthly costs to reflect only recurring monthly expenses), while keeping them in yearly totals.
+
+---
+
+### Quick Start (This Fork)
+
+To run this fork with Income tracking enabled:
+
+#### Option A: Docker Compose (Recommended)
+
+```bash
+# 1. Clone this repository
+git clone https://github.com/Nathair/Wallos.git
+cd Wallos
+
+# 2. Start container (pulls prebuilt image ghcr.io/nathair/wallos:latest)
+docker compose up -d
+```
+
+*(Optional: to build locally from source instead of pulling from GHCR, run `docker compose up -d --build`)*
+
+#### Option B: Standalone Docker Run
+
+```bash
+docker run -d --name wallos \
+  -v /path/to/config/wallos/db:/var/www/html/db \
+  -v /path/to/config/wallos/logos:/var/www/html/images/uploads/logos \
+  -e TZ=Europe/Berlin \
+  -p 8282:80 \
+  --restart unless-stopped \
+  ghcr.io/nathair/wallos:latest
+```
+
+The application will be accessible at `http://localhost:8282`.
+
+---
 
 ## Introduction
 
@@ -152,11 +235,13 @@ bellamy/wallos:latest
 
 ### Docker Compose
 
-```
+```yaml
 services:
   wallos:
     container_name: wallos
-    image: bellamy/wallos:latest
+    image: ghcr.io/nathair/wallos:latest
+    # Uncomment the line below to build locally from source:
+    # build: .
     ports:
       - "8282:80/tcp"
     environment:

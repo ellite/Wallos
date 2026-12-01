@@ -21,6 +21,9 @@ require 'settimezone.php';
 require_once __DIR__ . '/../../includes/webhook_headers.php';
 require_once __DIR__ . '/../../includes/subscription_payers.php';
 require_once __DIR__ . '/../../includes/subscription_categories.php';
+require_once __DIR__ . '/../../includes/income_payers.php';
+require_once __DIR__ . '/../../includes/income_categories.php';
+require_once __DIR__ . '/../../includes/upcoming_incomes.php';
 
 if (php_sapi_name() == 'cli') {
     $date = new DateTime('now');
@@ -72,21 +75,44 @@ function buildNotificationMessage($name, $perUser, $periodSummaryLine, $includeP
         return ($name ? $name . ", " : "") . $periodSummaryLine . "\n";
     }
 
-    if ($name) {
-        $message = sprintf(translate('notification_renewals_intro_named', $i18n), $name) . "\n";
-    } else {
-        $message = translate('notification_renewals_intro', $i18n) . "\n";
+    $expenses = array_values(array_filter($perUser, fn($item) => empty($item['is_income'])));
+    $incomes = array_values(array_filter($perUser, fn($item) => !empty($item['is_income'])));
+
+    $sections = [];
+
+    if (!empty($expenses)) {
+        $expenseMsg = $name
+            ? sprintf(translate('notification_renewals_intro_named', $i18n), $name) . "\n"
+            : translate('notification_renewals_intro', $i18n) . "\n";
+        foreach ($expenses as $subscription) {
+            $dayText = getDaysText($subscription['days']);
+            $expenseMsg .= sprintf(
+                translate('notification_subscription_line', $i18n),
+                $subscription['name'],
+                $subscription['formatted_price'],
+                $dayText
+            ) . "\n";
+        }
+        $sections[] = rtrim($expenseMsg, "\n");
     }
 
-    foreach ($perUser as $subscription) {
-        $dayText = getDaysText($subscription['days']);
-        $message .= sprintf(
-            translate('notification_subscription_line', $i18n),
-            $subscription['name'],
-            $subscription['formatted_price'],
-            $dayText
-        ) . "\n";
+    if (!empty($incomes)) {
+        $incomeMsg = ($name && empty($expenses))
+            ? sprintf(translate('notification_income_intro_named', $i18n), $name) . "\n"
+            : translate('notification_income_intro', $i18n) . "\n";
+        foreach ($incomes as $income) {
+            $dayText = getDaysText($income['days']);
+            $incomeMsg .= sprintf(
+                translate('notification_subscription_line', $i18n),
+                $income['name'],
+                $income['formatted_price'],
+                $dayText
+            ) . "\n";
+        }
+        $sections[] = rtrim($incomeMsg, "\n");
     }
+
+    $message = implode("\n\n", $sections) . "\n";
 
     if ($includePeriodSummary) {
         $message .= "\n" . $periodSummaryLine . "\n";
@@ -437,6 +463,56 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                     }
                 }
                 $i++;
+            }
+        }
+
+        // Also gather upcoming expected income notifications
+        $incomeTableExists = (bool) $db->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='incomes'");
+        if ($incomeTableExists) {
+            $incQuery = "SELECT * FROM incomes WHERE user_id = :user_id AND notify = :notify AND inactive = :inactive ORDER BY payer_user_id ASC";
+            $incStmt = $db->prepare($incQuery);
+            $incStmt->bindValue(':user_id', $userId, SQLITE3_INTEGER);
+            $incStmt->bindValue(':notify', 1, SQLITE3_INTEGER);
+            $incStmt->bindValue(':inactive', 0, SQLITE3_INTEGER);
+            $resultIncomes = $incStmt->execute();
+
+            while ($resultIncomes && ($rowIncome = $resultIncomes->fetchArray(SQLITE3_ASSOC))) {
+                if ((int) $rowIncome['cycle'] === 5 && isIncomeReceived($rowIncome['paid_at'] ?? null, $rowIncome['cycle'], $rowIncome['frequency'], $rowIncome['next_payment'], $rowIncome['auto_renew'] ?? 1)) {
+                    continue;
+                }
+                $daysToCompare = $rowIncome['notify_days_before'] !== -1 ? $rowIncome['notify_days_before'] : $days;
+                $nextIncomeDate = new DateTime($rowIncome['next_payment']);
+                $difference = $currentDate->diff($nextIncomeDate)->days;
+                if ($nextIncomeDate > $currentDate) {
+                    $difference += 1;
+                }
+
+                if ($difference === $daysToCompare && $nextIncomeDate->format('Y-m-d') >= $currentDate->format('Y-m-d')) {
+                    $allIncomePayerIds = getPayersByIncome($db, [$rowIncome])[$rowIncome['id']] ?? [];
+                    $primaryPayerId = $rowIncome['payer_user_id'] ?: array_key_first($household);
+                    $entry = [
+                        'is_income' => true,
+                        'name' => html_entity_decode($rowIncome['name'], ENT_QUOTES, 'UTF-8'),
+                        'price' => '+' . $rowIncome['price'] . ($currencies[$rowIncome['currency_id']]['symbol'] ?? ''),
+                        'currency' => $currencies[$rowIncome['currency_id']]['name'] ?? '',
+                        'currency_symbol' => $currencies[$rowIncome['currency_id']]['symbol'] ?? '',
+                        'formatted_price' => '+' . formatPrice($rowIncome['price'], $currencies[$rowIncome['currency_id']]['code'], $currencies[$rowIncome['currency_id']]['symbol']),
+                        'category' => payerNamesLabel(getCategoriesByIncome($db, [$rowIncome])[$rowIncome['id']] ?? [], array_map(fn($category) => $category['name'], $categories)) ?: ($categories[$rowIncome['category_id']]['name'] ?? ''),
+                        'payer' => payerNamesLabel($allIncomePayerIds, array_map(fn($member) => $member['name'], $household)) ?: ($household[$primaryPayerId]['name'] ?? ''),
+                        'date' => $rowIncome['next_payment'],
+                        'days' => $daysToCompare,
+                        'url' => $rowIncome['url'],
+                        'notes' => $rowIncome['notes'],
+                    ];
+
+                    $notify[$primaryPayerId][$i] = $entry;
+                    foreach ($allIncomePayerIds as $extraPayerId) {
+                        if ($extraPayerId != $primaryPayerId) {
+                            $notifyOtherPayers[$extraPayerId][$i] = $entry;
+                        }
+                    }
+                    $i++;
+                }
             }
         }
 

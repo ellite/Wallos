@@ -5158,3 +5158,112 @@ body.details-open {
 .account-ai-settings .ai-run-schedule {
   margin-top: 20px;
 }
+
+/* Income & Cashflow styling */
+.income-amount,
+.details-price.income-price,
+.subscription-item.income-item .subscription-item-price,
+.statistic .income-value,
+.balance-positive,
+.statistic .balance-positive {
+  color: var(--success-color);
+}
+
+.balance-negative,
+.statistic .balance-negative {
+  color: var(--error-color);
+}
+
+.subscriptions:not(.grid-view) .subscription-main > .cycle {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.budget-subscriptions .dashboard-subscriptions-container,
+.your-subscriptions .dashboard-subscriptions-container {
+  overflow-x: visible;
+}
+
+.budget-subscriptions .dashboard-subscriptions-list,
+.your-subscriptions .dashboard-subscriptions-list {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.budget-subscriptions .dashboard-subscriptions-list > .subscription-item.thin,
+.your-subscriptions .dashboard-subscriptions-list > .subscription-item.thin {
+  width: auto;
+  min-width: 175px;
+  flex: 1 1 175px;
+  max-width: 235px;
+}
+
+.income-card .subscription-main > .name {
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: break-word;
+}
+
+.subscriptions.grid-view .income-card .subscription-main > .name {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.income-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.income-status-pill.pending {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+}
+
+.body-dark .income-status-pill.pending,
+body.dark .income-status-pill.pending {
+  background-color: rgba(245, 158, 11, 0.22);
+  color: #fbbf24;
+}
+
+.income-status-pill.received {
+  background-color: rgba(var(--success-color-rgb), 0.14);
+  color: var(--success-color);
+}
+
+.subscriptions.grid-view .income-status-pill {
+  margin-left: 0;
+  margin-top: 2px;
+}
+
+.subscription-progress.income-progress,
+.details-progress.income-progress {
+  background-color: var(--success-color);
+}
+
+.calendar .calendar-event.income-event {
+  background-color: rgba(var(--success-color-rgb), 0.12);
+  color: var(--success-color);
+}
+
+.calendar .calendar-event.income-event:hover {
+  background-color: rgba(var(--success-color-rgb), 0.2);
+}
+
+@media (max-width: 420px) {
+  .mobile-nav>a {
+    font-size: 9px;
+    padding: 5px 2px 8px 2px;
+  }
+
+  .mobile-nav>a>svg {
+    width: 24px;
+    height: 24px;
+  }
+}

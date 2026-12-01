@@ -184,7 +184,10 @@ $mobileNavigation = $settings['mobile_nav'] ? "mobile-navigation" : "";
               <?= translate('dashboard', $i18n) ?></a>
             <a href="subscriptions.php" class="mobileNavigationHideOnMobile">
               <?php include "images/siteicons/svg/mobile-menu/subscriptions.php"; ?>
-              <?= translate('subscriptions', $i18n) ?></a>  
+              <?= translate('subscriptions', $i18n) ?></a>
+            <a href="income.php" class="mobileNavigationHideOnMobile">
+              <?php include "images/siteicons/svg/mobile-menu/income.php"; ?>
+              <?= translate('income', $i18n) ?></a>
             <a href="calendar.php" class="mobileNavigationHideOnMobile">
                 <?php include "images/siteicons/svg/mobile-menu/calendar.php"; ?>
                 <?= translate('calendar', $i18n) ?></a>
@@ -227,6 +230,7 @@ $mobileNavigation = $settings['mobile_nav'] ? "mobile-navigation" : "";
   $page = basename($_SERVER['PHP_SELF']);
   $dashboardClass = $page === 'index.php' ? 'active' : '';
   $subscriptionsClass = $page === 'subscriptions.php' ? 'active' : '';
+  $incomeClass = $page === 'income.php' ? 'active' : '';
   $calendarClass = $page === 'calendar.php' ? 'active' : '';
   $statsClass = $page === 'stats.php' ? 'active' : '';
   $settingsClass = $page === 'settings.php' ? 'active' : '';
@@ -244,6 +248,10 @@ $mobileNavigation = $settings['mobile_nav'] ? "mobile-navigation" : "";
         <a href="subscriptions.php" class="nav-link <?= $subscriptionsClass ?>" title="<?= translate('subscriptions', $i18n) ?>">
           <?php include "images/siteicons/svg/mobile-menu/subscriptions.php"; ?>
           <?= translate('subscriptions', $i18n) ?>
+        </a>
+        <a href="income.php" class="nav-link <?= $incomeClass ?>" title="<?= translate('income', $i18n) ?>">
+          <?php include "images/siteicons/svg/mobile-menu/income.php"; ?>
+          <?= translate('income', $i18n) ?>
         </a>
         <a href="calendar.php" class="nav-link <?= $calendarClass ?>" title="<?= translate('calendar', $i18n) ?>">
           <?php include "images/siteicons/svg/mobile-menu/calendar.php"; ?>

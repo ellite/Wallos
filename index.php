@@ -5,6 +5,7 @@ require_once 'includes/getdbkeys.php';
 require_once 'includes/logo_theme_variant.php';
 require_once 'includes/html_text.php';
 require_once 'includes/upcoming_payments.php';
+require_once 'includes/upcoming_incomes.php';
 require_once 'includes/upcoming_cancellations.php';
 
 function formatPrice($price, $currencyCode, $currencies)
@@ -14,7 +15,6 @@ function formatPrice($price, $currencyCode, $currencies)
         $symbol = $currencyCode;
 
         foreach ($currencies as $currency) {
-
             if ($currency['code'] === $currencyCode) {
                 if ($currency['symbol'] != "") {
                     $symbol = $currency['symbol'];
@@ -32,11 +32,8 @@ function formatDate($date, $lang = 'en')
 {
     $currentYear = date('Y');
     $dateYear = date('Y', strtotime($date));
-
-    // Determine the date format based on whether the year matches the current year
     $dateFormat = ($currentYear == $dateYear) ? 'MMM d' : 'MMM yyyy';
 
-    // Try to create an IntlDateFormatter; if it fails, fallback to 'en'
     try {
         $formatter = new IntlDateFormatter(
             $lang,
@@ -51,7 +48,7 @@ function formatDate($date, $lang = 'en')
             throw new Exception('Failed to create IntlDateFormatter with language: ' . $lang);
         }
     } catch (Throwable $e) {
-        $lang = 'en'; // Fallback to English on error
+        $lang = 'en';
         $formatter = new IntlDateFormatter(
             $lang,
             IntlDateFormatter::SHORT,
@@ -62,10 +59,7 @@ function formatDate($date, $lang = 'en')
         );
     }
 
-    // Format the date
-    $formattedDate = $formatter->format(new DateTime($date));
-
-    return $formattedDate;
+    return $formatter->format(new DateTime($date));
 }
 
 // Get the first name of the user
@@ -94,8 +88,18 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
 }
 $hasOverdueSubscriptions = !empty($overdueSubscriptions);
 
-// Fetch the subscriptions whose cancellation reminder is still ahead (shared with
-// the statistics page, so both stay in step).
+$upcomingIncomes = [];
+$overdueIncomes = [];
+if ($db->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='incomes'") > 0) {
+    $upcomingIncomes = get_upcoming_incomes(
+        $db,
+        $userId,
+        $settings['upcoming_payments_limit'] ?? 3
+    );
+    $overdueIncomes = get_overdue_incomes($db, $userId);
+}
+$hasOverdueIncomes = !empty($overdueIncomes);
+
 $upcomingCancellations = get_upcoming_cancellations($db, $userId);
 $hasUpcomingCancellations = !empty($upcomingCancellations);
 
@@ -109,7 +113,6 @@ $aiRecommendations = [];
 while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     $aiRecommendations[] = $row;
 }
-
 ?>
 
 <section class="contain dashboard">
@@ -153,71 +156,20 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     ?>
     <h1><?= translate('hello', $i18n) ?> <?= htmlspecialchars($first_name) ?></h1>
 
-    <?php
-    // If there are overdue subscriptions, display them
-    if ($hasOverdueSubscriptions) {
-        ?>
+    <?php if ($hasOverdueSubscriptions) { ?>
         <div class="overdue-subscriptions">
             <h2><?= translate('overdue_renewals', $i18n) ?></h2>
             <div class="dashboard-subscriptions-container">
                 <div class="dashboard-subscriptions-list">
                     <?php
-
                     foreach ($overdueSubscriptions as $subscription) {
                         $subscriptionName = htmlSafe($subscription['name']);
-                        $subscriptionPrice = $subscription['price'];
-                        $subscriptionCurrency = $subscription['currency_id'];
-                        $subscriptionNextPayment = $subscription['next_payment'];
-                        $subscriptionDisplayNextPayment = formatDate($subscriptionNextPayment, $lang);
-                        $subscriptionDisplayPrice = formatPrice($subscriptionPrice, $currencies[$subscriptionCurrency]['code'], $currencies);
-
-                        ?>
-                        <div class="subscription-item" onClick="showSubscriptionDetails(event, <?= $subscription['id'] ?>)" data-id="<?= $subscription['id'] ?>">
-                            <?php
-                            if (empty($subscription['logo'])) {
-                                ?>
-                                <p class="subscription-item-title"><?= $subscriptionName ?></p>
-                                <?php
-                            } else {
-                                $subscriptionLogoSrc = "images/uploads/logos/" . $subscription['logo'];
-                                $subscriptionLogoVariantSrc = !empty($subscription['logo_variant']) ? "images/uploads/logos/" . $subscription['logo_variant'] : null;
-                                echo renderThemedLogoImg($subscriptionLogoSrc, $subscriptionLogoVariantSrc, $subscription['logo_text_color'] ?? null, 'subscription-item-logo', 'alt="' . $subscriptionName . ' logo" title="' . $subscriptionName . '"');
-                            }
-                            ?>
-                            <div class="subscription-item-info">
-                                <p class="subscription-item-date"> <?= $subscriptionDisplayNextPayment ?>
-                                </p>
-                                <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?></p>
-                            </div>
-                        </div>
-                        <?php
-                    }
-                    ?>
-                </div>
-            </div>
-        </div>
-        <?php
-    }
-    ?>
-
-    <div class="upcoming-subscriptions">
-        <h2><?= translate('upcoming_payments', $i18n) ?></h2>
-        <div class="dashboard-subscriptions-container">
-            <div class="dashboard-subscriptions-list">
-                <?php
-                if (empty($upcomingSubscriptions)) {
-                    ?>
-                    <p><?= translate('no_upcoming_payments', $i18n) ?></p>
-                    <?php
-                } else {
-                    foreach ($upcomingSubscriptions as $subscription) {
-                        $subscriptionName = htmlSafe($subscription['name']);
-                        $subscriptionPrice = $subscription['price'];
-                        $subscriptionCurrency = $subscription['currency_id'];
-                        $subscriptionNextPayment = $subscription['next_payment'];
-                        $subscriptionDisplayNextPayment = formatDate($subscriptionNextPayment, $lang);
-                        $subscriptionDisplayPrice = formatPrice($subscriptionPrice, $currencies[$subscriptionCurrency]['code'], $currencies);
-
+                        $subscriptionDisplayNextPayment = formatDate($subscription['next_payment'], $lang);
+                        $subscriptionDisplay = get_dashboard_display_price($subscription['price'], $subscription['currency_id'], $userData['main_currency'], $settings, $db, $userId);
+                        $subscriptionDisplayPrice = formatPrice($subscriptionDisplay['price'], $currencies[$subscriptionDisplay['currency_id']]['code'], $currencies);
+                        $subscriptionDisplayOriginalPrice = $subscriptionDisplay['original_price'] !== null
+                            ? formatPrice($subscriptionDisplay['original_price'], $currencies[$subscriptionDisplay['original_currency_id']]['code'], $currencies)
+                            : null;
                         ?>
                         <div class="subscription-item" onClick="showSubscriptionDetails(event, <?= $subscription['id'] ?>)" data-id="<?= $subscription['id'] ?>">
                             <?php
@@ -233,7 +185,91 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                             ?>
                             <div class="subscription-item-info">
                                 <p class="subscription-item-date"> <?= $subscriptionDisplayNextPayment ?></p>
-                                <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?></p>
+                                <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?><?php if ($subscriptionDisplayOriginalPrice !== null) { ?> <span class="original_price">(<?= $subscriptionDisplayOriginalPrice ?>)</span><?php } ?></p>
+                            </div>
+                        </div>
+                        <?php
+                    }
+                    ?>
+                </div>
+            </div>
+        </div>
+    <?php } ?>
+
+    <?php if ($hasOverdueIncomes) { ?>
+        <div class="overdue-subscriptions">
+            <h2><?= translate('overdue_incomes', $i18n) ?></h2>
+            <div class="dashboard-subscriptions-container">
+                <div class="dashboard-subscriptions-list">
+                    <?php
+                    foreach ($overdueIncomes as $income) {
+                        $incomeName = htmlSafe($income['name']);
+                        $incomeDisplayDate = formatDate($income['next_payment'], $lang);
+                        $incomeDisplay = get_dashboard_display_price($income['price'], $income['currency_id'], $userData['main_currency'], $settings, $db, $userId);
+                        $incomeDisplayPrice = '+' . formatPrice($incomeDisplay['price'], $currencies[$incomeDisplay['currency_id']]['code'], $currencies);
+                        $incomeDisplayOriginalPrice = $incomeDisplay['original_price'] !== null
+                            ? formatPrice($incomeDisplay['original_price'], $currencies[$incomeDisplay['original_currency_id']]['code'], $currencies)
+                            : null;
+                        ?>
+                        <div class="subscription-item income-item" onClick="showIncomeDetails(event, <?= $income['id'] ?>)" data-id="<?= $income['id'] ?>">
+                            <?php
+                            if (empty($income['logo'])) {
+                                ?>
+                                <p class="subscription-item-title"><?= $incomeName ?></p>
+                                <?php
+                            } else {
+                                $incomeLogoSrc = "images/uploads/logos/" . $income['logo'];
+                                $incomeLogoVariantSrc = !empty($income['logo_variant']) ? "images/uploads/logos/" . $income['logo_variant'] : null;
+                                echo renderThemedLogoImg($incomeLogoSrc, $incomeLogoVariantSrc, $income['logo_text_color'] ?? null, 'subscription-item-logo', 'alt="' . $incomeName . ' logo" title="' . $incomeName . '"');
+                            }
+                            ?>
+                            <div class="subscription-item-info">
+                                <p class="subscription-item-date"><?= $incomeDisplayDate ?></p>
+                                <p class="subscription-item-price"><?= $incomeDisplayPrice ?><?php if ($incomeDisplayOriginalPrice !== null) { ?> <span class="original_price">(<?= $incomeDisplayOriginalPrice ?>)</span><?php } ?></p>
+                            </div>
+                        </div>
+                        <?php
+                    }
+                    ?>
+                </div>
+            </div>
+        </div>
+    <?php } ?>
+
+    <div class="upcoming-subscriptions">
+        <h2><?= translate('upcoming_payments', $i18n) ?></h2>
+        <div class="dashboard-subscriptions-container">
+            <div class="dashboard-subscriptions-list">
+                <?php
+                if (empty($upcomingSubscriptions)) {
+                    ?>
+                    <p><?= translate('no_upcoming_payments', $i18n) ?></p>
+                    <?php
+                } else {
+                    foreach ($upcomingSubscriptions as $subscription) {
+                        $subscriptionName = htmlSafe($subscription['name']);
+                        $subscriptionDisplayNextPayment = formatDate($subscription['next_payment'], $lang);
+                        $subscriptionDisplay = get_dashboard_display_price($subscription['price'], $subscription['currency_id'], $userData['main_currency'], $settings, $db, $userId);
+                        $subscriptionDisplayPrice = formatPrice($subscriptionDisplay['price'], $currencies[$subscriptionDisplay['currency_id']]['code'], $currencies);
+                        $subscriptionDisplayOriginalPrice = $subscriptionDisplay['original_price'] !== null
+                            ? formatPrice($subscriptionDisplay['original_price'], $currencies[$subscriptionDisplay['original_currency_id']]['code'], $currencies)
+                            : null;
+                        ?>
+                        <div class="subscription-item" onClick="showSubscriptionDetails(event, <?= $subscription['id'] ?>)" data-id="<?= $subscription['id'] ?>">
+                            <?php
+                            if (empty($subscription['logo'])) {
+                                ?>
+                                <p class="subscription-item-title"><?= $subscriptionName ?></p>
+                                <?php
+                            } else {
+                                $subscriptionLogoSrc = "images/uploads/logos/" . $subscription['logo'];
+                                $subscriptionLogoVariantSrc = !empty($subscription['logo_variant']) ? "images/uploads/logos/" . $subscription['logo_variant'] : null;
+                                echo renderThemedLogoImg($subscriptionLogoSrc, $subscriptionLogoVariantSrc, $subscription['logo_text_color'] ?? null, 'subscription-item-logo', 'alt="' . $subscriptionName . ' logo" title="' . $subscriptionName . '"');
+                            }
+                            ?>
+                            <div class="subscription-item-info">
+                                <p class="subscription-item-date"> <?= $subscriptionDisplayNextPayment ?></p>
+                                <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?><?php if ($subscriptionDisplayOriginalPrice !== null) { ?> <span class="original_price">(<?= $subscriptionDisplayOriginalPrice ?>)</span><?php } ?></p>
                             </div>
                         </div>
                         <?php
@@ -243,6 +279,52 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
             </div>
         </div>
 
+        <?php if (!empty($upcomingIncomes) || !empty($incomes)) { ?>
+            <div class="upcoming-incomes">
+                <h2><?= translate('upcoming_incomes', $i18n) ?></h2>
+                <div class="dashboard-subscriptions-container">
+                    <div class="dashboard-subscriptions-list">
+                        <?php
+                        if (empty($upcomingIncomes)) {
+                            ?>
+                            <p><?= translate('no_upcoming_incomes', $i18n) ?></p>
+                            <?php
+                        } else {
+                            foreach ($upcomingIncomes as $income) {
+                                $incomeName = htmlSafe($income['name']);
+                                $incomeDisplayDate = formatDate($income['next_payment'], $lang);
+                                $incomeDisplay = get_dashboard_display_price($income['price'], $income['currency_id'], $userData['main_currency'], $settings, $db, $userId);
+                                $incomeDisplayPrice = '+' . formatPrice($incomeDisplay['price'], $currencies[$incomeDisplay['currency_id']]['code'], $currencies);
+                                $incomeDisplayOriginalPrice = $incomeDisplay['original_price'] !== null
+                                    ? formatPrice($incomeDisplay['original_price'], $currencies[$incomeDisplay['original_currency_id']]['code'], $currencies)
+                                    : null;
+                                ?>
+                                <div class="subscription-item income-item" onClick="showIncomeDetails(event, <?= $income['id'] ?>)" data-id="<?= $income['id'] ?>">
+                                    <?php
+                                    if (empty($income['logo'])) {
+                                        ?>
+                                        <p class="subscription-item-title"><?= $incomeName ?></p>
+                                        <?php
+                                    } else {
+                                        $incomeLogoSrc = "images/uploads/logos/" . $income['logo'];
+                                        $incomeLogoVariantSrc = !empty($income['logo_variant']) ? "images/uploads/logos/" . $income['logo_variant'] : null;
+                                        echo renderThemedLogoImg($incomeLogoSrc, $incomeLogoVariantSrc, $income['logo_text_color'] ?? null, 'subscription-item-logo', 'alt="' . $incomeName . ' logo" title="' . $incomeName . '"');
+                                    }
+                                    ?>
+                                    <div class="subscription-item-info">
+                                        <p class="subscription-item-date"><?= $incomeDisplayDate ?></p>
+                                        <p class="subscription-item-price"><?= $incomeDisplayPrice ?><?php if ($incomeDisplayOriginalPrice !== null) { ?> <span class="original_price">(<?= $incomeDisplayOriginalPrice ?>)</span><?php } ?></p>
+                                    </div>
+                                </div>
+                                <?php
+                            }
+                        }
+                        ?>
+                    </div>
+                </div>
+            </div>
+        <?php } ?>
+
         <?php if ($hasUpcomingCancellations) { ?>
             <div class="cancellation-subscriptions">
                 <h2><?= translate('upcoming_cancellations', $i18n) ?></h2>
@@ -251,11 +333,12 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                         <?php
                         foreach ($upcomingCancellations as $subscription) {
                             $subscriptionName = htmlSafe($subscription['name']);
-                            $subscriptionPrice = $subscription['price'];
-                            $subscriptionCurrency = $subscription['currency_id'];
                             $subscriptionDisplayCancellationDate = formatDate($subscription['cancellation_date'], $lang);
-                            $subscriptionDisplayPrice = formatPrice($subscriptionPrice, $currencies[$subscriptionCurrency]['code'], $currencies);
-
+                            $subscriptionDisplay = get_dashboard_display_price($subscription['price'], $subscription['currency_id'], $userData['main_currency'], $settings, $db, $userId);
+                            $subscriptionDisplayPrice = formatPrice($subscriptionDisplay['price'], $currencies[$subscriptionDisplay['currency_id']]['code'], $currencies);
+                            $subscriptionDisplayOriginalPrice = $subscriptionDisplay['original_price'] !== null
+                                ? formatPrice($subscriptionDisplay['original_price'], $currencies[$subscriptionDisplay['original_currency_id']]['code'], $currencies)
+                                : null;
                             ?>
                             <div class="subscription-item" onClick="showSubscriptionDetails(event, <?= $subscription['id'] ?>)" data-id="<?= $subscription['id'] ?>">
                                 <?php
@@ -271,7 +354,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                                 ?>
                                 <div class="subscription-item-info">
                                     <p class="subscription-item-date"> <?= $subscriptionDisplayCancellationDate ?></p>
-                                    <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?></p>
+                                    <p class="subscription-item-price"> <?= $subscriptionDisplayPrice ?><?php if ($subscriptionDisplayOriginalPrice !== null) { ?> <span class="original_price">(<?= $subscriptionDisplayOriginalPrice ?>)</span><?php } ?></p>
                                 </div>
                             </div>
                             <?php
@@ -287,9 +370,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                 <h2><?= translate('ai_recommendations', $i18n) ?></h2>
                 <div class="ai-recommendations-container">
                     <ul class="ai-recommendations-list">
-                        <?php
-
-                        foreach ($aiRecommendations as $key => $recommendation) { ?>
+                        <?php foreach ($aiRecommendations as $key => $recommendation) { ?>
                             <li class="ai-recommendation-item" data-id="<?= $recommendation['id'] ?>">
                                 <div class="ai-recommendation-header">
                                     <h3>
@@ -312,9 +393,15 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                     </ul>
                 </div>
             </div>
-
         <?php } ?>
 
+        <?php
+        // The payment-period card measures a different window from the calendar
+        // month, so it does not replace the month-end figure. Decide once
+        // whether that card renders, and show "amount due this month" in
+        // exactly one of the two cards.
+        $showPeriodBlock = $periodScopesStatistics || (isset($periodBudget) && $periodBudget > 0);
+        ?>
         <?php if (isset($totalCostPerMonth)) { ?>
             <div class="budget-subscriptions">
                 <h2><?= translate('monthly_budget', $i18n) ?></h2>
@@ -328,6 +415,16 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                                 </p>
                             </div>
                         </div>
+                        <?php if (!$showPeriodBlock) { ?>
+                            <div class="subscription-item thin">
+                                <p class="subscription-item-title"><?= translate("amount_due", $i18n) ?></p>
+                                <div class="subscription-item-info">
+                                    <p class="subscription-item-value">
+                                        <?= CurrencyFormatter::format($amountDueThisMonth, $currencies[$userData['main_currency']]['code']) ?>
+                                    </p>
+                                </div>
+                            </div>
+                        <?php } ?>
                         <?php if (isset($monthlyBudget) && $monthlyBudget > 0) { ?>
                             <div class="subscription-item thin">
                                 <p class="subscription-item-title"><?= translate("budget", $i18n) ?></p>
@@ -372,12 +469,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         <?php } ?>
 
         <?php
-        // The period block is about the period, not about the budget: a user who
-        // aligns the period to their payslip wants to see what is left to pay
-        // whether or not they also set an amount to compare it against. The
-        // second arm keeps the block for anyone who had a period budget before
-        // the opt-in existed.
-        if ($periodScopesStatistics || (isset($periodBudget) && $periodBudget > 0)) { ?>
+        if ($showPeriodBlock) { ?>
             <div class="budget-subscriptions">
                 <h2><?= translate(isset($periodBudget) && $periodBudget > 0 ? 'period_budget' : 'payment_period', $i18n) ?></h2>
                 <?php if (isset($budgetPeriodLabel)) { ?>
@@ -393,15 +485,23 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                                 </p>
                             </div>
                         </div>
-                        <?php if (isset($periodBudget) && $periodBudget > 0) { ?>
                         <div class="subscription-item thin">
-                            <p class="subscription-item-title"><?= translate("budget", $i18n) ?></p>
+                            <p class="subscription-item-title"><?= translate("amount_due", $i18n) ?></p>
                             <div class="subscription-item-info">
                                 <p class="subscription-item-value">
-                                    <?= formatPrice($periodBudget, $currencies[$userData['main_currency']]['code'], $currencies) ?>
+                                    <?= CurrencyFormatter::format($amountDueThisMonth, $currencies[$userData['main_currency']]['code']) ?>
                                 </p>
                             </div>
                         </div>
+                        <?php if (isset($periodBudget) && $periodBudget > 0) { ?>
+                            <div class="subscription-item thin">
+                                <p class="subscription-item-title"><?= translate("budget", $i18n) ?></p>
+                                <div class="subscription-item-info">
+                                    <p class="subscription-item-value">
+                                        <?= formatPrice($periodBudget, $currencies[$userData['main_currency']]['code'], $currencies) ?>
+                                    </p>
+                                </div>
+                            </div>
                         <?php } ?>
                         <?php if (isset($periodBudgetUsed)) { ?>
                             <div class="subscription-item thin">
@@ -414,14 +514,14 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                             </div>
                         <?php } ?>
                         <?php if (isset($periodBudgetLeft)) { ?>
-                        <div class="subscription-item thin">
-                            <p class="subscription-item-title"><?= translate("budget_remaining", $i18n) ?></p>
-                            <div class="subscription-item-info">
-                                <p class="subscription-item-value">
-                                    <?= formatPrice($periodBudgetLeft, $currencies[$userData['main_currency']]['code'], $currencies) ?>
-                                </p>
+                            <div class="subscription-item thin">
+                                <p class="subscription-item-title"><?= translate("budget_remaining", $i18n) ?></p>
+                                <div class="subscription-item-info">
+                                    <p class="subscription-item-value">
+                                        <?= formatPrice($periodBudgetLeft, $currencies[$userData['main_currency']]['code'], $currencies) ?>
+                                    </p>
+                                </div>
                             </div>
-                        </div>
                         <?php } ?>
                         <?php if (isset($periodOverBudgetAmount) && $periodOverBudgetAmount > 0) { ?>
                             <div class="subscription-item thin">
@@ -429,6 +529,24 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                                 <div class="subscription-item-info">
                                     <p class="subscription-item-value">
                                         <?= formatPrice($periodOverBudgetAmount, $currencies[$userData['main_currency']]['code'], $currencies) ?>
+                                    </p>
+                                </div>
+                            </div>
+                        <?php } ?>
+                        <?php if (!empty($totalIncomeInFullPeriod) && $totalIncomeInFullPeriod > 0) { ?>
+                            <div class="subscription-item thin">
+                                <p class="subscription-item-title"><?= translate("expected_income_this_period", $i18n) ?></p>
+                                <div class="subscription-item-info">
+                                    <p class="subscription-item-value income-amount">
+                                        +<?= CurrencyFormatter::format($expectedIncomeThisPeriod, $currencies[$userData['main_currency']]['code']) ?>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="subscription-item thin">
+                                <p class="subscription-item-title"><?= translate("net_balance", $i18n) ?></p>
+                                <div class="subscription-item-info">
+                                    <p class="subscription-item-value <?= $netPeriodBalance >= 0 ? 'balance-positive' : 'balance-negative' ?>">
+                                        <?= ($netPeriodBalance >= 0 ? '+' : '-') . CurrencyFormatter::format(abs($netPeriodBalance), $currencies[$userData['main_currency']]['code']) ?>
                                     </p>
                                 </div>
                             </div>
@@ -477,6 +595,49 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         </div>
     <?php } ?>
 
+    <?php if (!empty($incomes)) { ?>
+        <div class="current-subscriptions current-incomes">
+            <h2><?= translate('your_income', $i18n) ?></h2>
+            <div class="dashboard-subscriptions-container">
+                <div class="dashboard-subscriptions-list">
+                    <div class="subscription-item thin">
+                        <p class="subscription-item-title"><?= translate('active_incomes', $i18n) ?></p>
+                        <div class="subscription-item-info">
+                            <p class="subscription-item-value"><?= ($activeIncomes ?? 0) + ($oneTimeIncomesCount ?? 0) ?></p>
+                        </div>
+                    </div>
+
+                    <div class="subscription-item thin">
+                        <p class="subscription-item-title"><?= translate('monthly_income', $i18n) ?></p>
+                        <div class="subscription-item-info">
+                            <p class="subscription-item-value income-amount">
+                                +<?= CurrencyFormatter::format($totalIncomePerMonth, $currencies[$userData['main_currency']]['code']) ?>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="subscription-item thin">
+                        <p class="subscription-item-title"><?= translate('yearly_income', $i18n) ?></p>
+                        <div class="subscription-item-info">
+                            <p class="subscription-item-value income-amount">
+                                +<?= CurrencyFormatter::format($totalIncomePerYear, $currencies[$userData['main_currency']]['code']) ?>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="subscription-item thin">
+                        <p class="subscription-item-title"><?= translate('net_monthly_balance', $i18n) ?></p>
+                        <div class="subscription-item-info">
+                            <p class="subscription-item-value <?= $netMonthlyBalance >= 0 ? 'balance-positive' : 'balance-negative' ?>">
+                                <?= ($netMonthlyBalance >= 0 ? '+' : '-') . CurrencyFormatter::format(abs($netMonthlyBalance), $currencies[$userData['main_currency']]['code']) ?>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <?php } ?>
+
     <?php if (isset($inactiveSubscriptions) && $inactiveSubscriptions > 0) { ?>
         <div class="savings-subscriptions">
             <h2><?= translate('your_savings', $i18n) ?></h2>
@@ -516,7 +677,6 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
 </section>
 
 <?php
-// Get all subscriptions for user details lookup
 $query = 'SELECT * FROM subscriptions WHERE user_id = :userId';
 $stmt = $db->prepare($query);
 $stmt->bindParam(':userId', $userId, SQLITE3_INTEGER);
@@ -524,6 +684,15 @@ $result = $stmt->execute();
 $subscriptions = [];
 while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     $subscriptions[] = $row;
+}
+$incomes = [];
+if ($db->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='incomes'") > 0) {
+    $incPopupStmt = $db->prepare('SELECT * FROM incomes WHERE user_id = :userId');
+    $incPopupStmt->bindParam(':userId', $userId, SQLITE3_INTEGER);
+    $incPopupRes = $incPopupStmt->execute();
+    while ($incPopupRes && ($row = $incPopupRes->fetchArray(SQLITE3_ASSOC))) {
+        $incomes[] = $row;
+    }
 }
 require_once 'includes/subscription_details_popup.php';
 ?>

@@ -3,7 +3,7 @@
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint_admin.php';
 
-$query = 'SELECT logo, logo_variant FROM subscriptions';
+$query = 'SELECT logo, logo_variant FROM subscriptions UNION ALL SELECT logo, logo_variant FROM incomes';
 $stmt = $db->prepare($query);
 $result = $stmt->execute();
 

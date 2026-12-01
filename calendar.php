@@ -107,6 +107,9 @@ $currenciesInUse = [];
 $numberOfSubscriptionsToPayThisMonth = 0;
 $totalCostThisMonth = 0;
 $amountDueThisMonth = 0;
+$numberOfIncomesThisMonth = 0;
+$totalIncomeThisMonth = 0;
+$expectedIncomeThisMonth = 0;
 
 $query = "SELECT * FROM subscriptions WHERE user_id = :user_id AND inactive = 0";
 $stmt = $db->prepare($query);
@@ -116,6 +119,21 @@ $subscriptions = [];
 while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
   $subscriptions[] = $row;
   $currenciesInUse[] = $row['currency_id'];
+}
+
+$activeCalendarIncomes = [];
+$incomes = [];
+if ($db->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='incomes'") > 0) {
+  $incAllStmt = $db->prepare("SELECT * FROM incomes WHERE user_id = :user_id");
+  $incAllStmt->bindValue(':user_id', $userId, SQLITE3_INTEGER);
+  $incAllRes = $incAllStmt->execute();
+  while ($incAllRes && ($row = $incAllRes->fetchArray(SQLITE3_ASSOC))) {
+    $incomes[] = $row;
+    if ((int) $row['inactive'] === 0) {
+      $activeCalendarIncomes[] = $row;
+      $currenciesInUse[] = $row['currency_id'];
+    }
+  }
 }
 
 $currenciesInUse = array_unique($currenciesInUse);
@@ -289,6 +307,33 @@ if ($weekStartsSunday) {
       }
     }
 
+    require_once 'includes/upcoming_incomes.php';
+    $incomesByDate = [];
+    foreach ($activeCalendarIncomes as $income) {
+      $incomeStart = !empty($income['start_date'])
+        ? DateTime::createFromFormat('!Y-m-d', trim($income['start_date']))
+        : null;
+
+      foreach (getSubscriptionOccurrencesInRange($income, $rangeStart, $rangeEnd) as $occurrence) {
+        if ($incomeStart instanceof DateTime && $occurrence < $incomeStart) {
+          continue;
+        }
+
+        $incomesByDate[$occurrence->format('Y-m-d')][] = $income;
+        $convertedIncome = getPriceConverted($income['price'], $income['currency_id'], $db, $userId);
+        $totalIncomeThisMonth += $convertedIncome;
+        $numberOfIncomesThisMonth++;
+        $alreadyReceivedOneTime = ((int) $income['cycle'] === 5) && isIncomeReceived($income['paid_at'] ?? null, 5, 1, $income['next_payment'], $income['auto_renew'] ?? 1);
+        if ($occurrence->getTimestamp() >= $today && !$alreadyReceivedOneTime) {
+          $expectedIncomeThisMonth += $convertedIncome;
+        }
+      }
+    }
+
+    if (!empty($userData['budget_from_income']) && $totalIncomeThisMonth > 0) {
+      $budget = $totalIncomeThisMonth;
+    }
+
     // A day number alone is ambiguous once the grid crosses a month boundary,
     // so name the month on the first cell and wherever a new one starts.
     $rangeSpansMonths = $rangeStart->format('Y-m') !== $rangeEnd->format('Y-m');
@@ -337,9 +382,22 @@ if ($weekStartsSunday) {
                 <?php } ?>
                 <?= $dayNumber ?>
               </span>
-              <?php if (!empty($paymentsByDate[$dateKey])) { ?>
+              <?php if (!empty($paymentsByDate[$dateKey]) || !empty($incomesByDate[$dateKey])) { ?>
                 <div class="calendar-cell-content">
-                  <?php foreach ($paymentsByDate[$dateKey] as $payment) { ?>
+                  <?php foreach (($incomesByDate[$dateKey] ?? []) as $incomeEvent) { ?>
+                    <div class="calendar-event income-event" onClick="showIncomeDetails(event, <?= $incomeEvent['id'] ?>)"
+                      title="<?= htmlspecialchars($incomeEvent['name']) ?>">
+                      <span class="calendar-event-title">
+                        <span class="calendar-event-renewal"
+                          title="<?= $incomeEvent['auto_renew'] ? translate('automatically_renews', $i18n) : translate('manual_renewal', $i18n) ?>">
+                          <?php include $incomeEvent['auto_renew'] ? 'images/siteicons/svg/automatic.php' : 'images/siteicons/svg/manual.php'; ?>
+                        </span>
+                        <span class="calendar-event-name"><?= htmlspecialchars($incomeEvent['name']) ?></span>
+                      </span>
+                      <span class="calendar-event-price">+<?= formatCalendarPrice($incomeEvent['price'], $incomeEvent['currency_id'], $calendarCurrencies) ?></span>
+                    </div>
+                  <?php } ?>
+                  <?php foreach (($paymentsByDate[$dateKey] ?? []) as $payment) { ?>
                     <div class="calendar-event" onClick="showSubscriptionDetails(event, <?= $payment['id'] ?>)"
                       title="<?= htmlspecialchars($payment['name']) ?>">
                       <span class="calendar-event-title">
@@ -405,6 +463,22 @@ if ($weekStartsSunday) {
           <span><?= CurrencyFormatter::format($amountDueThisMonth, $code) ?></span>
           <div class="title"><?= translate($periodView ? "amount_due_this_period" : "amount_due", $i18n) ?></div>
         </div>
+        <?php if (!empty($incomes)) {
+          $calendarNetBalance = $totalIncomeThisMonth - $totalCostThisMonth;
+          ?>
+          <div class="statistic">
+            <span class="income-value">+<?= CurrencyFormatter::format($totalIncomeThisMonth, $code) ?></span>
+            <div class="title"><?= translate("total_income", $i18n) ?></div>
+          </div>
+          <div class="statistic">
+            <span class="income-value">+<?= CurrencyFormatter::format($expectedIncomeThisMonth, $code) ?></span>
+            <div class="title"><?= translate("expected_income", $i18n) ?></div>
+          </div>
+          <div class="statistic">
+            <span class="<?= $calendarNetBalance >= 0 ? 'balance-positive' : 'balance-negative' ?>"><?= ($calendarNetBalance >= 0 ? '+' : '-') . CurrencyFormatter::format(abs($calendarNetBalance), $code) ?></span>
+            <div class="title"><?= translate("net_balance", $i18n) ?></div>
+          </div>
+        <?php } ?>
       </div>
     </div>
 

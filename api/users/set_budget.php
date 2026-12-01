@@ -58,18 +58,25 @@ if (!$user) {
 $hasMonthlyBudget = array_key_exists('monthly_budget', $payload) || array_key_exists('budget', $payload);
 $hasPeriodBudget = array_key_exists('period_budget', $payload);
 $hasPeriodMeta = array_key_exists('budget_period_type', $payload) || array_key_exists('budget_period_anchor_date', $payload);
+$hasBudgetFromIncome = array_key_exists('budget_from_income', $payload);
 
-if (!$hasMonthlyBudget && !$hasPeriodBudget && !$hasPeriodMeta) {
+if (!$hasMonthlyBudget && !$hasPeriodBudget && !$hasPeriodMeta && !$hasBudgetFromIncome) {
     echo json_encode([
         'success' => false,
         'title' => 'Missing parameters',
-        'message' => 'Provide at least one of monthly_budget/budget/period_budget/budget_period_type/budget_period_anchor_date.'
+        'message' => 'Provide at least one of monthly_budget/budget/period_budget/budget_period_type/budget_period_anchor_date/budget_from_income.'
     ]);
     exit;
 }
 
 $sets = [];
 $binds = [];
+
+if ($hasBudgetFromIncome) {
+    $budgetFromIncomeVal = filter_var($payload['budget_from_income'], FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
+    $sets[] = 'budget_from_income = :budgetFromIncome';
+    $binds[':budgetFromIncome'] = ['value' => $budgetFromIncomeVal, 'type' => SQLITE3_INTEGER];
+}
 
 if ($hasMonthlyBudget) {
     $monthlyBudgetRaw = $payload['monthly_budget'] ?? $payload['budget'];

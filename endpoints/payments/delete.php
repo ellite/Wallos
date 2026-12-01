@@ -8,7 +8,10 @@ $data = json_decode($input, true);
 
 $paymentMethodId = $data["id"];
 
-$checkStmt = $db->prepare('SELECT COUNT(*) as count FROM subscriptions WHERE payment_method_id = :paymentMethodId and user_id = :userId');
+$checkStmt = $db->prepare('SELECT (
+    (SELECT COUNT(*) FROM subscriptions WHERE payment_method_id = :paymentMethodId AND user_id = :userId) +
+    (SELECT COUNT(*) FROM incomes WHERE payment_method_id = :paymentMethodId AND user_id = :userId)
+) as count');
 $checkStmt->bindParam(':paymentMethodId', $paymentMethodId, SQLITE3_INTEGER);
 $checkStmt->bindParam(':userId', $userId, SQLITE3_INTEGER);
 $checkResult = $checkStmt->execute();
