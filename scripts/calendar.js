@@ -39,8 +39,8 @@ function currentMoth() {
 function showExportPopup() {
   const host = window.location.href;
   const apiPath = "api/subscriptions/get_ical_feed.php";
-  const apiKey = document.getElementById('apiKey').value;
-  const queryParams = `?api_key=${apiKey}`;
+  const icalToken = document.getElementById('icalToken').value;
+  const queryParams = `?token=${encodeURIComponent(icalToken)}`;
   const fullUrl = host.replace('calendar.php', apiPath) + queryParams;
   document.getElementById('iCalendarUrl').value = fullUrl;
   document.getElementById('subscriptions_calendar').classList.add('is-open');

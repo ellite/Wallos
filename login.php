@@ -66,6 +66,7 @@ if ($adminRow['login_disabled'] == 1) {
         $_SESSION['loggedin'] = true;
         $_SESSION['main_currency'] = $main_currency;
         $_SESSION['userId'] = $userId;
+        wallos_session_bind_credentials($db);
         setcookie('language', $language, [
             'expires' => $cookieExpire,
             'samesite' => 'Lax'
@@ -237,6 +238,7 @@ if (isset($_POST['username']) && isset($_POST['password']) && $password_login_di
                 $_SESSION['loggedin'] = true;
                 $_SESSION['main_currency'] = $main_currency;
                 $_SESSION['userId'] = $userId;
+                wallos_session_bind_credentials($db);
                 setcookie('language', $language, [
                     'expires' => $cookieExpire,
                     'samesite' => 'Lax'

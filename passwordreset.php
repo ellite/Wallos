@@ -2,6 +2,7 @@
 
 require_once 'includes/connect.php';
 require_once 'includes/checkuser.php';
+require_once 'includes/session_identity.php';
 
 require_once 'includes/i18n/languages.php';
 require_once 'includes/i18n/getlang.php';
@@ -180,6 +181,13 @@ if (isset($_POST['password']) && $_POST['password'] != "" && isset($_POST['confi
                         error_log('Wallos password reset: remember-me logins were not cleared: '
                             . $db->lastErrorMsg());
                     }
+                }
+
+                // The new hash ends every signed-in session of this account.
+                // A reset done from this account's own signed-in browser keeps
+                // that one browser signed in.
+                if (session_status() === PHP_SESSION_ACTIVE && (int) ($_SESSION['userId'] ?? 0) === (int) $user['id']) {
+                    wallos_session_bind_credentials($db);
                 }
 
                 // Only now is the token spent. A token that survives a failed

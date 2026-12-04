@@ -6,6 +6,7 @@ require_once '../../includes/inputvalidation.php';
 require_once '../../includes/getsettings.php';
 require_once '../../includes/ssrf_helper.php';
 require_once '../../includes/http_client.php';
+require_once '../../includes/logo_fetch.php';
 require_once '../../includes/logo_theme_variant.php';
 require_once '../../includes/logo_cleanup.php';
 require_once '../../includes/subscription_payers.php';
@@ -32,71 +33,29 @@ function validateFileExtension($fileExtension)
 
 function getLogoFromUrl($url, $uploadDir, $name, $settings, $i18n)
 {
-    $maxRedirects = 3;
-    $currentUrl = $url;
-
-    for ($i = 0; $i <= $maxRedirects; $i++) {
-        if (!filter_var($currentUrl, FILTER_VALIDATE_URL) || !preg_match('/^https?:\/\//i', $currentUrl)) {
+    $fetch = wallos_fetch_logo_url($url);
+    if (!$fetch['success']) {
+        if ($fetch['error'] === 'invalid_url') {
             return ['success' => false, 'message' => 'Invalid URL format.'];
         }
-
-        $parts = parse_url($currentUrl);
-        $host = $parts['host'];
-        $port = $parts['port'] ?? ($parts['scheme'] === 'https' ? 443 : 80);
-        
-        $proxyDns = wallos_catalogue_proxy_dns($currentUrl);
-        $ip = $proxyDns ? null : gethostbyname($host);
-
-        if (!$proxyDns && (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false
-            || is_cgnat_ip($ip))) {
+        if ($fetch['error'] === 'invalid_ip') {
             return ['success' => false, 'message' => 'Invalid IP Address.'];
         }
-
-        $ch = curl_init($currentUrl);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 5);
-        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false); // Manual handling to re-validate IPs
-        
-        if (!$proxyDns) {
-            curl_setopt($ch, CURLOPT_RESOLVE, ["$host:$port:$ip"]);
+        $message = translate('error_fetching_image', $i18n);
+        if ($fetch['curl_error'] !== '') {
+            $message .= ': ' . $fetch['curl_error'];
         }
-        wallos_configure_proxy($ch, $currentUrl);
-
-        $imageData = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-
-        if ($httpCode >= 300 && $httpCode < 400) {
-            $redirectUrl = curl_getinfo($ch, CURLINFO_REDIRECT_URL);
-            unset($ch);
-
-            if (!$redirectUrl) {
-                break;
-            }
-
-            $currentUrl = $redirectUrl;
-            continue; 
-        }
-
-        if ($imageData !== false && $httpCode === 200) {
-            $timestamp = time();
-            $fileName = $timestamp . '-' . sanitizeFilename($name) . '.png';
-            $uploadFile = $uploadDir . $fileName; // Note: Use the provided $uploadDir variable
-
-            if (saveLogo($imageData, $uploadFile, $name, $settings)) {
-                unset($ch);
-                return ['success' => true, 'filename' => $fileName];
-            }
-
-            unset($ch);
-            return ['success' => false, 'message' => translate('error_saving_logo', $i18n)];
-        }
-
-        $error = curl_error($ch);
-        unset($ch);
-        return ['success' => false, 'message' => translate('error_fetching_image', $i18n) . ': ' . $error];
+        return ['success' => false, 'message' => $message];
     }
 
-    return ['success' => false, 'message' => translate('error_fetching_image', $i18n)];
+    $fileName = time() . '-' . sanitizeFilename($name) . '.png';
+    $uploadFile = $uploadDir . $fileName;
+
+    if (saveLogo($fetch['data'], $uploadFile, $name, $settings)) {
+        return ['success' => true, 'filename' => $fileName];
+    }
+
+    return ['success' => false, 'message' => translate('error_saving_logo', $i18n)];
 }
 
 function saveLogo($imageData, $uploadFile, $name, $settings)
@@ -315,6 +274,19 @@ function rejectForeignId($message)
     header('Content-Type: application/json');
     echo json_encode(['status' => 'Error', 'message' => $message]);
     exit();
+}
+
+// The edited subscription itself must belong to the user too. The UPDATE is
+// scoped by user_id and silently changes nothing for a foreign id, but the
+// payer and category links below are rewritten by subscription id alone.
+if ($isEdit) {
+    $editStmt = $db->prepare("SELECT id FROM subscriptions WHERE id = :id AND user_id = :userId");
+    $editStmt->bindValue(':id', (int) $_POST['id'], SQLITE3_INTEGER);
+    $editStmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $editResult = $editStmt->execute();
+    if (!$editResult || !$editResult->fetchArray()) {
+        rejectForeignId('The specified subscription does not exist or does not belong to you.');
+    }
 }
 
 $currStmt = $db->prepare("SELECT id FROM currencies WHERE id = :id AND user_id = :userId");

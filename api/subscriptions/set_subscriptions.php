@@ -51,6 +51,7 @@ require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/inputvalidation.php';
 require_once '../../includes/ssrf_helper.php';
 require_once '../../includes/http_client.php';
+require_once '../../includes/logo_fetch.php';
 require_once '../../includes/logo_theme_variant.php';
 require_once '../../includes/subscription_payers.php';
 require_once '../../includes/subscription_categories.php';
@@ -132,66 +133,20 @@ function validateFileExtension($fileExtension)
 
 function getLogoFromUrl($url, $uploadDir, $name, $settings)
 {
-    $maxRedirects = 3;
-    $currentUrl = $url;
-
-    for ($i = 0; $i <= $maxRedirects; $i++) {
-        if (!filter_var($currentUrl, FILTER_VALIDATE_URL) || !preg_match('/^https?:\/\//i', $currentUrl)) {
-            return ['success' => false, 'message' => 'Invalid URL format.'];
-        }
-
-        $parts = parse_url($currentUrl);
-        $host = $parts['host'];
-        $port = $parts['port'] ?? ($parts['scheme'] === 'https' ? 443 : 80);
-        $proxyDns = wallos_catalogue_proxy_dns($currentUrl);
-        $ip = $proxyDns ? null : gethostbyname($host);
-
-        if (!$proxyDns && (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false
-            || is_cgnat_ip($ip))) {
-            return ['success' => false, 'message' => 'Invalid IP Address.'];
-        }
-
-        $ch = curl_init($currentUrl);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 5);
-        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
-        if (!$proxyDns) {
-            curl_setopt($ch, CURLOPT_RESOLVE, ["$host:$port:$ip"]);
-        }
-        wallos_configure_proxy($ch, $currentUrl);
-
-        $imageData = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-
-        if ($httpCode >= 300 && $httpCode < 400) {
-            $redirectUrl = curl_getinfo($ch, CURLINFO_REDIRECT_URL);
-            unset($ch);
-            if (!$redirectUrl) {
-                break;
-            }
-            $currentUrl = $redirectUrl;
-            continue; 
-        }
-
-        if ($imageData !== false && $httpCode === 200) {
-            $timestamp = time();
-            $fileName = $timestamp . '-' . sanitizeFilename($name) . '.png';
-            $uploadFile = $uploadDir . $fileName;
-
-            if (saveLogo($imageData, $uploadFile, $name, $settings)) {
-                unset($ch);
-                return ['success' => true, 'filename' => $fileName];
-            }
-
-            unset($ch);
-            return ['success' => false, 'message' => 'Failed to save logo image.'];
-        }
-
-        unset($ch);
-        break;
+    $fetch = wallos_fetch_logo_url($url);
+    if (!$fetch['success']) {
+        $messages = ['invalid_url' => 'Invalid URL format.', 'invalid_ip' => 'Invalid IP Address.'];
+        return ['success' => false, 'message' => $messages[$fetch['error']] ?? 'Failed to fetch image.'];
     }
 
-    return ['success' => false, 'message' => 'Failed to fetch image.'];
+    $fileName = time() . '-' . sanitizeFilename($name) . '.png';
+    $uploadFile = $uploadDir . $fileName;
+
+    if (saveLogo($fetch['data'], $uploadFile, $name, $settings)) {
+        return ['success' => true, 'filename' => $fileName];
+    }
+
+    return ['success' => false, 'message' => 'Failed to save logo image.'];
 }
 
 function saveLogo($imageData, $uploadFile, $name, $settings)

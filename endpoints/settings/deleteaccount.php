@@ -219,6 +219,12 @@ if ($userIdToDelete == 1 || $userIdToDelete != $userId) {
         deleteLogoFileIfUnused($db, $logoFile, '../../images/uploads/logos/');
     }
 
+    // End the session here rather than relying on the page to visit
+    // logout.php: a kept cookie must not outlive the account it belonged to.
+    $_SESSION = [];
+    session_destroy();
+    setcookie('wallos_login', '', time() - 3600);
+
     die(json_encode([
         "success" => true,
         "message" => translate('success', $i18n)
