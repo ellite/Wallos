@@ -2,6 +2,16 @@
 require_once 'includes/header.php';
 require_once 'includes/currency_rates.php';
 
+// The export URL carries a calendar-only token, not the API key: the feed is
+// read-only, while the API key also authenticates every write endpoint.
+if (empty($userData['ical_token'])) {
+  $userData['ical_token'] = bin2hex(random_bytes(32));
+  $icalTokenStmt = $db->prepare('UPDATE user SET ical_token = :token WHERE id = :userId');
+  $icalTokenStmt->bindValue(':token', $userData['ical_token'], SQLITE3_TEXT);
+  $icalTokenStmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+  $icalTokenStmt->execute();
+}
+
 function getPriceConverted($price, $currency, $database, $userId)
 {
   return wallos_convert_price($price, $currency, $database, $userId);
@@ -239,7 +249,7 @@ if ($weekStartsSunday) {
         </div>
         <div class="form-group-inline">
             <input id="iCalendarUrl" type="text" value="" readonly>
-            <input type="hidden" id="apiKey" value="<?= $userData['api_key'] ?>">
+            <input type="hidden" id="icalToken" value="<?= htmlspecialchars($userData['ical_token']) ?>">
             <button onclick="copyToClipboard()" class="button tiny"> <?= translate('copy_to_clipboard', $i18n) ?> </button>
         </div>
     </div>

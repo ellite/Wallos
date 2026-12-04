@@ -38,3 +38,31 @@ wallos_test('OIDC usernames and names are escaped at storage, and cron pages esc
     // Already-escaped names are not escaped a second time.
     assert_same('a&amp;b &lt;img&gt;', htmlspecialchars('a&amp;b <img>', ENT_QUOTES, 'UTF-8', false), 'existing entities survive output escaping');
 });
+
+wallos_test('the iCalendar export uses a calendar-only token instead of the API key (GHSA-55q2)', function () {
+    $db = wallos_test_open_database();
+    $columns = [];
+    $result = $db->query('PRAGMA table_info(user)');
+    while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
+        $columns[] = $row['name'];
+    }
+    assert_true(in_array('ical_token', $columns, true), 'the user table has an ical_token column');
+
+    wallos_test_create_user($db, 2, 'alice');
+    wallos_test_create_user($db, 3, 'bob');
+    $db->exec("UPDATE user SET ical_token = 'same' WHERE id = 2");
+    $duplicate = @$db->exec("UPDATE user SET ical_token = 'same' WHERE id = 3");
+    assert_same(false, $duplicate, 'calendar tokens are unique');
+    $db->close();
+
+    $page = file_get_contents(WALLOS_ROOT . '/calendar.php');
+    assert_not_contains("\$userData['api_key']", $page, 'the calendar page no longer renders the API key');
+    assert_contains('id="icalToken"', $page, 'the calendar page renders the calendar token');
+
+    $script = file_get_contents(WALLOS_ROOT . '/scripts/calendar.js');
+    assert_contains('?token=', $script, 'the export URL uses the calendar token');
+    assert_not_contains('api_key=', $script, 'the export URL no longer carries the API key');
+
+    $feed = file_get_contents(WALLOS_ROOT . '/api/subscriptions/get_ical_feed.php');
+    assert_contains('WHERE ical_token = :token', $feed, 'the feed accepts the calendar token');
+});

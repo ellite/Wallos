@@ -3,7 +3,8 @@
 This API Endpoint accepts both POST and GET requests.
 It receives the following parameters:
 - convert_currency: whether to convert to the main currency (boolean) default false.
-- api_key: the API key of the user.
+- token: the user's calendar token (the URL shown in Calendar > Export).
+- api_key: the API key of the user (still accepted for existing subscriptions).
 
 It returns a downloadable VCAL file with the active subscriptions
 */
@@ -19,9 +20,14 @@ header('Content-Type: application/json; charset=UTF-8');
 if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET") {
     // if the parameters are not set, return an error
 
+    $icalToken = $_REQUEST['token'] ?? null;
     $apiKey = $_REQUEST['api_key'] ?? $_REQUEST['apiKey'] ?? null;
 
-    if (!$apiKey) {
+    if (!is_string($icalToken) || $icalToken === '') {
+        $icalToken = null;
+    }
+
+    if (!$icalToken && !$apiKey) {
         $response = [
             "success" => false,
             "title" => "Missing parameters"
@@ -35,10 +41,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         return wallos_convert_price($price, $currency, $database);
     }
 
-    // Get user from API key
-    $sql = "SELECT * FROM user WHERE api_key = :apiKey";
-    $stmt = $db->prepare($sql);
-    $stmt->bindValue(':apiKey', $apiKey);
+    // Get user from the calendar token, or from the API key for URLs
+    // created before calendar tokens existed.
+    if ($icalToken) {
+        $stmt = $db->prepare("SELECT * FROM user WHERE ical_token = :token");
+        $stmt->bindValue(':token', $icalToken, SQLITE3_TEXT);
+    } else {
+        $stmt = $db->prepare("SELECT * FROM user WHERE api_key = :apiKey");
+        $stmt->bindValue(':apiKey', $apiKey);
+    }
     $result = $stmt->execute();
     $user = $result->fetchArray(SQLITE3_ASSOC);
 
