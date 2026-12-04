@@ -194,6 +194,7 @@ if (isset($_POST['one-time-code'])) {
         $_SESSION['loggedin'] = true;
         $_SESSION['main_currency'] = $user['main_currency'];
         $_SESSION['userId'] = $user['id'];
+        wallos_session_bind_credentials($db);
 
         if (!empty($_SESSION['pending_remember_me'])) {
             $token = bin2hex(random_bytes(32));

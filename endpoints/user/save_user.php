@@ -7,6 +7,7 @@ require_once '../../includes/frankfurter.php';
 require_once '../../includes/allratestoday.php';
 require_once '../../includes/default_names.php';
 require_once '../../includes/local_password.php';
+require_once '../../includes/session_identity.php';
 
 if (!file_exists('../../images/uploads/logos')) {
     mkdir('../../images/uploads/logos', 0777, true);
@@ -368,6 +369,10 @@ if (
         $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
         $stmt->bindValue(':token', $keepToken, SQLITE3_TEXT);
         $stmt->execute();
+
+        // Every other signed-in session is ended by the new credential stamp;
+        // this one is re-stamped so the person who changed it stays in.
+        wallos_session_bind_credentials($db);
     }
 
     if ($result) {

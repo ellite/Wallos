@@ -63,7 +63,7 @@ if (isset($_GET['code']) && isset($_GET['state'])) {
         $result = $stmt->execute();
         $userData = $result->fetchArray(SQLITE3_ASSOC);
 
-        if ($userData === false) {
+        if ($userData === false || !wallos_session_identity_is_current($db)) {
             wallos_reset_session();
             $db->close();
             header('Location: logout.php');

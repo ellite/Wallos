@@ -24,33 +24,71 @@ wallos_test('a session is current only while its id and username still name the 
     $db = wallos_test_open_database();
     wallos_test_create_user($db, 2, 'alice');
 
-    stale_session_with(['loggedin' => true, 'userId' => 2, 'username' => 'alice'], function () use ($db) {
+    $stamp = wallos_credential_stamp('x');
+    stale_session_with(['loggedin' => true, 'userId' => 2, 'username' => 'alice', 'credential_stamp' => $stamp], function () use ($db) {
         assert_same(true, wallos_session_identity_is_current($db), 'a live account is accepted');
     });
 
     $db->exec('DELETE FROM user WHERE id = 2');
-    stale_session_with(['loggedin' => true, 'userId' => 2, 'username' => 'alice'], function () use ($db) {
+    stale_session_with(['loggedin' => true, 'userId' => 2, 'username' => 'alice', 'credential_stamp' => $stamp], function () use ($db) {
         assert_same(false, wallos_session_identity_is_current($db), 'a deleted account is refused');
     });
 
     // The id comes back for somebody else (what SQLite did before 000073).
     $db->exec("INSERT INTO user (id, username, email, password, main_currency) VALUES (2, 'victim', 'v@example.com', 'x', 1)");
-    stale_session_with(['loggedin' => true, 'userId' => 2, 'username' => 'alice'], function () use ($db) {
+    stale_session_with(['loggedin' => true, 'userId' => 2, 'username' => 'alice', 'credential_stamp' => $stamp], function () use ($db) {
         assert_same(false, wallos_session_identity_is_current($db), 'a reused id with another username is refused');
     });
 
     // The username comes back on a different id.
     $db->exec("INSERT INTO user (id, username, email, password, main_currency) VALUES (3, 'alice', 'a2@example.com', 'x', 1)");
-    stale_session_with(['loggedin' => true, 'userId' => 2, 'username' => 'alice'], function () use ($db) {
+    stale_session_with(['loggedin' => true, 'userId' => 2, 'username' => 'alice', 'credential_stamp' => $stamp], function () use ($db) {
         assert_same(false, wallos_session_identity_is_current($db), 'a reused username on another id is refused');
     });
 
-    foreach ([[], ['userId' => 3], ['username' => 'alice'], ['userId' => 'x', 'username' => 'alice'], ['userId' => 3, 'username' => '']] as $session) {
+    foreach ([[], ['userId' => 3], ['username' => 'alice'], ['userId' => 'x', 'username' => 'alice'], ['userId' => 3, 'username' => ''],
+        ['userId' => 3, 'username' => 'alice'], ['userId' => 3, 'username' => 'alice', 'credential_stamp' => '']] as $session) {
         stale_session_with($session, function () use ($db, $session) {
             assert_same(false, wallos_session_identity_is_current($db), 'incomplete session ' . json_encode($session) . ' is refused');
         });
     }
     $db->close();
+});
+
+wallos_test('changing or resetting the password ends other sessions, and a re-bound session survives (GHSA-q3vp)', function () {
+    $db = wallos_test_open_database();
+    wallos_test_create_user($db, 2, 'alice');
+    $session = ['loggedin' => true, 'userId' => 2, 'username' => 'alice', 'credential_stamp' => ''];
+
+    stale_session_with($session, function () use ($db) {
+        wallos_session_bind_credentials($db);
+        assert_same(wallos_credential_stamp('x'), $_SESSION['credential_stamp'], 'login binds the current credential stamp');
+        assert_same(true, wallos_session_identity_is_current($db), 'a freshly bound session is current');
+        $other = $_SESSION;
+
+        $db->exec("UPDATE user SET password = 'new-hash' WHERE id = 2");
+        assert_same(false, wallos_session_identity_is_current($db), 'another device is signed out by the password change');
+
+        wallos_session_bind_credentials($db);
+        assert_same(true, wallos_session_identity_is_current($db), 'the session that changed it is re-bound and stays in');
+
+        $_SESSION = $other;
+        assert_same(false, wallos_session_identity_is_current($db), 'the old stamp stays rejected');
+    });
+    $db->close();
+});
+
+wallos_test('every login site binds the credential stamp, and both password writes re-bind', function () {
+    foreach (['login.php' => 2, 'totp.php' => 1, 'includes/remember_me.php' => 1, 'includes/oidc/oidc_login.php' => 1,
+        'endpoints/user/save_user.php' => 1, 'passwordreset.php' => 1] as $path => $count) {
+        $source = file_get_contents(WALLOS_ROOT . '/' . $path);
+        assert_same($count, substr_count($source, 'wallos_session_bind_credentials($db)'), $path . ' binds the stamp');
+    }
+    foreach (['login.php', 'totp.php', 'includes/remember_me.php', 'includes/oidc/oidc_login.php'] as $path) {
+        $source = file_get_contents(WALLOS_ROOT . '/' . $path);
+        assert_same(substr_count($source, "\$_SESSION['loggedin'] = true"), substr_count($source, 'wallos_session_bind_credentials($db)'),
+            $path . ' binds the stamp wherever it logs a session in');
+    }
 });
 
 wallos_test('user ids are never handed out twice after migration 000073', function () {
