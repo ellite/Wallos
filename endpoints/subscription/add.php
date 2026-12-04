@@ -276,6 +276,19 @@ function rejectForeignId($message)
     exit();
 }
 
+// The edited subscription itself must belong to the user too. The UPDATE is
+// scoped by user_id and silently changes nothing for a foreign id, but the
+// payer and category links below are rewritten by subscription id alone.
+if ($isEdit) {
+    $editStmt = $db->prepare("SELECT id FROM subscriptions WHERE id = :id AND user_id = :userId");
+    $editStmt->bindValue(':id', (int) $_POST['id'], SQLITE3_INTEGER);
+    $editStmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $editResult = $editStmt->execute();
+    if (!$editResult || !$editResult->fetchArray()) {
+        rejectForeignId('The specified subscription does not exist or does not belong to you.');
+    }
+}
+
 $currStmt = $db->prepare("SELECT id FROM currencies WHERE id = :id AND user_id = :userId");
 $currStmt->bindParam(':id', $currencyId, SQLITE3_INTEGER);
 $currStmt->bindParam(':userId', $userId, SQLITE3_INTEGER);
