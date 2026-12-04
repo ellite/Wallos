@@ -173,7 +173,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $category = icalEscape($subscription['category']);
         $paymentMethod = icalEscape($subscription['payment_method']);
         $payer = icalEscape($subscription['payer_user']);
-        $description = "Price: {$subscription['currency']}{$subscription['price']}\\nCategory: {$category}\\nPayment Method: {$paymentMethod}\\nPayer: {$payer}\\nNotes: {$notes}";
+        $currencySymbol = icalEscape(html_entity_decode($subscription['currency'], ENT_QUOTES, 'UTF-8'));
+        $description = "Price: {$currencySymbol}{$subscription['price']}\\nCategory: {$category}\\nPayment Method: {$paymentMethod}\\nPayer: {$payer}\\nNotes: {$notes}";
         $dtstamp = gmdate('Ymd\THis\Z');
         $dtstart = (new DateTime($subscription['next_payment']))->format('Ymd');
         $dtend = (new DateTime($subscription['next_payment']))->format('Ymd');
