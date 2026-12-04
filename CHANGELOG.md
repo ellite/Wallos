@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.13.1](https://github.com/ellite/Wallos/compare/v5.13.0...v5.13.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **security:** centralize logo URL fetching and normalize scheme when pinning port to prevent SSRF bypass ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** check ownership of the edited subscription before rewriting its payer and category links ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** end other signed-in sessions when the password is changed or reset ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** escape currency symbol in iCal exports to prevent CRLF injection ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** escape OIDC-provided usernames at storage and on cron and header output ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** invalidate stale sessions of deleted accounts and stop reusing user ids ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** use a calendar-only token in the iCal export URL instead of the API key ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+
 ## [5.13.0](https://github.com/ellite/Wallos/compare/v5.12.0...v5.13.0) (2026-11-29)
 
 
