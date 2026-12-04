@@ -21,7 +21,7 @@ $usersToUpdateExchange = $stmt->execute();
 
 while ($userToUpdateExchange = $usersToUpdateExchange->fetchArray(SQLITE3_ASSOC)) {
     $userId = $userToUpdateExchange['id'];
-    echo "For user: " . $userToUpdateExchange['username'] . "<br />";
+    echo "For user: " . htmlspecialchars((string) $userToUpdateExchange['username'], ENT_QUOTES, 'UTF-8', false) . "<br />";
 
     // Asked before anything is read or fetched. This job also runs on every
     // container start, so without this a deploy costs one provider request per

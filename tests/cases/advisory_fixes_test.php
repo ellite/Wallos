@@ -20,3 +20,21 @@ wallos_test('editing a subscription checks it belongs to the user before touchin
     assert_contains("SELECT id FROM subscriptions WHERE id = :id AND user_id = :userId\");\r\n    \$editStmt->bindValue(':id', (int) \$_POST['id']", $source,
         'the check is on the edited id itself');
 });
+
+wallos_test('OIDC usernames and names are escaped at storage, and cron pages escape them on output (GHSA-9gpf)', function () {
+    $callback = file_get_contents(WALLOS_ROOT . '/includes/oidc/handle_oidc_callback.php');
+    assert_contains("htmlspecialchars(trim((string) (\$userInfo['preferred_username']", $callback, 'preferred_username is escaped before it is stored');
+
+    $create = file_get_contents(WALLOS_ROOT . '/includes/oidc/oidc_create_user.php');
+    assert_contains('$firstname = htmlspecialchars(', $create, 'first name is escaped');
+    assert_contains('$lastname = htmlspecialchars(', $create, 'last name is escaped');
+
+    foreach (['endpoints/cronjobs/sendnotifications.php', 'endpoints/cronjobs/sendcancellationnotifications.php', 'endpoints/cronjobs/updateexchange.php'] as $path) {
+        $source = file_get_contents(WALLOS_ROOT . '/' . $path);
+        assert_true(preg_match('/echo "For user: " \. \$\w+\[\'username\'\]/', $source) !== 1, $path . ' does not echo a raw username');
+        assert_true(preg_match('/echo "No email set for " \. \(\$user/', $source) !== 1, $path . ' does not echo a raw household name');
+    }
+
+    // Already-escaped names are not escaped a second time.
+    assert_same('a&amp;b &lt;img&gt;', htmlspecialchars('a&amp;b <img>', ENT_QUOTES, 'UTF-8', false), 'existing entities survive output escaping');
+});

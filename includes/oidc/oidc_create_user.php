@@ -3,8 +3,9 @@
 // Try to extract first and last name from "name"
 $fullName = $userInfo['name'] ?? '';
 $parts = explode(' ', trim($fullName), 2);
-$firstname = $parts[0] ?? '';
-$lastname = $parts[1] ?? '';
+// Provider-supplied, so escaped at storage like registration does.
+$firstname = htmlspecialchars($parts[0] ?? '');
+$lastname = htmlspecialchars($parts[1] ?? '');
 
 // Defaults
 //
