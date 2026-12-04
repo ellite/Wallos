@@ -1,3 +1,3 @@
 <?php
-$version = "v5.13.0"; // x-release-please-version
+$version = "v5.13.1"; // x-release-please-version
 ?>
