@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 require_once 'validate.php';
 require_once __DIR__ . '/../../includes/connect_endpoint_crontabs.php';
 require_once __DIR__ . '/../../includes/exchange_rate_freshness.php';
@@ -20,7 +21,7 @@ $usersToUpdateExchange = $stmt->execute();
 
 while ($userToUpdateExchange = $usersToUpdateExchange->fetchArray(SQLITE3_ASSOC)) {
     $userId = $userToUpdateExchange['id'];
-    echo "For user: " . $userToUpdateExchange['username'] . "<br />";
+    echo "For user: " . htmlspecialchars((string) $userToUpdateExchange['username'], ENT_QUOTES, 'UTF-8', false) . "<br />";
 
     // Asked before anything is read or fetched. This job also runs on every
     // container start, so without this a deploy costs one provider request per
@@ -84,11 +85,15 @@ while ($userToUpdateExchange = $usersToUpdateExchange->fetchArray(SQLITE3_ASSOC)
                         'header' => 'apikey: ' . $apiKey,
                     ]
                 ]);
-                $response = file_get_contents($api_url, false, $context);
+                $http = wallos_http_get($api_url, $context);
+                $response = $http['body'];
+                $http_response_header = $http['headers'];
                 $apiData = json_decode($response, true);
             } else {
                 $api_url = "http://data.fixer.io/api/latest?access_key=" . $apiKey . "&base=EUR&symbols=" . $codes;
-                $response = file_get_contents($api_url);
+                $http = wallos_http_get($api_url);
+                $response = $http['body'];
+                $http_response_header = $http['headers'];
                 $apiData = json_decode($response, true);
             }
 

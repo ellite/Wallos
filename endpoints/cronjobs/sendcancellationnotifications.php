@@ -53,7 +53,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
     $userLanguage = resolve_language($userToNotify['language'] ?? 'en');
     require __DIR__ . '/../../includes/i18n/' . $userLanguage . '.php';
     if (php_sapi_name() !== 'cli') {
-        echo "For user: " . $userToNotify['username'] . "<br />";
+        echo "For user: " . htmlspecialchars((string) $userToNotify['username'], ENT_QUOTES, 'UTF-8', false) . "<br />";
     }
 
     $emailNotificationsEnabled = false;
@@ -298,6 +298,9 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         }
                         if ($email['encryption'] != "none") {
                             $mail->SMTPSecure = $email['encryption'];
+                        } else {
+                            $mail->SMTPSecure = false;
+                            $mail->SMTPAutoTLS = false;
                         }
                         $mail->Port = $email['smtpPort'];
 
@@ -310,7 +313,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         // A payer without an address is skipped, except the primary
                         // ones, who have always fallen back to the account's email.
                         if (empty($user['email']) && isset($notifyOtherPayers[$payerUserId]) && !isset($notify[$payerUserId])) {
-                            echo "No email set for " . ($user['name'] ?? $payerUserId) . ", skipped.<br />";
+                            echo "No email set for " . htmlspecialchars((string) ($user['name'] ?? $payerUserId), ENT_QUOTES, 'UTF-8', false) . ", skipped.<br />";
                             continue;
                         }
 

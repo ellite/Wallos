@@ -1,6 +1,7 @@
 <?php
 require_once '../../includes/ssrf_helper.php';
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/http_client.php';
 
 header('Content-Type: application/json');
 
@@ -12,30 +13,12 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
     exit;
 }
 
+// The search may wait on several remote hosts. Release the session lock so
+// navigation and other searches from this browser can proceed meanwhile.
+session_write_close();
+
 if (isset($_GET['search'])) {
     $searchTerm = urlencode($_GET['search'] . " logo");
-
-    function applyProxy($ch) {
-        // Only the lowercase POSIX-style proxy env vars are honored here.
-        // The uppercase HTTP_PROXY/HTTPS_PROXY/ALL_PROXY variants must never
-        // be trusted: under common nginx+php-fpm setups, a client-supplied
-        // "Proxy:" request header is forwarded as the HTTP_PROXY environment
-        // variable (the "httpoxy" vulnerability class), which would let any
-        // caller of this endpoint redirect the outbound request through an
-        // attacker-controlled proxy and bypass the IP-pinning/private-IP
-        // checks below.
-        $proxy = getenv('https_proxy')
-            ?: getenv('http_proxy')
-            ?: getenv('all_proxy')
-            ?: null;
-
-        if ($proxy) {
-            curl_setopt($ch, CURLOPT_PROXY, $proxy);
-            return true;
-        }
-        return false;
-    }
-
 
     function curlGet($url, $headers = []) {
         $allowedHosts = ['duckduckgo.com', 'search.brave.com'];
@@ -52,10 +35,11 @@ if (isset($_GET['search'])) {
             }
             $port = $parts['port'] ?? 443;
 
-            $ip = gethostbyname($host);
+            $proxy = wallos_proxy_for_url($url);
+            $ip = $proxy === '' ? gethostbyname($host) : null;
             $is_private = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false
                           || is_cgnat_ip($ip);
-            if ($is_private) {
+            if ($proxy === '' && $is_private) {
                 return null;
             }
 
@@ -67,12 +51,10 @@ if (isset($_GET['search'])) {
             curl_setopt($ch, CURLOPT_TIMEOUT, 20);
             curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36');
             if (!empty($headers)) curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-            curl_setopt($ch, CURLOPT_RESOLVE, ["{$host}:{$port}:{$ip}"]);
-
-            if (!applyProxy($ch)) {
-                curl_setopt($ch, CURLOPT_PROXY, '');
-                curl_setopt($ch, CURLOPT_NOPROXY, '*');
+            if ($proxy === '') {
+                curl_setopt($ch, CURLOPT_RESOLVE, ["{$host}:{$port}:{$ip}"]);
             }
+            wallos_configure_proxy($ch, $url);
             $response = curl_exec($ch);
             $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
             $redirect = curl_getinfo($ch, CURLINFO_REDIRECT_URL);

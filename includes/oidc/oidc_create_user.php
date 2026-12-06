@@ -3,8 +3,9 @@
 // Try to extract first and last name from "name"
 $fullName = $userInfo['name'] ?? '';
 $parts = explode(' ', trim($fullName), 2);
-$firstname = $parts[0] ?? '';
-$lastname = $parts[1] ?? '';
+// Provider-supplied, so escaped at storage like registration does.
+$firstname = htmlspecialchars($parts[0] ?? '');
+$lastname = htmlspecialchars($parts[1] ?? '');
 
 // Defaults
 //
@@ -24,8 +25,8 @@ $password = bin2hex(random_bytes(16)); // 32-character random password
 $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
 // Insert user
-$query = "INSERT INTO user (username, email, oidc_sub, main_currency, avatar, language, budget, firstname, lastname, password, api_key)
-          VALUES (:username, :email, :oidc_sub, :main_currency, :avatar, :language, :budget, :firstname, :lastname, :password, :api_key)";
+$query = "INSERT INTO user (username, email, oidc_sub, main_currency, avatar, language, budget, firstname, lastname, password, api_key, local_password_set)
+          VALUES (:username, :email, :oidc_sub, :main_currency, :avatar, :language, :budget, :firstname, :lastname, :password, :api_key, 0)";
 $stmt = $db->prepare($query);
 $stmt->bindValue(':username', $username, SQLITE3_TEXT);
 $stmt->bindValue(':email', $email, SQLITE3_TEXT);

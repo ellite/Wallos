@@ -134,7 +134,10 @@ if ($userData) {
             // Create a new user
 
             //check if username is already taken
-            $usernameBase = $userInfo['preferred_username'] ?? generate_username_from_email($email);
+            // Escaped at storage like every other username write path
+            // (registration, admin add-user): the claim comes from the
+            // identity provider, and users can often edit it there.
+            $usernameBase = htmlspecialchars(trim((string) ($userInfo['preferred_username'] ?? generate_username_from_email($email))));
             $username = $usernameBase;
             $attempt = 1;
 

@@ -2,6 +2,7 @@
 
 require_once 'includes/connect.php';
 require_once 'includes/checkuser.php';
+require_once 'includes/session_identity.php';
 
 require_once 'includes/i18n/languages.php';
 require_once 'includes/i18n/getlang.php';
@@ -18,11 +19,8 @@ if (session_status() === PHP_SESSION_NONE) {
     ]);
     session_start();
 }
-if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
-    $db->close();
-    header("Location: .");
-    exit();
-}
+// Signed-in users may also request a reset. Setting a password still requires
+// the independent, unexpired token delivered to the account's email address.
 
 $requestMode = true;
 $resetMode = false;
@@ -158,7 +156,7 @@ if (isset($_POST['password']) && $_POST['password'] != "" && isset($_POST['confi
             // spent. There is then no way to ask for another without an
             // administrator.
             $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-            $stmt = $db->prepare("UPDATE user SET password = :password WHERE id = :id");
+            $stmt = $db->prepare("UPDATE user SET password = :password, local_password_set = 1 WHERE id = :id");
             $passwordChanged = false;
 
             if ($stmt !== false) {
@@ -183,6 +181,13 @@ if (isset($_POST['password']) && $_POST['password'] != "" && isset($_POST['confi
                         error_log('Wallos password reset: remember-me logins were not cleared: '
                             . $db->lastErrorMsg());
                     }
+                }
+
+                // The new hash ends every signed-in session of this account.
+                // A reset done from this account's own signed-in browser keeps
+                // that one browser signed in.
+                if (session_status() === PHP_SESSION_ACTIVE && (int) ($_SESSION['userId'] ?? 0) === (int) $user['id']) {
+                    wallos_session_bind_credentials($db);
                 }
 
                 // Only now is the token spent. A token that survives a failed

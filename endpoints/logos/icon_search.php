@@ -7,6 +7,7 @@
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/http_client.php';
 
 header('Content-Type: application/json');
 
@@ -17,6 +18,10 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
     echo json_encode(['error' => 'Session expired.']);
     exit;
 }
+
+// The search may wait on several remote hosts. Release the session lock so
+// navigation and other searches from this browser can proceed meanwhile.
+session_write_close();
 
 const ICON_SEARCH_CACHE_TTL = 86400; // one day
 const ICON_SEARCH_MAX_RESULTS = 24;
@@ -33,6 +38,7 @@ function iconIndexFetch($url)
     curl_setopt($ch, CURLOPT_TIMEOUT, 20);
     curl_setopt($ch, CURLOPT_USERAGENT, 'Wallos');
 
+    wallos_configure_proxy($ch, $url);
     $response = curl_exec($ch);
     $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     unset($ch);

@@ -6,7 +6,7 @@
 
 function ai_load_settings($db, $userId)
 {
-    $stmt = $db->prepare("SELECT * FROM ai_settings WHERE user_id = ?");
+    $stmt = $db->prepare("SELECT * FROM ai_settings WHERE user_id = ? AND selected = 1");
     $stmt->bindValue(1, $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
     $aiSettings = $result->fetchArray(SQLITE3_ASSOC);
