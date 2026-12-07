@@ -186,3 +186,34 @@ wallos_test('API AI settings save through the web validation and read back maske
     [$response] = wallos_http_call('api/ai/get_models.php', ['json' => ['type' => 'nope', 'api_key' => 'sk'], 'key' => 'key-bob']);
     assert_same(false, $response['success'] ?? null, 'web validation applies');
 });
+
+wallos_test('API 2FA needs the password to turn on or off', function () {
+    $db = wallos_http_app()['db'];
+    $call = fn($body) => wallos_http_call('api/users/set_totp.php', ['json' => $body, 'key' => 'key-bob'])[0];
+    $enabled = fn() => (int) $db->querySingle('SELECT totp_enabled FROM user WHERE id = 2');
+
+    $generated = $call(['action' => 'generate']);
+    assert_contains('otpauth://totp/Wallos:bob', $generated['qrCodeUrl'] ?? '', 'secret offered for the key owner');
+
+    // The current code, computed the way RFC 6238 does.
+    $bits = '';
+    foreach (str_split($generated['secret'] ?? '') as $char) {
+        $bits .= str_pad(decbin(strpos('ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', $char)), 5, '0', STR_PAD_LEFT);
+    }
+    $key = implode('', array_map(fn($byte) => chr(bindec($byte)), str_split(substr($bits, 0, 160), 8)));
+    $hash = hash_hmac('sha1', pack('J', intdiv(time(), 30)), $key, true);
+    $offset = ord($hash[19]) & 0xf;
+    $code = str_pad((string) ((unpack('N', substr($hash, $offset, 4))[1] & 0x7fffffff) % 1000000), 6, '0', STR_PAD_LEFT);
+
+    $verify = ['action' => 'verify', 'totpSecret' => $generated['secret'], 'totpCode' => $code];
+    assert_same(false, $call($verify)['success'] ?? null, 'no password, no 2FA');
+    assert_same(0, $enabled(), 'still off');
+    $response = $call($verify + ['current_password' => 'secret-bob']);
+    assert_same(true, $response['success'] ?? null, 'turned on: ' . ($response['message'] ?? 'no response'));
+    assert_same(1, $enabled(), 'on');
+
+    $disable = ['action' => 'disable', 'totpCode' => $response['backupCodes'][0] ?? ''];
+    assert_same(false, $call($disable)['success'] ?? null, 'a backup code alone is not enough');
+    assert_same(true, $call($disable + ['current_password' => 'secret-bob'])['success'] ?? null, 'turned off');
+    assert_same(0, $enabled(), 'off');
+});
