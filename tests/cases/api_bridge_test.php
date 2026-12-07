@@ -160,3 +160,29 @@ wallos_test('API payment method sorting is limited to your own, and searches run
     [$response] = wallos_http_call('api/logos/search_logos.php?search=x');
     assert_same(false, $response['success'] ?? null, 'no key, no search');
 });
+
+wallos_test('API AI settings save through the web validation and read back masked', function () {
+    $db = wallos_http_app()['db'];
+    $body = ['ai_enabled' => false, 'ai_run_schedule' => 'manual', 'active_provider' => 0,
+        'providers' => [['id' => 0, 'ai_type' => 'chatgpt', 'api_key' => 'sk-test', 'model' => 'm']]];
+    [$response] = wallos_http_call('api/ai/set_ai_settings.php', ['json' => $body, 'key' => 'key-bob']);
+    assert_same(true, $response['success'] ?? null, 'saved: ' . ($response['message'] ?? 'no response'));
+
+    [$response] = wallos_http_call('api/ai/get_ai.php?api_key=key-bob');
+    assert_same('********', $response['providers'][0]['api_key'] ?? null, 'provider key masked');
+
+    $db->exec("INSERT INTO ai_recommendations (id, user_id, type, title, description) VALUES (800, 1, 't', 'admin only', 'd'), (801, 2, 't', 'bob', 'd')");
+    foreach ([800 => false, 801 => true] as $id => $expected) {
+        [$response] = wallos_http_call('api/ai/delete_recommendation.php', ['json' => ['id' => $id], 'key' => 'key-bob']);
+        assert_same($expected, $response['success'] ?? null, "delete $id");
+    }
+
+    // The provider key is in the body, so it must never be taken for the Wallos
+    // key: the endpoint would then send that key to the provider.
+    [$response] = wallos_http_call('api/ai/get_models.php', ['json' => ['type' => 'nope', 'api_key' => 'key-bob']]);
+    assert_same('Missing API key', $response['title'] ?? null, 'body key does not authenticate get_models');
+    [$response] = wallos_http_call('api/logos/set_google_search_key.php', ['form' => ['api_key' => 'key-bob']]);
+    assert_same('Missing API key', $response['title'] ?? null, 'nor the search key endpoint');
+    [$response] = wallos_http_call('api/ai/get_models.php', ['json' => ['type' => 'nope', 'api_key' => 'sk'], 'key' => 'key-bob']);
+    assert_same(false, $response['success'] ?? null, 'web validation applies');
+});
