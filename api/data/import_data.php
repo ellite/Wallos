@@ -11,7 +11,7 @@ account already has are skipped, and a document with any invalid record is
 refused as a whole. Maximum size 20 MB.
 
 Returns: success, title, message and, on success, added (counts per list),
-skipped_subscriptions and notes.
+skipped_subscriptions, budget_imported and notes.
 */
 
 require_once '../../includes/connect_endpoint.php';

@@ -129,3 +129,23 @@ wallos_test('API export and import work with an API key', function () {
 });
 
 require_once __DIR__ . '/api_folders_actions_test.php';
+
+wallos_test('budgets move to an account without one, converted, and never overwrite', function () {
+    [$db, $dirs] = wallos_transfer_fixture();
+    $db->exec("UPDATE user SET budget = 100, period_budget = 50, budget_period_type = 'weekly', budget_period_anchor_date = '2027-01-04' WHERE id = 1");
+    $data = wallos_export_user_data($db, 1, $dirs['source']);
+
+    // Bob's main currency is the file's USD, worth 1.1 per EUR.
+    $db->exec('UPDATE user SET main_currency = ' . wallos_test_currency_id(2, 1) . ' WHERE id = 2');
+    $summary = wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
+    assert_same(true, $summary['budget_imported'], 'imported');
+    $row = $db->querySingle('SELECT budget, period_budget, budget_period_type, budget_period_anchor_date FROM user WHERE id = 2', true);
+    assert_equals(110.0, (float) $row['budget'], 'monthly budget converted');
+    assert_equals(55.0, (float) $row['period_budget'], 'period budget converted');
+    assert_same(['weekly', '2027-01-04'], [$row['budget_period_type'], $row['budget_period_anchor_date']], 'period kept');
+
+    $db->exec('UPDATE user SET budget = 7 WHERE id = 2');
+    $summary = wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
+    assert_same(false, $summary['budget_imported'], 'existing budget kept');
+    assert_equals(7.0, (float) $db->querySingle('SELECT budget FROM user WHERE id = 2'), 'unchanged');
+});

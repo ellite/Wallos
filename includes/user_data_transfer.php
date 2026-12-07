@@ -4,6 +4,7 @@
 
   {
     "format": "wallos-user-data", "version": 1, "main_currency": <currency id>,
+    "budget": {monthly, period, period_type, period_anchor_date, period_second_day},
     "currencies":      [{id, name, symbol, code, rate}],
     "categories":      [{id, name}],
     "payment_methods": [{id, name, enabled, icon?, image?}],
@@ -21,10 +22,12 @@
   Importing only ever adds. Currencies, categories, payment methods, household
   members and folders are matched by code or name, and a subscription the
   account already has is skipped, so importing the same file twice is harmless.
+  Budgets are taken only by an account that has none.
 */
 
 require_once __DIR__ . '/inputvalidation.php';
 require_once __DIR__ . '/payment_schedule.php';
+require_once __DIR__ . '/budget_period_calculations.php';
 require_once __DIR__ . '/subscription_payers.php';
 require_once __DIR__ . '/subscription_categories.php';
 
@@ -104,7 +107,9 @@ function wallos_export_user_data($db, $userId, $logoDir)
         'id' => $row['id'], 'name' => wallos_data_plain($row['name']), 'color' => $row['color'],
     ], wallos_data_rows($db, 'SELECT * FROM folders WHERE user_id = :userId ORDER BY "order", id', $userId));
 
-    $mainCurrency = (int) $db->querySingle('SELECT main_currency FROM user WHERE id = ' . (int) $userId);
+    $user = $db->querySingle('SELECT main_currency, budget, period_budget, budget_period_type, budget_period_anchor_date,
+        budget_period_second_day FROM user WHERE id = ' . (int) $userId, true);
+    $mainCurrency = (int) $user['main_currency'];
 
     // Links to rows that no longer exist are dropped rather than exported.
     $known = fn($list) => array_flip(array_column($list, 'id'));
@@ -153,6 +158,13 @@ function wallos_export_user_data($db, $userId, $logoDir)
         'format' => WALLOS_DATA_FORMAT,
         'version' => WALLOS_DATA_VERSION,
         'main_currency' => $mainCurrency,
+        'budget' => [
+            'monthly' => (float) $user['budget'],
+            'period' => (float) $user['period_budget'],
+            'period_type' => $user['budget_period_type'],
+            'period_anchor_date' => $user['budget_period_anchor_date'],
+            'period_second_day' => $user['budget_period_second_day'],
+        ],
         'currencies' => $currencies,
         'categories' => $categories,
         'payment_methods' => $paymentMethods,
@@ -542,5 +554,49 @@ function wallos_import_records($db, $userId, array $data, $logoDir, array &$writ
         }
     }
 
-    return ['added' => $added, 'skipped_subscriptions' => $skipped, 'notes' => array_values($warnings)];
+    // $base converts amounts in the file's main currency into the account's.
+    $budget = wallos_import_budget($db, $userId, $data['budget'] ?? null, $base, $warnings);
+
+    return ['added' => $added, 'skipped_subscriptions' => $skipped, 'budget_imported' => $budget,
+        'notes' => array_values($warnings)];
+}
+
+/** Sets the budgets of an account that has none. Returns whether it did. */
+function wallos_import_budget($db, $userId, $budget, $base, array &$warnings)
+{
+    if (!is_array($budget)) {
+        return false;
+    }
+    $amount = fn($key) => is_int($budget[$key] ?? null) || is_float($budget[$key] ?? null) ? max(0, (float) $budget[$key]) : 0.0;
+    $monthly = $amount('monthly');
+    $period = $amount('period');
+    if ($monthly <= 0 && $period <= 0) {
+        return false;
+    }
+
+    $current = $db->querySingle('SELECT budget, period_budget FROM user WHERE id = ' . (int) $userId, true);
+    if ((float) $current['budget'] > 0 || (float) $current['period_budget'] > 0) {
+        $warnings['budget'] = 'The account already has a budget, so it was kept.';
+
+        return false;
+    }
+    if ($base === null) {
+        $warnings['budget'] = 'The budget was not imported: it is in a currency that cannot be converted.';
+
+        return false;
+    }
+
+    // An amount in the file's main currency, divided by that currency's rate
+    // against the account's, which is 1 / $base.
+    $stmt = $db->prepare('UPDATE user SET budget = :monthly, period_budget = :period, budget_period_type = :type,
+        budget_period_anchor_date = :anchor, budget_period_second_day = :second WHERE id = :id');
+    $stmt->bindValue(':monthly', round($monthly * $base, 2), SQLITE3_FLOAT);
+    $stmt->bindValue(':period', round($period * $base, 2), SQLITE3_FLOAT);
+    $stmt->bindValue(':type', sanitizeBudgetPeriodType($budget['period_type'] ?? 'monthly'), SQLITE3_TEXT);
+    $stmt->bindValue(':anchor', sanitizeBudgetAnchorDate($budget['period_anchor_date'] ?? getDefaultBudgetAnchorDate()), SQLITE3_TEXT);
+    $stmt->bindValue(':second', sanitizeBudgetSecondDay($budget['period_second_day'] ?? 16), SQLITE3_INTEGER);
+    $stmt->bindValue(':id', $userId, SQLITE3_INTEGER);
+    $stmt->execute();
+
+    return true;
 }
