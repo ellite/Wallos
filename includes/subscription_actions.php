@@ -26,10 +26,12 @@ function wallos_clone_subscription($db, $userId, $subscriptionId)
         $subscriptionToClone['auto_renew'] = 0;
     }
 
-    $query = "INSERT INTO subscriptions (name, logo, price, currency_id, next_payment, auto_renew, start_date, cycle, frequency, notes, payment_method_id, payer_user_id, category_id, folder_id, notify, url, inactive, notify_days_before, user_id, cancellation_date, replacement_subscription_id, anchor_date) VALUES (:name, :logo, :price, :currency_id, :next_payment, :auto_renew, :start_date, :cycle, :frequency, :notes, :payment_method_id, :payer_user_id, :category_id, :folder_id, :notify, :url, :inactive, :notify_days_before, :user_id, :cancellation_date, :replacement_subscription_id, :anchor_date)";
+    $query = "INSERT INTO subscriptions (name, logo, price, currency_id, next_payment, auto_renew, start_date, cycle, frequency, notes, payment_method_id, payer_user_id, category_id, folder_id, notify, url, inactive, notify_days_before, user_id, cancellation_date, replacement_subscription_id, anchor_date, logo_text_color, logo_variant) VALUES (:name, :logo, :price, :currency_id, :next_payment, :auto_renew, :start_date, :cycle, :frequency, :notes, :payment_method_id, :payer_user_id, :category_id, :folder_id, :notify, :url, :inactive, :notify_days_before, :user_id, :cancellation_date, :replacement_subscription_id, :anchor_date, :logo_text_color, :logo_variant)";
     $cloneStmt = $db->prepare($query);
     $cloneStmt->bindValue(':name', $subscriptionToClone['name'], SQLITE3_TEXT);
     $cloneStmt->bindValue(':logo', $subscriptionToClone['logo'], SQLITE3_TEXT);
+    $cloneStmt->bindValue(':logo_text_color', $subscriptionToClone['logo_text_color'], SQLITE3_TEXT);
+    $cloneStmt->bindValue(':logo_variant', $subscriptionToClone['logo_variant'], SQLITE3_TEXT);
     $cloneStmt->bindValue(':price', $subscriptionToClone['price'], SQLITE3_TEXT);
     $cloneStmt->bindValue(':currency_id', $subscriptionToClone['currency_id'], SQLITE3_INTEGER);
     $cloneStmt->bindValue(':next_payment', $subscriptionToClone['next_payment'], SQLITE3_TEXT);

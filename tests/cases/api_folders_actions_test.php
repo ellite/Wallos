@@ -114,3 +114,18 @@ wallos_test('API subscription actions: clone, renew, unmark paid and bulk edit, 
     wallos_api_call($file, $bulk, ['api_key' => 'key-alice', 'action' => 'delete'] + $both);
     assert_same(0, $db->querySingle('SELECT COUNT(*) FROM subscriptions WHERE user_id=1'), 'bulk deleted');
 });
+
+wallos_test('cloning keeps the themed logo variant', function () {
+    require_once WALLOS_ROOT . '/includes/subscription_actions.php';
+    $db = wallos_test_open_database();
+    wallos_test_create_user($db, 1, 'alice');
+    $db->exec("INSERT INTO subscriptions (id, user_id, name, price, currency_id, next_payment, cycle, frequency, logo, logo_text_color, logo_variant)
+        VALUES (900, 1, 'Themed', 1, 1, '2027-01-01', 3, 1, 'a.png', 'dark', 'a-variant.png'),
+               (901, 1, 'Plain', 1, 1, '2027-01-01', 3, 1, 'b.png', NULL, NULL)");
+
+    foreach ([900 => ['a.png', 'dark', 'a-variant.png'], 901 => ['b.png', null, null]] as $id => $expected) {
+        $copy = wallos_clone_subscription($db, 1, $id);
+        $row = $db->querySingle('SELECT logo, logo_text_color, logo_variant FROM subscriptions WHERE id = ' . (int) $copy, true);
+        assert_same($expected, array_values($row), "logo fields of the copy of $id");
+    }
+});
