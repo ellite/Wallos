@@ -163,6 +163,7 @@ function resetForm() {
   const notifyDaysBefore = document.querySelector("#notify_days_before");
   notifyDaysBefore.disabled = true;
   const replacementSubscriptionIdSelect = document.querySelector("#replacement_subscription_id");
+  excludeFromReplacements(null);
   replacementSubscriptionIdSelect.value = "0";
   const replacementSubscription = document.querySelector(`#replacement_subscritpion`);
   replacementSubscription.classList.add("hide");
@@ -259,7 +260,10 @@ function fillEditFormFields(subscription) {
   }
 
   const replacementSubscriptionIdSelect = document.querySelector("#replacement_subscription_id");
-  replacementSubscriptionIdSelect.value = subscription.replacement_subscription_id ?? 0;
+  excludeFromReplacements(subscription.id);
+  replacementSubscriptionIdSelect.value = subscription.replacement_subscription_id == subscription.id
+    ? 0
+    : subscription.replacement_subscription_id ?? 0;
 
   const replacementSubscription = document.querySelector(`#replacement_subscritpion`);
   if (subscription.inactive) {
@@ -1192,6 +1196,13 @@ function toggleSubMenu(subMenu) {
     closeSubMenus();
     subMenu.classList.add("is-open");
   }
+}
+
+// A subscription cannot be its own replacement.
+function excludeFromReplacements(id) {
+  document.querySelectorAll("#replacement_subscription_id option").forEach(option => {
+    option.hidden = option.disabled = id !== null && option.value === String(id);
+  });
 }
 
 function toggleReplacementSub() {

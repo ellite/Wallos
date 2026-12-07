@@ -256,6 +256,11 @@ if ($replacementSubscriptionId == 0 || $inactive == 0) {
     $replacementSubscriptionId = null;
 }
 
+// Nothing replaces itself.
+if ($isEdit && (int) $replacementSubscriptionId === (int) $_POST['id']) {
+    $replacementSubscriptionId = null;
+}
+
 if ($replacementSubscriptionId !== null) {
     $ownerCheck = $db->prepare("SELECT id FROM subscriptions WHERE id = :id AND user_id = :userId");
     $ownerCheck->bindParam(':id', $replacementSubscriptionId, SQLITE3_INTEGER);
