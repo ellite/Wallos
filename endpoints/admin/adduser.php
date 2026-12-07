@@ -66,7 +66,7 @@ if (empty($username) || empty($password) || empty($email)) {
 }
 
 $stmt = $db->prepare('SELECT COUNT(*) FROM user WHERE username = :username OR email = :email');
-$stmt->bindValue(':username', $username, SQLITE3_INTEGER);
+$stmt->bindValue(':username', $username, SQLITE3_TEXT);
 $stmt->bindValue(':email', $email, SQLITE3_TEXT);
 $result = $stmt->execute();
 $row = $result->fetchArray();

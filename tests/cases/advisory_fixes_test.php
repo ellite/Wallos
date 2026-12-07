@@ -72,3 +72,8 @@ wallos_test('the web form cannot make a subscription its own replacement', funct
     assert_true(strpos($source, "(int) \$replacementSubscriptionId === (int) \$_POST['id']") !== false,
         'add.php drops a self reference');
 });
+
+wallos_test('adding a user compares the username as text when looking for a duplicate', function () {
+    $source = file_get_contents(WALLOS_ROOT . '/endpoints/admin/adduser.php');
+    assert_not_contains("':username', \$username, SQLITE3_INTEGER", $source, 'a name bound as a number matches nobody');
+});
