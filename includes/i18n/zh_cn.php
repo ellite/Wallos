@@ -648,6 +648,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "订阅已成功删除",
     "cannot_open_zip" => "无法创建备份文件",
+    "app_sign_in_question" => "允许此设备上的 Wallos 应用使用账户 {name} 吗？",
+    "app_sign_in_warning" => "仅当您刚刚在应用中发起登录时才允许。",
+    "app_sign_in_allow" => "允许",
 ];
 
 ?>

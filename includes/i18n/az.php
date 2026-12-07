@@ -628,6 +628,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Abunəlik uğurla silindi",
     "cannot_open_zip" => "Ehtiyat nüsxə faylı yaradıla bilmədi",
+    "app_sign_in_question" => "Bu cihazdakı Wallos tətbiqinə {name} hesabından istifadə etməyə icazə verilsin?",
+    "app_sign_in_warning" => "Yalnız tətbiqdən daxil olmağa indi başlamısınızsa icazə verin.",
+    "app_sign_in_allow" => "İcazə ver",
 ];
 
 

@@ -627,6 +627,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Naročnina je bila uspešno izbrisana",
     "cannot_open_zip" => "Datoteke varnostne kopije ni bilo mogoče ustvariti",
+    "app_sign_in_question" => "Ali aplikaciji Wallos v tej napravi dovolite uporabo računa {name}?",
+    "app_sign_in_warning" => "Dovolite samo, če ste prijavo pravkar začeli v aplikaciji.",
+    "app_sign_in_allow" => "Dovoli",
 ];
 
 

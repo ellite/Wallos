@@ -627,6 +627,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Подписка успешно удалена",
     "cannot_open_zip" => "Не удалось создать файл резервной копии",
+    "app_sign_in_question" => "Разрешить приложению Wallos на этом устройстве использовать учётную запись {name}?",
+    "app_sign_in_warning" => "Разрешайте, только если вы только что начали вход из приложения.",
+    "app_sign_in_allow" => "Разрешить",
 ];
 
 

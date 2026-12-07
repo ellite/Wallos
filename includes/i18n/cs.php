@@ -628,6 +628,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Předplatné bylo úspěšně smazáno",
     "cannot_open_zip" => "Nepodařilo se vytvořit soubor zálohy",
+    "app_sign_in_question" => "Povolit aplikaci Wallos v tomto zařízení používat účet {name}?",
+    "app_sign_in_warning" => "Povolte jen tehdy, pokud jste právě začali přihlášení z aplikace.",
+    "app_sign_in_allow" => "Povolit",
 ];
 
 

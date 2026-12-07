@@ -626,6 +626,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Langganan berhasil dihapus",
     "cannot_open_zip" => "Tidak dapat membuat berkas cadangan",
+    "app_sign_in_question" => "Izinkan aplikasi Wallos di perangkat ini memakai akun {name}?",
+    "app_sign_in_warning" => "Izinkan hanya jika Anda baru saja mulai masuk dari aplikasi.",
+    "app_sign_in_allow" => "Izinkan",
 ];
 
 ?>

@@ -628,6 +628,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Abonamentul a fost șters cu succes",
     "cannot_open_zip" => "Fișierul de backup nu a putut fi creat",
+    "app_sign_in_question" => "Permiți aplicației Wallos de pe acest dispozitiv să folosească contul {name}?",
+    "app_sign_in_warning" => "Permite doar dacă tocmai ai început autentificarea din aplicație.",
+    "app_sign_in_allow" => "Permite",
 ];
 
 

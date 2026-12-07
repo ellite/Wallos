@@ -628,6 +628,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Az előfizetés sikeresen törölve",
     "cannot_open_zip" => "A biztonsági mentés fájlja nem hozható létre",
+    "app_sign_in_question" => "Engedélyezi, hogy az eszközön lévő Wallos alkalmazás a(z) {name} fiókot használja?",
+    "app_sign_in_warning" => "Csak akkor engedélyezze, ha éppen most kezdte a bejelentkezést az alkalmazásból.",
+    "app_sign_in_allow" => "Engedélyezés",
 ]; 
  
  

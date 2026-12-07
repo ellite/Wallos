@@ -627,6 +627,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Η συνδρομή διαγράφηκε με επιτυχία",
     "cannot_open_zip" => "Δεν ήταν δυνατή η δημιουργία του αρχείου αντιγράφου ασφαλείας",
+    "app_sign_in_question" => "Να επιτραπεί στην εφαρμογή Wallos σε αυτήν τη συσκευή να χρησιμοποιεί τον λογαριασμό {name};",
+    "app_sign_in_warning" => "Επιτρέψτε μόνο αν μόλις ξεκινήσατε τη σύνδεση από την εφαρμογή.",
+    "app_sign_in_allow" => "Να επιτραπεί",
 ];
 
 

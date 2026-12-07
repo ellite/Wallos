@@ -628,6 +628,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Subscripció eliminada correctament",
     "cannot_open_zip" => "No s'ha pogut crear el fitxer de còpia de seguretat",
+    "app_sign_in_question" => "Permetre que l'aplicació Wallos d'aquest dispositiu faci servir el compte {name}?",
+    "app_sign_in_warning" => "Permet-ho només si acabes d'iniciar la sessió des de l'aplicació.",
+    "app_sign_in_allow" => "Permet",
 ];
 
 

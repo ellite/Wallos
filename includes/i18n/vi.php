@@ -626,6 +626,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Đã xóa gói đăng ký thành công",
     "cannot_open_zip" => "Không thể tạo tệp sao lưu",
+    "app_sign_in_question" => "Cho phép ứng dụng Wallos trên thiết bị này dùng tài khoản {name}?",
+    "app_sign_in_warning" => "Chỉ cho phép nếu bạn vừa bắt đầu đăng nhập từ ứng dụng.",
+    "app_sign_in_allow" => "Cho phép",
 ];
 
 ?>

@@ -628,6 +628,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "تم حذف الاشتراك بنجاح",
     "cannot_open_zip" => "تعذر إنشاء ملف النسخة الاحتياطية",
+    "app_sign_in_question" => "هل تسمح لتطبيق Wallos على هذا الجهاز باستخدام الحساب {name}؟",
+    "app_sign_in_warning" => "لا تسمح إلا إذا كنت قد بدأت للتو تسجيل الدخول من التطبيق.",
+    "app_sign_in_allow" => "سماح",
 ];
 
 

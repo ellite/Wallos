@@ -627,6 +627,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Suscripción eliminada correctamente",
     "cannot_open_zip" => "No se pudo crear el archivo de copia de seguridad",
+    "app_sign_in_question" => "¿Permitir que la aplicación Wallos de este dispositivo use la cuenta {name}?",
+    "app_sign_in_warning" => "Permítelo solo si acabas de iniciar sesión desde la aplicación.",
+    "app_sign_in_allow" => "Permitir",
 ];
 
 

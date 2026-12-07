@@ -627,5 +627,8 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Abonnementet blev slettet",
     "cannot_open_zip" => "Sikkerhedskopifilen kunne ikke oprettes",
+    "app_sign_in_question" => "Må Wallos-appen på denne enhed bruge kontoen {name}?",
+    "app_sign_in_warning" => "Tillad kun, hvis du lige har startet login fra appen.",
+    "app_sign_in_allow" => "Tillad",
 ];
 ?>
