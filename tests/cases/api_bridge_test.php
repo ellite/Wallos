@@ -113,3 +113,31 @@ wallos_test('API notification settings save, read back masked, and refuse the ma
     [$response] = wallos_http_call('api/notifications/test_notification.php?channel=discord', ['json' => ['url' => ''], 'key' => 'key-bob']);
     assert_same(false, $response['success'] ?? null, 'test runs the web validation');
 });
+
+wallos_test('API profile changes are partial, and email or password need the current password', function () {
+    $db = wallos_http_app()['db'];
+    $user = fn($column) => $db->querySingle("SELECT $column FROM user WHERE id = 2");
+    $save = fn($fields) => wallos_http_call('api/users/set_profile.php', ['form' => $fields, 'key' => 'key-bob'])[0];
+
+    assert_same(true, $save(['firstname' => 'Robert <b>'])['success'] ?? null, 'partial change');
+    assert_same('Robert &lt;b&gt;', $user('firstname'), 'escaped');
+    assert_same('bob@example.com', $user('email'), 'others untouched');
+
+    assert_same(false, $save(['email' => 'evil@example.com'])['success'] ?? null, 'email needs password');
+    assert_same(false, $save(['password' => 'x1234567', 'confirm_password' => 'x1234567', 'current_password' => 'no'])['success'] ?? null, 'wrong password');
+    assert_same('bob@example.com', $user('email'), 'unchanged');
+    assert_same(false, $save(['language' => '../en'])['success'] ?? null, 'unknown language');
+    assert_same(false, $save(['main_currency' => (string) wallos_test_currency_id(1, 0)])['success'] ?? null, 'foreign currency');
+
+    assert_same(true, $save(['email' => 'new@example.com', 'current_password' => 'secret-bob'])['success'] ?? null, 'email with password');
+    assert_same('new@example.com', $user('email'), 'changed');
+    $response = $save(['password' => 'fresh-pass-1', 'confirm_password' => 'fresh-pass-1', 'current_password' => 'secret-bob']);
+    assert_same(true, $response['success'] ?? null, 'password changed');
+    assert_true(password_verify('fresh-pass-1', $user('password')), 'new hash stored');
+    $db->exec("UPDATE user SET password = '" . SQLite3::escapeString(password_hash('secret-bob', PASSWORD_DEFAULT)) . "' WHERE id = 2");
+
+    [$response] = wallos_http_call('api/users/get_avatars.php?api_key=key-bob');
+    assert_same(true, $response['success'] ?? null, 'avatars listed');
+    [$response] = wallos_http_call('api/users/delete_avatar.php', ['json' => ['avatar' => '../../index.php'], 'key' => 'key-bob']);
+    assert_same(false, $response['success'] ?? null, 'cannot delete what is not yours');
+});
