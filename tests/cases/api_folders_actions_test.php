@@ -129,3 +129,20 @@ wallos_test('cloning keeps the themed logo variant', function () {
         assert_same($expected, array_values($row), "logo fields of the copy of $id");
     }
 });
+
+wallos_test('API: a logo can be removed, and an export can leave the images out', function () {
+    [$file, $db] = wallos_api_fixture();
+    $id = wallos_api_add_subscription($file);
+    $db->exec("UPDATE subscriptions SET logo='mine.png', logo_variant='mine-variant.png', logo_text_color='dark' WHERE id=$id");
+    $edit = ['api_key' => 'key-alice', 'action' => 'edit', 'id' => $id];
+
+    wallos_api_call($file, 'subscriptions/set_subscriptions.php', $edit + ['price' => '11']);
+    assert_same('mine.png', $db->querySingle("SELECT logo FROM subscriptions WHERE id=$id"), 'an ordinary edit keeps the logo');
+    wallos_api_call($file, 'subscriptions/set_subscriptions.php', $edit + ['remove_logo' => '1']);
+    assert_same('', $db->querySingle("SELECT logo FROM subscriptions WHERE id=$id"), 'logo removed');
+    assert_same(null, $db->querySingle("SELECT logo_variant FROM subscriptions WHERE id=$id"), 'with its variant');
+
+    $data = wallos_api_call($file, 'data/export_data.php', ['api_key' => 'key-alice', 'images' => '0'])['data'] ?? [];
+    assert_same([], $data['images'] ?? null, 'no images embedded');
+    assert_same($id, $data['subscriptions'][0]['id'] ?? null, 'records are there');
+});

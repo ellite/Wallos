@@ -65,17 +65,19 @@ function wallos_data_date($value)
     return wallos_valid_payment_date($value) ? $value : null;
 }
 
-function wallos_export_user_data($db, $userId, $logoDir)
+function wallos_export_user_data($db, $userId, $logoDir, $embedImages = true)
 {
     $images = [];
     // Returns the key under which a stored logo file was added, or null.
-    $addImage = function ($filename) use (&$images, $logoDir) {
+    $addImage = function ($filename) use (&$images, $logoDir, $embedImages) {
         $filename = basename((string) $filename);
         $path = rtrim($logoDir, '/') . '/' . $filename;
         if ($filename === '' || !is_file($path) || filesize($path) > WALLOS_DATA_MAX_IMAGE_BYTES) {
             return null;
         }
-        $images[$filename] ??= base64_encode(file_get_contents($path));
+        if ($embedImages) {
+            $images[$filename] ??= base64_encode(file_get_contents($path));
+        }
 
         return $filename;
     };

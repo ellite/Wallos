@@ -25,6 +25,7 @@ For 'add' and 'edit' actions (all optional for 'edit'):
 - url: subscription URL (string).
 - logo_url: an image URL to download as the logo (string).
 - logo: direct image file upload for the logo.
+- remove_logo: for 'edit', 1 to leave the subscription without a logo (ignored when a new one is sent).
 - notify / notifications: whether to send payment notifications (1 or 0).
 - notify_days_before: how many days before to send notification (integer).
 - inactive: whether the subscription is inactive (1 or 0).
@@ -861,6 +862,11 @@ switch ($action) {
                     $logoWarning = 'Failed to save logo image.';
                 }
             }
+        }
+
+        if (!$logoChanged && $logoUrl === "" && empty($_FILES['logo']['name']) && ($_POST['remove_logo'] ?? '') === '1') {
+            $logo = '';
+            $logoChanged = true;
         }
 
         if ($logoChanged) {
