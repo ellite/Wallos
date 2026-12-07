@@ -404,6 +404,8 @@ function importUserData(input) {
         .then(result => {
             if (result.success) {
                 showSuccessMessage(result.message);
+                // Everything on the page may show what was just replaced.
+                setTimeout(() => location.reload(), 3000);
             } else {
                 showErrorMessage(result.message);
             }

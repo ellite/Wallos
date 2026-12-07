@@ -20,10 +20,11 @@
   Text is plain here and HTML-escaped in the database. Settings, notification
   credentials and API keys are deliberately left out.
 
-  Importing only ever adds. Currencies, categories, payment methods, household
-  members and folders are matched by code or name, and a subscription the
-  account already has is skipped, so importing the same file twice is harmless.
-  Budgets are taken only by an account that has none.
+  Importing replaces everything listed above: the account ends up holding what
+  the document holds, with the document's main currency and budgets. It is all or
+  nothing. The first category ("No category") and the first household member keep
+  their database rows, which parts of the application rely on, and take the
+  names the document gives them.
 */
 
 require_once __DIR__ . '/inputvalidation.php';
@@ -31,6 +32,7 @@ require_once __DIR__ . '/payment_schedule.php';
 require_once __DIR__ . '/budget_period_calculations.php';
 require_once __DIR__ . '/subscription_payers.php';
 require_once __DIR__ . '/subscription_categories.php';
+require_once __DIR__ . '/logo_cleanup.php';
 
 const WALLOS_DATA_FORMAT = 'wallos-user-data';
 const WALLOS_DATA_VERSION = 1;
@@ -302,9 +304,9 @@ function wallos_import_next_order($db, $table, $userId)
 }
 
 /**
- * Adds the records of an export to an account, all of them or none.
+ * Replaces an account's data with the records of an export, all of it or none.
  *
- * @return array Counts of what was added, and of subscriptions skipped.
+ * @return array Counts of what was imported, of subscriptions removed, and notes.
  * @throws WallosImportException when the document is not acceptable.
  */
 function wallos_import_user_data($db, $userId, $json, $logoDir)
@@ -320,22 +322,60 @@ function wallos_import_user_data($db, $userId, $json, $logoDir)
         throw new WallosImportException('This export version is not supported by this server.');
     }
 
+    $userId = (int) $userId;
     $written = [];
     // Any failed statement must abort the import. Left on afterwards: switching
     // exceptions off again is deprecated from PHP 8.3.
     $db->enableExceptions(true);
     $db->exec('BEGIN IMMEDIATE');
     try {
-        $summary = wallos_import_records($db, (int) $userId, $data, $logoDir, $written);
+        $files = wallos_import_user_files($db, $userId);
+        $removed = (int) $db->querySingle('SELECT COUNT(*) FROM subscriptions WHERE user_id = ' . $userId);
+        wallos_import_clear($db, $userId);
+        $summary = wallos_import_records($db, $userId, $data, $logoDir, $written);
         $db->exec('COMMIT');
-
-        return $summary;
     } catch (Throwable $error) {
         $db->exec('ROLLBACK');
         foreach ($written as $filename) {
             @unlink(rtrim($logoDir, '/') . '/' . $filename);
         }
         throw $error;
+    }
+
+    // Only once the replacement is certain.
+    foreach ($files as $filename) {
+        deleteLogoFileIfUnused($db, $filename, $logoDir);
+    }
+
+    return $summary + ['removed_subscriptions' => $removed];
+}
+
+/** The uploaded pictures an account's rows name. Bundled icons are paths and are left alone. */
+function wallos_import_user_files($db, $userId)
+{
+    $names = [];
+    foreach (wallos_data_rows($db, 'SELECT logo, logo_variant FROM subscriptions WHERE user_id = :userId', $userId) as $row) {
+        array_push($names, $row['logo'], $row['logo_variant']);
+    }
+    foreach (wallos_data_rows($db, 'SELECT icon FROM payment_methods WHERE user_id = :userId', $userId) as $row) {
+        $names[] = $row['icon'];
+    }
+
+    return array_values(array_unique(array_filter($names, fn($name) => (string) $name !== '' && strpos((string) $name, '/') === false)));
+}
+
+/** Removes what an import replaces, apart from the two rows it renames instead. */
+function wallos_import_clear($db, $userId)
+{
+    $userId = (int) $userId;
+    $mine = "SELECT id FROM subscriptions WHERE user_id = $userId";
+    $db->exec("DELETE FROM subscription_payers WHERE subscription_id IN ($mine)");
+    $db->exec("DELETE FROM subscription_categories WHERE subscription_id IN ($mine)");
+    foreach (['subscriptions', 'folders', 'payment_methods', 'total_yearly_cost', 'currencies'] as $table) {
+        $db->exec("DELETE FROM $table WHERE user_id = $userId");
+    }
+    foreach (['categories', 'household'] as $table) {
+        $db->exec("DELETE FROM $table WHERE user_id = $userId AND id <> (SELECT MIN(id) FROM $table WHERE user_id = $userId)");
     }
 }
 
@@ -345,126 +385,89 @@ function wallos_import_records($db, $userId, array $data, $logoDir, array &$writ
     $added = array_fill_keys(['currencies', 'categories', 'payment_methods', 'household', 'folders', 'subscriptions'], 0);
     $warnings = [];
 
-    // Existing rows by lower-cased match key, so they are reused.
-    $existing = function ($table, $column) use ($db, $userId) {
+    $currencyMap = [];
+    foreach (wallos_import_list($data, 'currencies') as $index => $currency) {
+        $where = "currencies[$index]";
+        $rate = is_numeric($currency['rate'] ?? null) && $currency['rate'] > 0 ? (float) $currency['rate'] : null;
+        $isMain = $currency['id'] === ($data['main_currency'] ?? null);
+        if ($rate === null && !$isMain) {
+            $warnings['rates'] = 'Some exchange rates need to be updated.';
+        }
+        $currencyMap[$currency['id']] = wallos_import_insert($db, 'currencies', [
+            'name' => wallos_import_text($currency, 'name', $where),
+            'symbol' => wallos_import_text($currency, 'symbol', $where),
+            'code' => wallos_import_text($currency, 'code', $where),
+            // Rates are relative to the main currency.
+            'rate' => (string) ($isMain ? 1.0 : ($rate ?? 1.0)),
+            'user_id' => $userId,
+        ]);
+        $added['currencies']++;
+    }
+    $main = $data['main_currency'] ?? null;
+    if (!is_int($main) || !isset($currencyMap[$main])) {
+        throw new WallosImportException('"main_currency" must be one of the currencies in the file.');
+    }
+    $db->exec('UPDATE user SET main_currency = ' . (int) $currencyMap[$main] . ' WHERE id = ' . (int) $userId);
+
+    // The file's oldest category and household member take over the rows that
+    // stayed; the rest are new.
+    $keeping = function ($table, array $records, callable $values) use ($db, $userId, &$added) {
+        $kept = $db->querySingle("SELECT MIN(id) FROM $table WHERE user_id = " . (int) $userId);
+        $oldest = $records ? min(array_column($records, 'id')) : null;
         $map = [];
-        foreach (wallos_data_rows($db, "SELECT id, $column AS match_value FROM $table WHERE user_id = :userId ORDER BY id DESC", $userId) as $row) {
-            $map[mb_strtolower(wallos_data_plain($row['match_value']))] = $row['id'];
+        foreach ($records as $index => $record) {
+            $row = $values($record, $index);
+            if ($record['id'] === $oldest && $kept !== null) {
+                $set = implode(', ', array_map(fn($column) => "\"$column\" = :$column", array_keys($row)));
+                $stmt = $db->prepare("UPDATE $table SET $set WHERE id = :id");
+                foreach ($row as $column => $value) {
+                    $stmt->bindValue(':' . $column, $value);
+                }
+                $stmt->bindValue(':id', $kept, SQLITE3_INTEGER);
+                $stmt->execute();
+                $map[$record['id']] = $kept;
+            } else {
+                $map[$record['id']] = wallos_import_insert($db, $table, $row + ['user_id' => $userId]);
+            }
+            $added[$table]++;
         }
 
         return $map;
     };
-    $matchKey = fn($escaped) => mb_strtolower(wallos_data_plain($escaped));
 
-    // Currencies. Rates are relative to the account's main currency, so new
-    // ones are rebased from the file's main currency onto this account's.
-    $currencies = wallos_import_list($data, 'currencies');
-    $mainCode = strtoupper(wallos_data_plain($db->querySingle(
-        'SELECT c.code FROM currencies c JOIN user u ON u.main_currency = c.id WHERE u.id = ' . $userId)));
-    $base = null;
-    foreach ($currencies as $currency) {
-        if (is_string($currency['code'] ?? null) && strtoupper(trim($currency['code'])) === $mainCode && (float) ($currency['rate'] ?? 0) > 0) {
-            $base = (float) $currency['rate'];
-        }
-    }
-    $known = $existing('currencies', 'code');
-    $currencyMap = [];
-    foreach ($currencies as $index => $currency) {
-        $where = "currencies[$index]";
-        $code = wallos_import_text($currency, 'code', $where);
-        $key = $matchKey($code);
-        if (!isset($known[$key])) {
-            $rate = is_numeric($currency['rate'] ?? null) && $currency['rate'] > 0 ? (float) $currency['rate'] : 1.0;
-            if ($base === null) {
-                $warnings['rates'] = 'Exchange rates of new currencies need to be updated.';
-            }
-            $known[$key] = wallos_import_insert($db, 'currencies', [
-                'name' => wallos_import_text($currency, 'name', $where),
-                'symbol' => wallos_import_text($currency, 'symbol', $where),
-                'code' => $code,
-                'rate' => (string) ($base === null ? $rate : $rate / $base),
-                'user_id' => $userId,
-            ]);
-            $added['currencies']++;
-        }
-        $currencyMap[$currency['id']] = $known[$key];
-    }
+    $categoryMap = $keeping('categories', wallos_import_list($data, 'categories'), fn($category, $index) => [
+        'name' => wallos_import_text($category, 'name', "categories[$index]"), 'order' => $index + 1,
+    ]);
+    $memberMap = $keeping('household', wallos_import_list($data, 'household'), fn($member, $index) => [
+        'name' => wallos_import_text($member, 'name', "household[$index]"),
+        'email' => wallos_import_text($member, 'email', "household[$index]", false),
+    ]);
 
-    $known = $existing('categories', 'name');
-    $categoryMap = [];
-    foreach (wallos_import_list($data, 'categories') as $index => $category) {
-        $name = wallos_import_text($category, 'name', "categories[$index]");
-        $key = $matchKey($name);
-        if (!isset($known[$key])) {
-            $known[$key] = wallos_import_insert($db, 'categories', [
-                'name' => $name, 'order' => wallos_import_next_order($db, 'categories', $userId), 'user_id' => $userId,
-            ]);
-            $added['categories']++;
-        }
-        $categoryMap[$category['id']] = $known[$key];
-    }
-
-    $known = $existing('payment_methods', 'name');
     $methodMap = [];
     foreach (wallos_import_list($data, 'payment_methods') as $index => $method) {
-        $name = wallos_import_text($method, 'name', "payment_methods[$index]");
-        $key = $matchKey($name);
-        if (!isset($known[$key])) {
-            // Only the bundled icons may be named by path.
-            $icon = $method['icon'] ?? '';
-            if (!is_string($icon) || !preg_match('#^images/uploads/icons/[A-Za-z0-9_-]+\.png$#D', $icon)) {
-                $icon = wallos_import_image($method['image'] ?? null, $images, $logoDir, $written) ?? '';
-            }
-            $known[$key] = wallos_import_insert($db, 'payment_methods', [
-                'name' => $name, 'icon' => $icon, 'enabled' => ($method['enabled'] ?? true) ? 1 : 0,
-                'order' => wallos_import_next_order($db, 'payment_methods', $userId), 'user_id' => $userId,
-            ]);
-            $added['payment_methods']++;
+        // Only the bundled icons may be named by path.
+        $icon = $method['icon'] ?? '';
+        if (!is_string($icon) || !preg_match('#^images/uploads/icons/[A-Za-z0-9_-]+\.png$#D', $icon)) {
+            $icon = wallos_import_image($method['image'] ?? null, $images, $logoDir, $written) ?? '';
         }
-        $methodMap[$method['id']] = $known[$key];
+        $methodMap[$method['id']] = wallos_import_insert($db, 'payment_methods', [
+            'name' => wallos_import_text($method, 'name', "payment_methods[$index]"), 'icon' => $icon,
+            'enabled' => ($method['enabled'] ?? true) ? 1 : 0, 'order' => $index + 1, 'user_id' => $userId,
+        ]);
+        $added['payment_methods']++;
     }
 
-    $known = $existing('household', 'name');
-    $memberMap = [];
-    foreach (wallos_import_list($data, 'household') as $index => $member) {
-        $name = wallos_import_text($member, 'name', "household[$index]");
-        $key = $matchKey($name);
-        if (!isset($known[$key])) {
-            $known[$key] = wallos_import_insert($db, 'household', [
-                'name' => $name, 'email' => wallos_import_text($member, 'email', "household[$index]", false), 'user_id' => $userId,
-            ]);
-            $added['household']++;
-        }
-        $memberMap[$member['id']] = $known[$key];
-    }
-
-    $known = $existing('folders', 'name');
     $folderMap = [];
     foreach (wallos_import_list($data, 'folders') as $index => $folder) {
-        $name = wallos_import_text($folder, 'name', "folders[$index]");
-        $key = $matchKey($name);
-        if (!isset($known[$key])) {
-            $color = $folder['color'] ?? '';
-            $known[$key] = wallos_import_insert($db, 'folders', [
-                'name' => $name,
-                'color' => is_string($color) && preg_match('/^#[0-9a-fA-F]{6}$/D', $color) ? $color : '#657ff1',
-                'order' => wallos_import_next_order($db, 'folders', $userId), 'user_id' => $userId,
-            ]);
-            $added['folders']++;
-        }
-        $folderMap[$folder['id']] = $known[$key];
+        $color = $folder['color'] ?? '';
+        $folderMap[$folder['id']] = wallos_import_insert($db, 'folders', [
+            'name' => wallos_import_text($folder, 'name', "folders[$index]"),
+            'color' => is_string($color) && preg_match('/^#[0-9a-fA-F]{6}$/D', $color) ? $color : '#657ff1',
+            'order' => $index + 1, 'user_id' => $userId,
+        ]);
+        $added['folders']++;
     }
 
-    // What makes two subscriptions "the same one". Each existing row can
-    // absorb one imported record, so genuine twins in a file both survive.
-    $signature = fn($name, $price, $currencyId, $cycle, $frequency, $next) => implode("\x1f",
-        [$name, number_format((float) $price, 2, '.', ''), (int) $currencyId, (int) $cycle, (int) $frequency, $next]);
-    $present = [];
-    foreach (wallos_data_rows($db, 'SELECT * FROM subscriptions WHERE user_id = :userId', $userId) as $row) {
-        $present[$signature(wallos_data_plain($row['name']), $row['price'], $row['currency_id'], $row['cycle'], $row['frequency'], $row['next_payment'])][] = $row['id'];
-    }
-
-    $skipped = 0;
     $subscriptionMap = [];
     $replacements = [];
     foreach (wallos_import_list($data, 'subscriptions') as $index => $subscription) {
@@ -489,13 +492,6 @@ function wallos_import_records($db, $userId, array $data, $logoDir, array &$writ
         $currencyId = wallos_import_reference($subscription['currency_id'] ?? null, $currencyMap, "$where.currency_id");
         if ($currencyId === null) {
             throw new WallosImportException("$where.currency_id is required.");
-        }
-
-        $key = $signature(wallos_data_plain($name), $price, $currencyId, $cycle, $frequency, $next);
-        if (!empty($present[$key])) {
-            $subscriptionMap[$subscription['id']] = array_shift($present[$key]);
-            $skipped++;
-            continue;
         }
 
         $related = function ($field, array $map) use ($subscription, $where) {
@@ -567,8 +563,8 @@ function wallos_import_records($db, $userId, array $data, $logoDir, array &$writ
         }
     }
 
-    // Recorded costs fill in days the account has nothing for.
-    $recorded = array_flip(array_column(wallos_data_rows($db, 'SELECT date FROM total_yearly_cost WHERE user_id = :userId', $userId), 'date'));
+    // One recorded cost per day.
+    $recorded = [];
     $history = $data['cost_history'] ?? [];
     if (!is_array($history) || count($history) > WALLOS_DATA_MAX_RECORDS) {
         throw new WallosImportException('"cost_history" must be a list of at most ' . WALLOS_DATA_MAX_RECORDS . ' records.');
@@ -588,50 +584,25 @@ function wallos_import_records($db, $userId, array $data, $logoDir, array &$writ
         }
     }
 
-    // $base converts amounts in the file's main currency into the account's.
-    $budget = wallos_import_budget($db, $userId, $data['budget'] ?? null, $base, $warnings);
+    wallos_import_budget($db, $userId, $data['budget'] ?? null);
 
-    return ['added' => $added, 'skipped_subscriptions' => $skipped, 'budget_imported' => $budget,
-        'notes' => array_values($warnings)];
+    return ['added' => $added, 'notes' => array_values($warnings)];
 }
 
-/** Sets the budgets of an account that has none. Returns whether it did. */
-function wallos_import_budget($db, $userId, $budget, $base, array &$warnings)
+/** Sets the budgets to the document's, or to none where it has none. */
+function wallos_import_budget($db, $userId, $budget)
 {
-    if (!is_array($budget)) {
-        return false;
-    }
+    $budget = is_array($budget) ? $budget : [];
     $amount = fn($key) => is_int($budget[$key] ?? null) || is_float($budget[$key] ?? null) ? max(0, (float) $budget[$key]) : 0.0;
-    $monthly = $amount('monthly');
-    $period = $amount('period');
-    if ($monthly <= 0 && $period <= 0) {
-        return false;
-    }
 
-    $current = $db->querySingle('SELECT budget, period_budget FROM user WHERE id = ' . (int) $userId, true);
-    if ((float) $current['budget'] > 0 || (float) $current['period_budget'] > 0) {
-        $warnings['budget'] = 'The account already has a budget, so it was kept.';
-
-        return false;
-    }
-    if ($base === null) {
-        $warnings['budget'] = 'The budget was not imported: it is in a currency that cannot be converted.';
-
-        return false;
-    }
-
-    // An amount in the file's main currency, divided by that currency's rate
-    // against the account's, which is 1 / $base.
     $stmt = $db->prepare('UPDATE user SET budget = :monthly, period_budget = :period, budget_period_type = :type,
         budget_period_anchor_date = :anchor, budget_period_second_day = :second, use_custom_period = :custom WHERE id = :id');
     $stmt->bindValue(':custom', ($budget['use_custom_period'] ?? false) === true ? 1 : 0, SQLITE3_INTEGER);
-    $stmt->bindValue(':monthly', round($monthly * $base, 2), SQLITE3_FLOAT);
-    $stmt->bindValue(':period', round($period * $base, 2), SQLITE3_FLOAT);
+    $stmt->bindValue(':monthly', round($amount('monthly'), 2), SQLITE3_FLOAT);
+    $stmt->bindValue(':period', round($amount('period'), 2), SQLITE3_FLOAT);
     $stmt->bindValue(':type', sanitizeBudgetPeriodType($budget['period_type'] ?? 'monthly'), SQLITE3_TEXT);
     $stmt->bindValue(':anchor', sanitizeBudgetAnchorDate($budget['period_anchor_date'] ?? getDefaultBudgetAnchorDate()), SQLITE3_TEXT);
     $stmt->bindValue(':second', sanitizeBudgetSecondDay($budget['period_second_day'] ?? 16), SQLITE3_INTEGER);
     $stmt->bindValue(':id', $userId, SQLITE3_INTEGER);
     $stmt->execute();
-
-    return true;
 }

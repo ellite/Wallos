@@ -6,12 +6,13 @@ Parameters:
 - file: the export document as a multipart upload, or
 - data: the same document as a form field.
 
-Adds the records to the account. Nothing is changed or removed, subscriptions the
-account already has are skipped, and a document with any invalid record is
-refused as a whole. Maximum size 20 MB.
+REPLACES the account's data: subscriptions, currencies and the main currency,
+categories, payment methods, household, folders, budgets and cost history are
+removed and taken from the document. Export first to keep a copy. A document with
+any invalid record is refused as a whole and changes nothing. Maximum size 20 MB.
 
 Returns: success, title, message and, on success, added (counts per list),
-skipped_subscriptions, budget_imported and notes.
+removed_subscriptions and notes.
 */
 
 require_once '../../includes/connect_endpoint.php';

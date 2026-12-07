@@ -31,22 +31,40 @@ function wallos_transfer_fixture()
     return [$db, $dirs];
 }
 
-wallos_test('data export imports into another account with new ids, and a second import adds nothing', function () {
+wallos_test('data export replaces another account\'s data, with new ids, and importing twice changes nothing more', function () {
     [$db, $dirs] = wallos_transfer_fixture();
     $json = json_encode(wallos_export_user_data($db, 1, $dirs['source']));
     assert_contains('Netflix \"HD\"', $json, 'the file holds plain text');
     assert_not_contains('api_key', $json, 'no credentials exported');
 
+    $usd = wallos_test_currency_id(2, 1);
+    $db->exec("INSERT INTO subscriptions (user_id, name, price, currency_id, next_payment, cycle, frequency, logo)
+        VALUES (2, 'Bob only', 1, $usd, '2027-01-01', 3, 1, 'bobs.png')");
+    file_put_contents($dirs['target'] . '/bobs.png', 'x');
+    $db->exec("INSERT INTO categories (name, user_id, \"order\") VALUES ('Placeholder', 2, 1), ('Bob stuff', 2, 2)");
+    $db->exec("INSERT INTO household (name, email, user_id) VALUES ('bob', '', 2)");
+    $keptCategory = $db->querySingle('SELECT MIN(id) FROM categories WHERE user_id = 2');
+    $keptMember = $db->querySingle('SELECT MIN(id) FROM household WHERE user_id = 2');
+
     $summary = wallos_import_user_data($db, 2, $json, $dirs['target']);
     assert_same(2, $summary['added']['subscriptions'], 'both added');
-    assert_same(0, $summary['added']['currencies'], 'currencies matched by code');
+    assert_same(1, $summary['removed_subscriptions'], 'what was there is gone');
+    assert_same(0, $db->querySingle("SELECT COUNT(*) FROM subscriptions WHERE user_id = 2 AND name = 'Bob only'"), 'replaced');
+    assert_true(!is_file($dirs['target'] . '/bobs.png'), 'its logo file removed');
+    $export = wallos_export_user_data($db, 2, $dirs['target']);
+    $source = wallos_export_user_data($db, 1, $dirs['source']);
+    foreach (['currencies', 'categories', 'payment_methods', 'household', 'folders'] as $list) {
+        assert_same(array_column($source[$list], 'name'), array_column($export[$list], 'name'), "$list are the file's");
+    }
+    assert_same($keptCategory, $db->querySingle('SELECT MIN(id) FROM categories WHERE user_id = 2'), 'No category keeps its row');
+    assert_same($keptMember, $db->querySingle('SELECT MIN(id) FROM household WHERE user_id = 2'), 'so does the first member');
 
     $copy = $db->querySingle("SELECT * FROM subscriptions WHERE user_id = 2 AND name LIKE 'Netflix%'", true);
     assert_same('Netflix &quot;HD&quot;', $copy['name'], 'escaped again on the way in');
     assert_same('**bold** <x>', $copy['notes'], 'markdown notes kept raw');
     assert_same('https://example.com/?a=1&amp;b=2', $copy['url'], 'url round-trips');
     assert_same('2027-01-31', $copy['anchor_date'], 'anchor kept');
-    assert_same(wallos_test_currency_id(2, 1), $copy['currency_id'], 'currency remapped');
+    assert_same(2, $db->querySingle('SELECT user_id FROM currencies WHERE id = ' . (int) $copy['currency_id']), 'currency remapped');
     foreach (['categories' => 'category_id', 'household' => 'payer_user_id', 'folders' => 'folder_id', 'payment_methods' => 'payment_method_id'] as $table => $column) {
         assert_same(2, $db->querySingle("SELECT user_id FROM $table WHERE id = " . (int) $copy[$column]), "$column points at the target's row");
     }
@@ -56,19 +74,22 @@ wallos_test('data export imports into another account with new ids, and a second
     assert_true($copy['logo'] !== 'netflix.png' && is_file($dirs['target'] . '/' . $copy['logo']), 'logo written under a new name');
     assert_same(2, $db->querySingle('SELECT COUNT(*) FROM subscriptions WHERE user_id = 1'), 'source untouched');
 
-    $again = wallos_import_user_data($db, 2, $json, $dirs['target']);
-    assert_same(0, array_sum($again['added']), 'nothing added twice');
-    assert_same(2, $again['skipped_subscriptions'], 'both recognised');
+    wallos_import_user_data($db, 2, $json, $dirs['target']);
+    assert_same(2, $db->querySingle('SELECT COUNT(*) FROM subscriptions WHERE user_id = 2'), 'not doubled');
+    assert_same(1, count(glob($dirs['target'] . '/*.png')), 'the previous copy of the logo is removed');
 });
 
-wallos_test('new currencies are rebased onto the importing account\'s main currency', function () {
+wallos_test('an import takes the file\'s main currency and its rates', function () {
     [$db, $dirs] = wallos_transfer_fixture();
-    $data = ['format' => 'wallos-user-data', 'version' => 1, 'currencies' => [
+    $data = ['format' => 'wallos-user-data', 'version' => 1, 'main_currency' => 2, 'currencies' => [
         ['id' => 1, 'name' => 'Euro', 'symbol' => 'E', 'code' => 'EUR', 'rate' => 0.5],
-        ['id' => 2, 'name' => 'Test', 'symbol' => 'T', 'code' => 'TST', 'rate' => 2],
+        ['id' => 2, 'name' => 'Test', 'symbol' => 'T', 'code' => 'TST', 'rate' => 1],
     ]];
     wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
-    assert_equals(4.0, (float) $db->querySingle("SELECT rate FROM currencies WHERE user_id = 2 AND code = 'TST'"), 'rate relative to EUR');
+    $main = $db->querySingle('SELECT c.code FROM user u JOIN currencies c ON c.id = u.main_currency WHERE u.id = 2');
+    assert_same('TST', $main, 'main currency follows');
+    assert_equals(0.5, (float) $db->querySingle("SELECT rate FROM currencies WHERE user_id = 2 AND code = 'EUR'"), 'rate kept');
+    assert_same(2, $db->querySingle('SELECT COUNT(*) FROM currencies WHERE user_id = 2'), 'no others left');
 });
 
 wallos_test('a bad import changes nothing and leaves no files', function () {
@@ -84,6 +105,7 @@ wallos_test('a bad import changes nothing and leaves no files', function () {
         'not an image' => function (&$d) { $d['images']['netflix.png'] = base64_encode('<?php echo 1;'); },
         'future version' => function (&$d) { $d['version'] = 2; },
         'duplicate id' => function (&$d) { $d['subscriptions'][1]['id'] = $d['subscriptions'][0]['id']; },
+        'no main currency' => function (&$d) { unset($d['main_currency']); },
     ];
     foreach ($cases as $label => $break) {
         $data = $good;
@@ -101,7 +123,7 @@ wallos_test('a bad import changes nothing and leaves no files', function () {
 
 wallos_test('imported text cannot carry markup, script links or file paths', function () {
     [$db, $dirs] = wallos_transfer_fixture();
-    $data = ['format' => 'wallos-user-data', 'version' => 1,
+    $data = ['format' => 'wallos-user-data', 'version' => 1, 'main_currency' => 1,
         'currencies' => [['id' => 1, 'name' => 'Euro', 'symbol' => 'E', 'code' => 'EUR', 'rate' => 1]],
         'categories' => [['id' => 1, 'name' => '<script>alert(1)</script>']],
         'payment_methods' => [['id' => 1, 'name' => 'Evil', 'icon' => '../../db/wallos.db']],
@@ -130,36 +152,24 @@ wallos_test('API export and import work with an API key', function () {
 
 require_once __DIR__ . '/api_folders_actions_test.php';
 
-wallos_test('budgets move to an account without one, converted, and never overwrite', function () {
-    [$db, $dirs] = wallos_transfer_fixture();
-    $db->exec("UPDATE user SET budget = 100, period_budget = 50, budget_period_type = 'weekly', budget_period_anchor_date = '2027-01-04' WHERE id = 1");
-    $data = wallos_export_user_data($db, 1, $dirs['source']);
-
-    // Bob's main currency is the file's USD, worth 1.1 per EUR.
-    $db->exec('UPDATE user SET main_currency = ' . wallos_test_currency_id(2, 1) . ' WHERE id = 2');
-    $summary = wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
-    assert_same(true, $summary['budget_imported'], 'imported');
-    $row = $db->querySingle('SELECT budget, period_budget, budget_period_type, budget_period_anchor_date FROM user WHERE id = 2', true);
-    assert_equals(110.0, (float) $row['budget'], 'monthly budget converted');
-    assert_equals(55.0, (float) $row['period_budget'], 'period budget converted');
-    assert_same(['weekly', '2027-01-04'], [$row['budget_period_type'], $row['budget_period_anchor_date']], 'period kept');
-
-    $db->exec('UPDATE user SET budget = 7 WHERE id = 2');
-    $summary = wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
-    assert_same(false, $summary['budget_imported'], 'existing budget kept');
-    assert_equals(7.0, (float) $db->querySingle('SELECT budget FROM user WHERE id = 2'), 'unchanged');
-});
-
-wallos_test('recorded costs travel with the data, one per day', function () {
+wallos_test('budgets and recorded costs are replaced too', function () {
     [$db, $dirs] = wallos_transfer_fixture();
     $usd = wallos_test_currency_id(1, 1);
+    $db->exec("UPDATE user SET budget = 100, period_budget = 50, budget_period_type = 'weekly', budget_period_anchor_date = '2027-01-04' WHERE id = 1");
     $db->exec("INSERT INTO total_yearly_cost (user_id, date, cost, currency) VALUES (1, '2027-01-04', 150, $usd), (1, '2027-01-11', 180, $usd)");
-    $db->exec("INSERT INTO total_yearly_cost (user_id, date, cost, currency) VALUES (2, '2027-01-04', 1, " . wallos_test_currency_id(2, 1) . ")");
-    $json = json_encode(wallos_export_user_data($db, 1, $dirs['source']));
+    $db->exec("UPDATE user SET budget = 7 WHERE id = 2");
+    $db->exec("INSERT INTO total_yearly_cost (user_id, date, cost, currency) VALUES (2, '2026-12-28', 1, " . wallos_test_currency_id(2, 1) . ")");
+    $data = wallos_export_user_data($db, 1, $dirs['source']);
 
-    wallos_import_user_data($db, 2, $json, $dirs['target']);
-    wallos_import_user_data($db, 2, $json, $dirs['target']);
+    wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
+    $row = $db->querySingle('SELECT budget, period_budget, budget_period_type, budget_period_anchor_date FROM user WHERE id = 2', true);
+    assert_equals(100.0, (float) $row['budget'], 'monthly budget');
+    assert_equals(50.0, (float) $row['period_budget'], 'period budget');
+    assert_same(['weekly', '2027-01-04'], [$row['budget_period_type'], $row['budget_period_anchor_date']], 'period');
+    assert_same(2, $db->querySingle('SELECT COUNT(*) FROM total_yearly_cost WHERE user_id = 2'), 'old records gone');
+    assert_same(150.0, (float) $db->querySingle("SELECT cost FROM total_yearly_cost WHERE user_id = 2 AND date = '2027-01-04'"), 'cost');
 
-    assert_same(2, $db->querySingle('SELECT COUNT(*) FROM total_yearly_cost WHERE user_id = 2'), 'a day already there is kept');
-    assert_same(wallos_test_currency_id(2, 1), (int) $db->querySingle("SELECT currency FROM total_yearly_cost WHERE user_id = 2 AND date = '2027-01-11'"), 'currency remapped');
+    unset($data['budget']);
+    wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
+    assert_equals(0.0, (float) $db->querySingle('SELECT budget FROM user WHERE id = 2'), 'no budget in the file, none left');
 });

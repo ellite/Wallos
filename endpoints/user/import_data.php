@@ -33,8 +33,8 @@ try {
     $fail();
 }
 
-$message = strtr(translate('import_data_success', $i18n), [
-    '{added}' => $summary['added']['subscriptions'],
-    '{skipped}' => $summary['skipped_subscriptions'],
-]);
+// The currencies were replaced, and the session remembers the main one.
+$_SESSION['main_currency'] = $db->querySingle('SELECT main_currency FROM user WHERE id = ' . (int) $userId);
+
+$message = strtr(translate('import_data_success', $i18n), ['{added}' => $summary['added']['subscriptions']]);
 echo json_encode(['success' => true, 'message' => trim($message . ' ' . implode(' ', $summary['notes']))]);
