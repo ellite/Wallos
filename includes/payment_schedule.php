@@ -80,6 +80,72 @@ function wallos_save_anchor_date($db, $subscriptionId, $previousNextPayment, $st
     $stmt->execute();
 }
 
+/** The next payment date moved by a number of billing cycles, negative for earlier ones. */
+function wallos_shift_cycles(DateTimeInterface $nextPayment, $cycles, $cycle, $frequency, $anchorDate = null)
+{
+    $step = (int) $cycles * (int) $frequency;
+    if ((int) $cycle === 3 || (int) $cycle === 4) {
+        return wallos_add_months($nextPayment, $step * ((int) $cycle === 4 ? 12 : 1), wallos_anchor_day($anchorDate, $nextPayment));
+    }
+
+    return DateTime::createFromInterface($nextPayment)->modify(($step * ((int) $cycle === 2 ? 7 : 1)) . ' days');
+}
+
+/**
+ * The billing period measured against today: the one containing it, or the one
+ * that ended on the next payment date when that is already past.
+ *
+ * @return DateTime[]|null [start, end], null for one-time or unusable schedules
+ */
+function wallos_billing_period($nextPayment, $cycle, $frequency, $anchorDate, DateTime $today)
+{
+    if (!validate_frequency((int) $cycle, 1, 4) || (int) $frequency < 1 || !wallos_valid_payment_date($nextPayment)) {
+        return null;
+    }
+    $next = new DateTime($nextPayment);
+    $back = 1;
+    // Bounded: a date absurdly far ahead stops at the earliest period reached.
+    while ($today <= $next && $back < 10000 && wallos_shift_cycles($next, -$back, $cycle, $frequency, $anchorDate) > $today) {
+        $back++;
+    }
+
+    return [
+        wallos_shift_cycles($next, -$back, $cycle, $frequency, $anchorDate),
+        wallos_shift_cycles($next, 1 - $back, $cycle, $frequency, $anchorDate),
+    ];
+}
+
+function isPaidThisCycle($paidAt, $cycle, $frequency, $nextPayment, $anchorDate = null)
+{
+    $today = new DateTime('today');
+    $period = $paidAt ? wallos_billing_period($nextPayment, $cycle, $frequency, $anchorDate, $today) : null;
+    if ($period === null) {
+        return false;
+    }
+    $paidDate = new DateTime($paidAt);
+    $next = new DateTime($nextPayment);
+
+    if ($today > $next) {
+        // Overdue: the window runs forward from the missed payment.
+        return $paidDate >= $next && $paidDate <= wallos_shift_cycles($next, 1, $cycle, $frequency, $anchorDate);
+    }
+
+    return $paidDate >= $period[0] && $paidDate <= $next;
+}
+
+/** Percentage of the current billing period that has passed, above 100 when overdue. */
+function getSubscriptionProgress($cycle, $frequency, $next_payment, $anchorDate = null)
+{
+    $today = new DateTime('today');
+    $period = wallos_billing_period($next_payment, $cycle, $frequency, $anchorDate, $today);
+    if ($period === null) {
+        return 0;
+    }
+    [$start, $end] = $period;
+
+    return floor($start->diff($today)->days / max(1, $start->diff($end)->days) * 100);
+}
+
 /** Fail closed before constructing an interval, and bound all catch-up work. */
 function wallos_advance_payment($date, $frequency, $cycle, DateTime $currentDate, $renew = false, $anchorDate = null)
 {
