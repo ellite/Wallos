@@ -7,6 +7,8 @@ This API Endpoint accepts POST requests with form data.
 Returns: success and message.
 */
 
+// The body's api_key is the third party's, see includes/api_bridge.php.
+$apiKeyOutsideBodyOnly = true;
 require_once '../../includes/api_bridge.php';
 
 wallos_api_require_post();

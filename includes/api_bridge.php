@@ -9,7 +9,9 @@
 
   The API key is read from the X-API-Key header, or from "api_key" in the query,
   form or JSON body. Where a web endpoint has its own "api_key" field (a third
-  party's key) only the header or the query string can authenticate.
+  party's key), set $apiKeyOutsideBodyOnly first: otherwise a request without the
+  header would authenticate with that field and then pass the Wallos key on to
+  the third party.
 
   The web endpoints read $_SESSION. It is filled for this request only and never
   saved, so a call made with an API key does not leave a signed-in session.
@@ -28,9 +30,13 @@ header('Content-Type: application/json; charset=UTF-8');
 $apiBody = json_decode((string) file_get_contents('php://input'), true);
 $apiBody = is_array($apiBody) ? $apiBody : [];
 
-$apiKeyParams = isset($_SERVER['HTTP_X_API_KEY'])
-    ? ['api_key' => $_SERVER['HTTP_X_API_KEY']]
-    : $_GET + $_POST + $apiBody;
+if (isset($_SERVER['HTTP_X_API_KEY'])) {
+    $apiKeyParams = ['api_key' => $_SERVER['HTTP_X_API_KEY']];
+} elseif (!empty($apiKeyOutsideBodyOnly)) {
+    $apiKeyParams = $_GET;
+} else {
+    $apiKeyParams = $_GET + $_POST + $apiBody;
+}
 $userId = (int) wallos_api_user_id($db, $apiKeyParams);
 
 // The read endpoints mask stored secrets. Saving the mask would silently
