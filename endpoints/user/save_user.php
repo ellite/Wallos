@@ -8,6 +8,7 @@ require_once '../../includes/allratestoday.php';
 require_once '../../includes/default_names.php';
 require_once '../../includes/local_password.php';
 require_once '../../includes/session_identity.php';
+require_once '../../includes/currency_rates.php';
 
 if (!file_exists('../../images/uploads/logos')) {
     mkdir('../../images/uploads/logos', 0777, true);
@@ -390,6 +391,7 @@ if (
         $_SESSION['main_currency'] = $main_currency;
 
         if ($main_currency != $mainCurrencyId) {
+            wallos_rebase_currency_rates($db, $userId, (int) $main_currency);
             update_exchange_rate($db, $userId);
         }
 

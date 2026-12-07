@@ -153,3 +153,32 @@ wallos_test('API: adding with an empty payment method means none, as editing doe
     assert_true(is_numeric($id), 'accepted');
     assert_same(null, $db->querySingle('SELECT payment_method_id FROM subscriptions WHERE id = ' . (int) $id), 'stored as none');
 });
+
+wallos_test('API: setting a period budget leaves the rest of the period alone', function () {
+    [$file, $db] = wallos_api_fixture();
+    $set = fn($fields) => wallos_api_call($file, 'users/set_budget.php', $fields + ['api_key' => 'key-alice']);
+    $row = fn() => array_values($db->querySingle('SELECT period_budget, budget_period_type, budget_period_anchor_date,
+        budget_period_second_day, use_custom_period FROM user WHERE id = 1', true));
+
+    $set(['budget_period_type' => 'semimonthly', 'budget_period_anchor_date' => '2027-01-05',
+        'budget_period_second_day' => '20', 'use_custom_period' => '1']);
+    $set(['period_budget' => '75']);
+    assert_equals([75.0, 'semimonthly', '2027-01-05', 20, 1], $row(), 'only the amount changed');
+    $set(['use_custom_period' => '0']);
+    assert_equals([75.0, 'semimonthly', '2027-01-05', 20, 0], $row(), 'only the option changed');
+});
+
+wallos_test('changing the main currency restates the rates against it', function () {
+    require_once WALLOS_ROOT . '/includes/currency_rates.php';
+    [$file, $db] = wallos_api_fixture();
+    $first = wallos_test_currency_id(1, 0);
+    $second = wallos_test_currency_id(1, 1);
+    $db->exec("UPDATE currencies SET rate = 1 WHERE id = $first");
+    $db->exec("UPDATE currencies SET rate = 4 WHERE id = $second");
+    $other = $db->querySingle('SELECT rate FROM currencies WHERE id = ' . wallos_test_currency_id(2, 1));
+
+    wallos_rebase_currency_rates($db, 1, $second);
+    assert_equals(1.0, (float) $db->querySingle("SELECT rate FROM currencies WHERE id = $second"), 'the new main currency');
+    assert_equals(0.25, (float) $db->querySingle("SELECT rate FROM currencies WHERE id = $first"), 'the old one');
+    assert_equals($other, $db->querySingle('SELECT rate FROM currencies WHERE id = ' . wallos_test_currency_id(2, 1)), 'another user is untouched');
+});
