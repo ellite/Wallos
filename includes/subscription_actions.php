@@ -26,7 +26,7 @@ function wallos_clone_subscription($db, $userId, $subscriptionId)
         $subscriptionToClone['auto_renew'] = 0;
     }
 
-    $query = "INSERT INTO subscriptions (name, logo, price, currency_id, next_payment, auto_renew, start_date, cycle, frequency, notes, payment_method_id, payer_user_id, category_id, folder_id, notify, url, inactive, notify_days_before, user_id, cancellation_date, replacement_subscription_id) VALUES (:name, :logo, :price, :currency_id, :next_payment, :auto_renew, :start_date, :cycle, :frequency, :notes, :payment_method_id, :payer_user_id, :category_id, :folder_id, :notify, :url, :inactive, :notify_days_before, :user_id, :cancellation_date, :replacement_subscription_id)";
+    $query = "INSERT INTO subscriptions (name, logo, price, currency_id, next_payment, auto_renew, start_date, cycle, frequency, notes, payment_method_id, payer_user_id, category_id, folder_id, notify, url, inactive, notify_days_before, user_id, cancellation_date, replacement_subscription_id, anchor_date) VALUES (:name, :logo, :price, :currency_id, :next_payment, :auto_renew, :start_date, :cycle, :frequency, :notes, :payment_method_id, :payer_user_id, :category_id, :folder_id, :notify, :url, :inactive, :notify_days_before, :user_id, :cancellation_date, :replacement_subscription_id, :anchor_date)";
     $cloneStmt = $db->prepare($query);
     $cloneStmt->bindValue(':name', $subscriptionToClone['name'], SQLITE3_TEXT);
     $cloneStmt->bindValue(':logo', $subscriptionToClone['logo'], SQLITE3_TEXT);
@@ -47,6 +47,7 @@ function wallos_clone_subscription($db, $userId, $subscriptionId)
     $cloneStmt->bindValue(':inactive', $subscriptionToClone['inactive'], SQLITE3_INTEGER);
     $cloneStmt->bindValue(':notify_days_before', $subscriptionToClone['notify_days_before'], SQLITE3_INTEGER);
     $cloneStmt->bindValue(':user_id', $userId, SQLITE3_INTEGER);
+    $cloneStmt->bindValue(':anchor_date', $subscriptionToClone['anchor_date'], SQLITE3_TEXT);
     $cloneStmt->bindValue(':cancellation_date', $subscriptionToClone['cancellation_date'], SQLITE3_TEXT);
     $cloneStmt->bindValue(':replacement_subscription_id', $subscriptionToClone['replacement_subscription_id'], SQLITE3_INTEGER);
 
@@ -72,13 +73,16 @@ function wallos_renew_subscription($db, $userId, $subscriptionId)
     }
 
     try {
-        $next = wallos_advance_payment($subscription['next_payment'], $subscription['frequency'], $subscription['cycle'], new DateTime(), true);
+        $next = wallos_advance_payment($subscription['next_payment'], $subscription['frequency'], $subscription['cycle'], new DateTime(), true, $subscription['anchor_date']);
     } catch (Throwable $e) {
         return 'invalid_schedule';
     }
 
-    $stmt = $db->prepare("UPDATE subscriptions SET next_payment = :next WHERE id = :id AND user_id = :user_id");
+    $anchorDate = wallos_current_anchor($subscription['anchor_date'], $subscription['next_payment']);
+
+    $stmt = $db->prepare("UPDATE subscriptions SET next_payment = :next, anchor_date = :anchor WHERE id = :id AND user_id = :user_id");
     $stmt->bindValue(':next', $next->format('Y-m-d'), SQLITE3_TEXT);
+    $stmt->bindValue(':anchor', $anchorDate, SQLITE3_TEXT);
     $stmt->bindValue(':id', $subscriptionId, SQLITE3_INTEGER);
     $stmt->bindValue(':user_id', $userId, SQLITE3_INTEGER);
 

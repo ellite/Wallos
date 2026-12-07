@@ -56,6 +56,7 @@ require_once '../../includes/logo_fetch.php';
 require_once '../../includes/logo_theme_variant.php';
 require_once '../../includes/subscription_payers.php';
 require_once '../../includes/subscription_categories.php';
+require_once '../../includes/payment_schedule.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -580,6 +581,8 @@ switch ($action) {
             $newSubscriptionId = $db->lastInsertRowID();
             saveSubscriptionPayers($db, $newSubscriptionId, $payerIds);
             saveSubscriptionCategories($db, $newSubscriptionId, $categoryIds);
+            // The defaulted start date (today) says nothing about the billing day.
+            wallos_save_anchor_date($db, $newSubscriptionId, null, $_POST['start_date'] ?? null);
             $addResponse = [
                 'success' => true,
                 'title' => 'Subscription added',
@@ -923,6 +926,7 @@ switch ($action) {
             if ($categoryIds !== null) {
                 saveSubscriptionCategories($db, $subscriptionId, $categoryIds);
             }
+            wallos_save_anchor_date($db, $subscriptionId, $subscription['next_payment'], $startDate);
             $updateResponse = [
                 'success' => true,
                 'title' => 'Subscription updated',

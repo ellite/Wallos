@@ -1510,7 +1510,14 @@ function autoFillNextPaymentDate(e) {
   const cycle = cycleSelect.value;
   const frequency = Number(frequencySelect.value);
 
-  const nextDate = new Date(startDate.value);
+  // Local midnight: parsing "YYYY-MM-DD" directly would read it as UTC.
+  const [year, month, day] = startDate.value.split('-').map(Number);
+  const nextDate = new Date(year, month - 1, day);
+  // Months are counted from the start date and clamped to the month's length.
+  const addMonths = months => {
+    const lastDay = new Date(year, month - 1 + months + 1, 0).getDate();
+    nextDate.setFullYear(year, month - 1 + months, Math.min(day, lastDay));
+  };
   let safetyCounter = 0;
   const maxIterations = 1000;
 
@@ -1523,10 +1530,10 @@ function autoFillNextPaymentDate(e) {
       nextDate.setDate(nextDate.getDate() + 7 * frequency);
       break;
     case '3': // Months  
-      nextDate.setMonth(nextDate.getMonth() + frequency);
+      addMonths((safetyCounter + 1) * frequency);
       break;
     case '4': // Years
-      nextDate.setFullYear(nextDate.getFullYear() + frequency);
+      addMonths((safetyCounter + 1) * frequency * 12);
       break;
     default:
     }
