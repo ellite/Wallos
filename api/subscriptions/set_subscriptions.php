@@ -360,6 +360,9 @@ switch ($action) {
         $autoRenew = ($autoRenew === '0' || $autoRenew === 0) ? 0 : 1;
 
         $paymentMethodId = $_POST['payment_method_id'] ?? null;
+        if ($paymentMethodId === '') {
+            $paymentMethodId = null;
+        }
         $payerIds = parsePayerIds($_POST['payer_user_id'] ?? []);
         $payerUserId = $payerIds[0] ?? null;
         $categoryIds = parsePayerIds($_POST['category_id'] ?? []);

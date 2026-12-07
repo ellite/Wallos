@@ -146,3 +146,10 @@ wallos_test('API: a logo can be removed, and an export can leave the images out'
     assert_same([], $data['images'] ?? null, 'no images embedded');
     assert_same($id, $data['subscriptions'][0]['id'] ?? null, 'records are there');
 });
+
+wallos_test('API: adding with an empty payment method means none, as editing does', function () {
+    [$file, $db] = wallos_api_fixture();
+    $id = wallos_api_add_subscription($file, ['payment_method_id' => '']);
+    assert_true(is_numeric($id), 'accepted');
+    assert_same(null, $db->querySingle('SELECT payment_method_id FROM subscriptions WHERE id = ' . (int) $id), 'stored as none');
+});
