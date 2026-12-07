@@ -1,0 +1,18 @@
+<?php
+/*
+This API Endpoint accepts POST requests with a JSON body. Administrator only.
+- username, email, password: for the new account.
+- current_password: the administrator's password.
+
+Returns: success and message.
+*/
+
+require_once '../../includes/api_bridge.php';
+
+wallos_api_require_post();
+if ($userId !== 1) {
+    wallos_api_respond(false, 'Unauthorized', ['message' => 'Only the administrator can manage users.']);
+}
+wallos_bridge_require_password($db, $userId, $apiBody);
+
+require wallos_bridge_to('admin/adduser.php');

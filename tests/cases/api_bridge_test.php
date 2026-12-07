@@ -217,3 +217,27 @@ wallos_test('API 2FA needs the password to turn on or off', function () {
     assert_same(true, $call($disable + ['current_password' => 'secret-bob'])['success'] ?? null, 'turned off');
     assert_same(0, $enabled(), 'off');
 });
+
+wallos_test('API user management is for the administrator, with their password', function () {
+    $db = wallos_http_app()['db'];
+    $count = fn() => $db->querySingle('SELECT COUNT(*) FROM user');
+    $new = ['username' => 'carol', 'email' => 'carol@example.com', 'password' => 'carol-pass-1'];
+    $add = fn($key, $extra) => wallos_http_call('api/admin/add_user.php', ['json' => $new + $extra, 'key' => $key])[0];
+
+    assert_same(false, $add('key-bob', ['current_password' => 'secret-bob'])['success'] ?? null, 'not an administrator');
+    assert_same(false, $add('key-admin', [])['success'] ?? null, 'password required');
+    assert_same(2, $count(), 'nothing created');
+    $response = $add('key-admin', ['current_password' => 'secret-admin']);
+    assert_same(true, $response['success'] ?? null, 'created: ' . ($response['message'] ?? 'no response'));
+
+    [$response] = wallos_http_call('api/admin/get_users.php?api_key=key-admin');
+    assert_same(['admin', 'bob', 'carol'], array_column($response['users'] ?? [], 'username'), 'listed');
+    [$response] = wallos_http_call('api/admin/get_users.php?api_key=key-bob');
+    assert_same(false, $response['success'] ?? null, 'list is administrator only');
+
+    $id = $db->querySingle("SELECT id FROM user WHERE username = 'carol'");
+    $delete = fn($extra) => wallos_http_call('api/admin/delete_user.php', ['json' => ['userId' => $id] + $extra, 'key' => 'key-admin'])[0];
+    assert_same(false, $delete([])['success'] ?? null, 'delete needs the password');
+    assert_same(true, $delete(['current_password' => 'secret-admin'])['success'] ?? null, 'deleted');
+    assert_same(2, $count(), 'gone');
+});
