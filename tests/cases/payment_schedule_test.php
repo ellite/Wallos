@@ -121,7 +121,7 @@ wallos_test('API add and edit validate raw frequencies before integer coercion',
 });
 
 wallos_test('clone clamps corrupt schedules and disables one-time renewal', function () {
-    $source = file_get_contents(WALLOS_ROOT . '/endpoints/subscription/clone.php');
+    $source = file_get_contents(WALLOS_ROOT . '/includes/subscription_actions.php');
     $start = strpos($source, "$" . "subscriptionToClone['cycle'] =");
     $end = strpos($source, '$query = "INSERT', $start);
     foreach ([[0,1,1],[999,1,366],[4,5,1]] as [$frequency,$cycle,$expected]) {

@@ -1,0 +1,116 @@
+<?php
+function wallos_api_call($databaseFile, $endpoint, $post)
+{
+    $script = <<<'CODE'
+chdir($argv[1] . '/api/' . dirname($argv[4]));
+$db = new SQLite3($argv[2]);
+$_POST = $_REQUEST = json_decode($argv[3], true);
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$source = file_get_contents(basename($argv[4]));
+$source = str_replace("require_once '../../includes/connect_endpoint.php';", '', $source);
+eval('?>' . $source);
+CODE;
+    $output = shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script)
+        . ' ' . escapeshellarg(WALLOS_ROOT) . ' ' . escapeshellarg($databaseFile)
+        . ' ' . escapeshellarg(json_encode($post)) . ' ' . escapeshellarg($endpoint));
+
+    return json_decode((string) $output, true);
+}
+
+function wallos_api_fixture()
+{
+    $file = wallos_test_database();
+    $db = new SQLite3($file);
+    foreach ([1 => 'alice', 2 => 'bob'] as $id => $name) {
+        wallos_test_create_user($db, $id, $name);
+        $db->exec("UPDATE user SET api_key='key-$name' WHERE id=$id");
+    }
+
+    return [$file, $db];
+}
+
+function wallos_api_add_subscription($file, $extra = [])
+{
+    $response = wallos_api_call($file, 'subscriptions/set_subscriptions.php', $extra + [
+        'api_key' => 'key-alice', 'action' => 'add', 'name' => 'Service', 'price' => '10',
+        'currency_id' => wallos_test_currency_id(1, 0), 'cycle' => '3', 'frequency' => '1',
+        'next_payment' => '2020-01-15', 'auto_renew' => '0',
+    ]);
+
+    return $response['subscriptionId'] ?? $response;
+}
+
+wallos_test('API folders: add, edit, sort, assign and delete, scoped to the owner', function () {
+    [$file, $db] = wallos_api_fixture();
+    $alice = ['api_key' => 'key-alice'];
+    $bob = ['api_key' => 'key-bob'];
+    $set = 'folders/set_folders.php';
+
+    $first = wallos_api_call($file, $set, $alice + ['action' => 'add', 'name' => 'Work'])['folderId'] ?? 0;
+    $second = wallos_api_call($file, $set, $alice + ['action' => 'add', 'name' => 'Home', 'color' => '#000000'])['folderId'] ?? 0;
+    assert_true($first > 0 && $second > 0, 'folders created');
+
+    foreach ([['action' => 'edit', 'id' => $first, 'name' => 'Mine'], ['action' => 'delete', 'id' => $first]] as $request) {
+        assert_same(false, wallos_api_call($file, $set, $bob + $request)['success'] ?? null, 'other user refused: ' . $request['action']);
+    }
+    assert_same(false, wallos_api_call($file, $set, $alice + ['action' => 'edit', 'id' => $first, 'color' => 'red'])['success'] ?? null, 'bad color refused');
+
+    wallos_api_call($file, $set, $alice + ['action' => 'edit', 'id' => $first, 'color' => '#111111']);
+    assert_same('Work', $db->querySingle("SELECT name FROM folders WHERE id=$first"), 'partial edit keeps the name');
+
+    wallos_api_call($file, $set, $alice + ['action' => 'sort', 'ids' => "$second,$first"]);
+
+    $id = wallos_api_add_subscription($file, ['folder_id' => $first]);
+    $list = wallos_api_call($file, 'folders/get_folders.php', $alice)['folders'] ?? [];
+    assert_same([$second, $first], array_column($list, 'id'), 'sort order applied');
+    assert_same([0, 1], array_column($list, 'count'), 'subscription counted in its folder');
+    assert_same([], wallos_api_call($file, 'folders/get_folders.php', $bob)['folders'] ?? null, 'folders are private');
+
+    $edit = $alice + ['action' => 'edit', 'id' => $id];
+    wallos_api_call($file, 'subscriptions/set_subscriptions.php', $edit + ['price' => '12']);
+    assert_same($first, $db->querySingle("SELECT folder_id FROM subscriptions WHERE id=$id"), 'edit without folder_id keeps it');
+    wallos_api_call($file, 'subscriptions/set_subscriptions.php', $edit + ['folder_id' => '0']);
+    assert_same(null, $db->querySingle("SELECT folder_id FROM subscriptions WHERE id=$id"), 'folder_id 0 clears it');
+
+    $foreign = wallos_api_call($file, $set, $bob + ['action' => 'add', 'name' => 'Bob'])['folderId'];
+    $response = wallos_api_call($file, 'subscriptions/set_subscriptions.php', $edit + ['folder_id' => $foreign]);
+    assert_same(false, $response['success'] ?? null, 'another user\'s folder refused');
+
+    wallos_api_call($file, 'subscriptions/set_subscriptions.php', $edit + ['folder_id' => $second]);
+    wallos_api_call($file, $set, $alice + ['action' => 'delete', 'id' => $second]);
+    assert_same(null, $db->querySingle("SELECT folder_id FROM subscriptions WHERE id=$id"), 'deleting a folder detaches');
+    assert_same(1, $db->querySingle("SELECT COUNT(*) FROM subscriptions WHERE id=$id"), 'and keeps the subscription');
+});
+
+wallos_test('API subscription actions: clone, renew, unmark paid and bulk edit, scoped to the owner', function () {
+    [$file, $db] = wallos_api_fixture();
+    $id = wallos_api_add_subscription($file);
+    $alice = ['api_key' => 'key-alice', 'id' => $id];
+    $bob = ['api_key' => 'key-bob', 'id' => $id];
+
+    $db->exec("UPDATE subscriptions SET paid_at='2020-01-01' WHERE id=$id");
+    foreach (['clone', 'renew', 'unmark_paid'] as $action) {
+        assert_same(false, wallos_api_call($file, "subscriptions/$action.php", $bob)['success'] ?? null, "other user refused: $action");
+        assert_same(false, wallos_api_call($file, "subscriptions/$action.php", ['api_key' => 'wrong', 'id' => $id])['success'] ?? null, "bad key refused: $action");
+    }
+    assert_same('2020-01-15', $db->querySingle("SELECT next_payment FROM subscriptions WHERE id=$id"), 'untouched');
+
+    assert_same(true, wallos_api_call($file, 'subscriptions/unmark_paid.php', $alice)['success'] ?? null, 'unmarked');
+    assert_same(null, $db->querySingle("SELECT paid_at FROM subscriptions WHERE id=$id"), 'paid date cleared');
+
+    assert_same(true, wallos_api_call($file, 'subscriptions/renew.php', $alice)['success'] ?? null, 'renewed');
+    assert_true($db->querySingle("SELECT next_payment FROM subscriptions WHERE id=$id") >= date('Y-m-d'), 'next payment moved forward');
+
+    $copy = wallos_api_call($file, 'subscriptions/clone.php', $alice)['subscriptionId'] ?? 0;
+    assert_true($copy > 0 && $copy !== $id, 'cloned');
+
+    $bulk = 'subscriptions/bulk_edit.php';
+    $both = ['ids' => "$id,$copy"];
+    assert_same(false, wallos_api_call($file, $bulk, ['api_key' => 'key-bob', 'action' => 'delete'] + $both)['success'] ?? null, 'bulk refuses foreign ids');
+    assert_same(false, wallos_api_call($file, $bulk, ['api_key' => 'key-alice', 'action' => 'set_notify_days'] + $both)['success'] ?? null, 'value required');
+    $response = wallos_api_call($file, $bulk, ['api_key' => 'key-alice', 'action' => 'set_notify_days', 'value' => '3'] + $both);
+    assert_same(2, $response['count'] ?? null, 'both updated');
+    assert_same(2, $db->querySingle('SELECT COUNT(*) FROM subscriptions WHERE notify_days_before=3'), 'value stored');
+    wallos_api_call($file, $bulk, ['api_key' => 'key-alice', 'action' => 'delete'] + $both);
+    assert_same(0, $db->querySingle('SELECT COUNT(*) FROM subscriptions WHERE user_id=1'), 'bulk deleted');
+});
