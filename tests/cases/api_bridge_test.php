@@ -1,0 +1,115 @@
+<?php
+/** Starts the application from a throwaway copy with a fresh database. One server per run. */
+function wallos_http_app()
+{
+    static $app = null;
+    if ($app !== null) {
+        return $app;
+    }
+
+    $root = WALLOS_TEST_TMP . '/http-' . uniqid('', true);
+    foreach (['api', 'endpoints', 'includes', 'libs', 'images'] as $directory) {
+        $source = WALLOS_ROOT . '/' . $directory;
+        $files = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
+        mkdir("$root/$directory", 0700, true);
+        foreach ($files as $file) {
+            $relative = $directory . '/' . $files->getSubPathname();
+            if (strpos($relative, 'images/uploads/logos/') === 0) {
+                continue;
+            }
+            $file->isDir() ? @mkdir("$root/$relative", 0700, true) : copy($file->getPathname(), "$root/$relative");
+        }
+    }
+    @mkdir("$root/images/uploads/logos/avatars", 0700, true);
+    mkdir("$root/db", 0700, true);
+    copy(wallos_test_database(), "$root/db/wallos.db");
+
+    $db = new SQLite3("$root/db/wallos.db");
+    $db->busyTimeout(5000);
+    foreach ([1 => 'admin', 2 => 'bob'] as $id => $name) {
+        wallos_test_create_user($db, $id, $name);
+        $stmt = $db->prepare('UPDATE user SET api_key = :key, password = :password, language = \'en\', firstname = :first, lastname = \'\', avatar = \'images/avatars/0.svg\' WHERE id = :id');
+        $stmt->bindValue(':key', "key-$name");
+        $stmt->bindValue(':password', password_hash("secret-$name", PASSWORD_DEFAULT));
+        $stmt->bindValue(':first', ucfirst($name));
+        $stmt->bindValue(':id', $id);
+        $stmt->execute();
+    }
+
+    $socket = stream_socket_server('tcp://127.0.0.1:0');
+    $address = stream_socket_get_name($socket, false);
+    fclose($socket);
+    $process = proc_open([PHP_BINARY, '-S', $address, '-t', $root], [1 => ['file', "$root/server.log", 'a'], 2 => ['file', "$root/server.log", 'a']], $pipes);
+    register_shutdown_function(fn() => proc_terminate($process));
+    for ($i = 0; $i < 100 && !@fsockopen(...explode(':', $address)); $i++) {
+        usleep(50000);
+    }
+
+    return $app = ['url' => "http://$address/", 'db' => $db, 'root' => $root];
+}
+
+/** @return array [decoded body, raw headers, status] */
+function wallos_http_call($path, array $options = [])
+{
+    $app = wallos_http_app();
+    $ch = curl_init($app['url'] . $path);
+    $headers = $options['headers'] ?? [];
+    if (isset($options['key'])) {
+        $headers[] = 'X-API-Key: ' . $options['key'];
+    }
+    if (isset($options['json'])) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($options['json']));
+        $headers[] = 'Content-Type: application/json';
+    } elseif (isset($options['form'])) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $options['form']);
+    }
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_HTTPHEADER => $headers, CURLOPT_TIMEOUT => 20]);
+    $response = (string) curl_exec($ch);
+    $size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+
+    return [json_decode(substr($response, $size), true), substr($response, 0, $size), curl_getinfo($ch, CURLINFO_RESPONSE_CODE)];
+}
+
+wallos_test('API bridge: needs a valid key and leaves no usable session behind', function () {
+    $db = wallos_http_app()['db'];
+    $path = 'api/notifications/set_notification_settings.php?channel=general';
+    $body = ['days' => 5, 'period_summary_at_period_start' => 0];
+
+    [$response] = wallos_http_call($path, ['json' => $body]);
+    assert_same(false, $response['success'] ?? null, 'no key refused');
+    [$response] = wallos_http_call($path, ['json' => $body, 'key' => 'wrong']);
+    assert_same(false, $response['success'] ?? null, 'wrong key refused');
+
+    [$response, $headers] = wallos_http_call($path, ['json' => $body, 'key' => 'key-bob']);
+    assert_same(true, $response['success'] ?? null, 'saved with a key');
+    assert_same(5, $db->querySingle('SELECT days FROM notification_settings WHERE user_id = 2'), 'for the key owner');
+
+    // Whatever cookie came back must not open the web endpoints.
+    preg_match_all('/^Set-Cookie: ([^;]+)/mi', $headers, $cookies);
+    $cookieHeader = $cookies[1] ? ['Cookie: ' . implode('; ', $cookies[1])] : [];
+    [, , $status] = wallos_http_call('endpoints/notifications/savenotificationsettings.php', ['json' => $body, 'headers' => $cookieHeader]);
+    assert_true(in_array($status, [401, 403], true), 'web endpoint still refuses (' . $status . ')');
+
+    // A session id the client already had must not become signed in either.
+    wallos_http_call($path, ['json' => $body, 'key' => 'key-bob', 'headers' => ['Cookie: PHPSESSID=fixedsessionid123']]);
+    [, , $status] = wallos_http_call('endpoints/payments/search.php?search=x', ['headers' => ['Cookie: PHPSESSID=fixedsessionid123']]);
+    assert_same(401, $status, 'chosen session id is not signed in');
+});
+
+wallos_test('API notification settings save, read back masked, and refuse the mask', function () {
+    $db = wallos_http_app()['db'];
+    $save = 'api/notifications/set_notification_settings.php?channel=pushplus';
+
+    [$response] = wallos_http_call($save, ['json' => ['api_key' => 'key-bob', 'enabled' => 1, 'token' => 'tok-1']]);
+    assert_same(true, $response['success'] ?? null, 'saved with the key in the body');
+    [$response] = wallos_http_call('api/notifications/get_notification_settings.php?api_key=key-bob');
+    assert_same('********', $response['notification_settings']['pushplus_notifications']['token'] ?? null, 'token masked');
+    [$response] = wallos_http_call($save, ['json' => ['enabled' => 0, 'token' => '********'], 'key' => 'key-bob']);
+    assert_same(false, $response['success'] ?? null, 'mask refused');
+    assert_same('tok-1', $db->querySingle('SELECT token FROM pushplus_notifications WHERE user_id = 2'), 'secret intact');
+    [$response] = wallos_http_call('api/notifications/set_notification_settings.php?channel=nope', ['json' => [], 'key' => 'key-bob']);
+    assert_same(false, $response['success'] ?? null, 'unknown channel refused');
+    [$response] = wallos_http_call('api/notifications/test_notification.php?channel=discord', ['json' => ['url' => ''], 'key' => 'key-bob']);
+    assert_same(false, $response['success'] ?? null, 'test runs the web validation');
+});
