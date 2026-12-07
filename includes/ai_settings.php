@@ -1,5 +1,24 @@
 <?php
 
+/**
+ * The saved key of one of the user's providers, only while it would still go to
+ * the same place: same type and, where the user names the server, same host.
+ */
+function ai_stored_key($db, $userId, $id, $type, $host)
+{
+    $stmt = $db->prepare('SELECT type, api_key, url FROM ai_settings WHERE id = :id AND user_id = :userId');
+    $stmt->bindValue(':id', $id, SQLITE3_INTEGER);
+    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $row = $stmt->execute()->fetchArray(SQLITE3_ASSOC);
+    if (!$row || $row['type'] !== $type) {
+        return '';
+    }
+    if (in_array($type, ['ollama', 'openai-compatible'], true) && trim((string) $row['url']) !== $host) {
+        return '';
+    }
+    return (string) $row['api_key'];
+}
+
 // Validate the complete collection before touching saved credentials.
 function ai_validate_providers($data, $db, $i18n, $userId)
 {
@@ -24,6 +43,8 @@ function ai_validate_providers($data, $db, $i18n, $userId)
         if (!is_array($provider)) {
             $fail('error');
         }
+        // The API never hands out stored keys, so a caller that leaves api_key out keeps the one on file.
+        $keepKey = !array_key_exists('api_key', $provider);
         foreach (['ai_type', 'api_key', 'ollama_host', 'model'] as $field) {
             if (isset($provider[$field]) && !is_string($provider[$field])) {
                 $fail('error');
@@ -42,6 +63,9 @@ function ai_validate_providers($data, $db, $i18n, $userId)
         }
         if ($provider['model'] === '') {
             $fail('fill_mandatory_fields');
+        }
+        if ($keepKey && $id) {
+            $provider['api_key'] = ai_stored_key($db, $userId, $id, $type, $provider['ollama_host']);
         }
         if (in_array($type, ['chatgpt', 'gemini', 'openrouter'], true) && $provider['api_key'] === '') {
             $fail('invalid_api_key');

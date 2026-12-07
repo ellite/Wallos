@@ -241,3 +241,18 @@ wallos_test('API user management is for the administrator, with their password',
     assert_same(true, $delete(['current_password' => 'secret-admin'])['success'] ?? null, 'deleted');
     assert_same(2, $count(), 'gone');
 });
+
+wallos_test('API: a notification channel can be switched without sending its secrets again', function () {
+    $db = wallos_http_app()['db'];
+    $path = 'api/notifications/set_notification_settings.php';
+    $switch = ['channel' => 'telegram', 'enabled' => 0];
+
+    [$response] = wallos_http_call($path, ['json' => $switch, 'key' => 'key-bob']);
+    assert_same(false, $response['success'] ?? null, 'nothing saved yet');
+
+    $db->exec("INSERT INTO telegram_notifications (enabled, bot_token, chat_id, user_id) VALUES (1, 'token-bob', '7', 2)");
+    [$response] = wallos_http_call($path, ['json' => $switch, 'key' => 'key-bob']);
+    assert_same(true, $response['success'] ?? null, 'switched');
+    assert_same(0, $db->querySingle('SELECT enabled FROM telegram_notifications WHERE user_id = 2'), 'off');
+    assert_same('token-bob', $db->querySingle('SELECT bot_token FROM telegram_notifications WHERE user_id = 2'), 'secret kept');
+});

@@ -16,6 +16,9 @@ This API Endpoint accepts POST requests with a JSON body.
   telegram: enabled, bot_token, chat_id
   webhook: enabled, webhook_url, headers, payload, cancelation_payload, ignore_ssl
 
+To only switch a saved channel on or off, send just channel and enabled. The
+stored settings, secrets included, stay as they are.
+
 Returns: success and message.
 */
 
@@ -35,5 +38,22 @@ $handler = wallos_bridge_choice($_GET['channel'] ?? $apiBody['channel'] ?? null,
     'telegram' => 'savetelegramnotifications.php',
     'webhook' => 'savewebhooknotifications.php',
 ], 'channel');
+
+$channel = $_GET['channel'] ?? $apiBody['channel'];
+$onlySwitch = isset($apiBody['enabled'])
+    && !array_diff(array_keys($apiBody), ['api_key', 'apiKey', 'channel', 'enabled'])
+    && !in_array($channel, ['general', 'push'], true);
+if ($onlySwitch) {
+    wallos_api_require_post();
+    // The channel has passed wallos_bridge_choice(), so it names a table.
+    $stmt = $db->prepare("UPDATE {$channel}_notifications SET enabled = :enabled WHERE user_id = :userId");
+    $stmt->bindValue(':enabled', $apiBody['enabled'] ? 1 : 0, SQLITE3_INTEGER);
+    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $stmt->execute();
+    if ($db->changes() === 0) {
+        wallos_api_respond(false, 'Not set up', ['message' => 'Save this channel\'s settings first.']);
+    }
+    wallos_api_respond(true, 'Saved', ['message' => 'Saved.']);
+}
 
 require wallos_bridge_to('notifications/' . $handler);
