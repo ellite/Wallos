@@ -12,6 +12,7 @@
     "folders":         [{id, name, color}],
     "subscriptions":   [{id, name, price, currency_id, cycle, frequency, next_payment, ...,
                          category_ids: [], payer_ids: [], logo?, logo_variant?}],
+    "cost_history":    [{date, cost (per year), currency_id}],
     "images":          {"<key>": "<base64>"}
   }
 
@@ -156,6 +157,14 @@ function wallos_export_user_data($db, $userId, $logoDir, $embedImages = true)
         ];
     }
 
+    // The recorded costs behind the statistics trend.
+    $costHistory = [];
+    foreach (wallos_data_rows($db, 'SELECT date, cost, currency FROM total_yearly_cost WHERE user_id = :userId ORDER BY date, id', $userId) as $row) {
+        if (wallos_valid_payment_date((string) $row['date']) && isset($currencyIds[(int) $row['currency']])) {
+            $costHistory[] = ['date' => (string) $row['date'], 'cost' => (float) $row['cost'], 'currency_id' => (int) $row['currency']];
+        }
+    }
+
     return [
         'format' => WALLOS_DATA_FORMAT,
         'version' => WALLOS_DATA_VERSION,
@@ -174,6 +183,7 @@ function wallos_export_user_data($db, $userId, $logoDir, $embedImages = true)
         'household' => $household,
         'folders' => $folders,
         'subscriptions' => $subscriptions,
+        'cost_history' => $costHistory,
         'images' => (object) $images,
     ];
 }
@@ -554,6 +564,27 @@ function wallos_import_records($db, $userId, array $data, $logoDir, array &$writ
             $stmt->bindValue(':id', $id, SQLITE3_INTEGER);
             $stmt->execute();
             $stmt->reset();
+        }
+    }
+
+    // Recorded costs fill in days the account has nothing for.
+    $recorded = array_flip(array_column(wallos_data_rows($db, 'SELECT date FROM total_yearly_cost WHERE user_id = :userId', $userId), 'date'));
+    $history = $data['cost_history'] ?? [];
+    if (!is_array($history) || count($history) > WALLOS_DATA_MAX_RECORDS) {
+        throw new WallosImportException('"cost_history" must be a list of at most ' . WALLOS_DATA_MAX_RECORDS . ' records.');
+    }
+    foreach ($history as $index => $entry) {
+        $date = is_array($entry) ? ($entry['date'] ?? null) : null;
+        $cost = is_array($entry) ? ($entry['cost'] ?? null) : null;
+        if (!wallos_valid_payment_date($date) || !(is_int($cost) || is_float($cost)) || !is_finite((float) $cost)) {
+            throw new WallosImportException("cost_history[$index] needs a date and a cost.");
+        }
+        $currencyId = wallos_import_reference($entry['currency_id'] ?? null, $currencyMap, "cost_history[$index].currency_id");
+        if ($currencyId !== null && !isset($recorded[$date])) {
+            wallos_import_insert($db, 'total_yearly_cost', [
+                'user_id' => $userId, 'date' => $date, 'cost' => (float) $cost, 'currency' => $currencyId,
+            ]);
+            $recorded[$date] = true;
         }
     }
 

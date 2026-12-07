@@ -402,7 +402,7 @@ if ($usesMultipleCurrencies) {
     }
 }
 
-$query = "SELECT * FROM total_yearly_cost WHERE user_id = :userId";
+$query = "SELECT * FROM total_yearly_cost WHERE user_id = :userId ORDER BY date";
 $stmt = $db->prepare($query);
 $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
 $result = $stmt->execute();
@@ -411,7 +411,8 @@ $totalMonthlyCostDataPoints = [];
 while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     $totalMonthlyCostDataPoints[] = [
         "label" => html_entity_decode($row['date']),
-        "y" => round($row['cost'] / 12, 2),
+        // Recorded in whatever the main currency was that day.
+        "y" => round(getPriceConverted($row['cost'], (int) $row['currency'], $db, $userId) / 12, 2),
     ];
 }
 

@@ -149,3 +149,17 @@ wallos_test('budgets move to an account without one, converted, and never overwr
     assert_same(false, $summary['budget_imported'], 'existing budget kept');
     assert_equals(7.0, (float) $db->querySingle('SELECT budget FROM user WHERE id = 2'), 'unchanged');
 });
+
+wallos_test('recorded costs travel with the data, one per day', function () {
+    [$db, $dirs] = wallos_transfer_fixture();
+    $usd = wallos_test_currency_id(1, 1);
+    $db->exec("INSERT INTO total_yearly_cost (user_id, date, cost, currency) VALUES (1, '2027-01-04', 150, $usd), (1, '2027-01-11', 180, $usd)");
+    $db->exec("INSERT INTO total_yearly_cost (user_id, date, cost, currency) VALUES (2, '2027-01-04', 1, " . wallos_test_currency_id(2, 1) . ")");
+    $json = json_encode(wallos_export_user_data($db, 1, $dirs['source']));
+
+    wallos_import_user_data($db, 2, $json, $dirs['target']);
+    wallos_import_user_data($db, 2, $json, $dirs['target']);
+
+    assert_same(2, $db->querySingle('SELECT COUNT(*) FROM total_yearly_cost WHERE user_id = 2'), 'a day already there is kept');
+    assert_same(wallos_test_currency_id(2, 1), (int) $db->querySingle("SELECT currency FROM total_yearly_cost WHERE user_id = 2 AND date = '2027-01-11'"), 'currency remapped');
+});
