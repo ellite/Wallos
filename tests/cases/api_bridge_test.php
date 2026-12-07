@@ -141,3 +141,22 @@ wallos_test('API profile changes are partial, and email or password need the cur
     [$response] = wallos_http_call('api/users/delete_avatar.php', ['json' => ['avatar' => '../../index.php'], 'key' => 'key-bob']);
     assert_same(false, $response['success'] ?? null, 'cannot delete what is not yours');
 });
+
+wallos_test('API payment method sorting is limited to your own, and searches run signed in', function () {
+    $db = wallos_http_app()['db'];
+    $db->exec("INSERT INTO payment_methods (id, name, icon, \"order\", user_id) VALUES (700, 'A', '', 1, 2), (701, 'B', '', 2, 2), (702, 'C', '', 9, 1)");
+
+    [$response] = wallos_http_call('api/payment_methods/sort_payment_methods.php', ['form' => 'paymentMethodIds[]=701&paymentMethodIds[]=700&paymentMethodIds[]=702', 'key' => 'key-bob']);
+    assert_same(true, $response['success'] ?? null, 'sorted');
+    assert_same(1, $db->querySingle('SELECT "order" FROM payment_methods WHERE id = 701'), 'new order');
+    assert_same(9, $db->querySingle('SELECT "order" FROM payment_methods WHERE id = 702'), 'another account untouched');
+
+    // Without a search term nothing leaves the server; reaching this answer
+    // means the handler accepted the key in place of a session.
+    [$response, , $status] = wallos_http_call('api/logos/search_logos.php?source=google&search=', ['key' => 'key-bob']);
+    assert_same('Invalid request.', $response['error'] ?? null, 'search handler reached');
+    [, , $status] = wallos_http_call('api/payment_methods/search_icons.php');
+    assert_same(200, $status, 'answers');
+    [$response] = wallos_http_call('api/logos/search_logos.php?search=x');
+    assert_same(false, $response['success'] ?? null, 'no key, no search');
+});
