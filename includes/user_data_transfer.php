@@ -4,7 +4,7 @@
 
   {
     "format": "wallos-user-data", "version": 1, "main_currency": <currency id>,
-    "budget": {monthly, period, period_type, period_anchor_date, period_second_day},
+    "budget": {monthly, period, period_type, period_anchor_date, period_second_day, use_custom_period},
     "currencies":      [{id, name, symbol, code, rate}],
     "categories":      [{id, name}],
     "payment_methods": [{id, name, enabled, icon?, image?}],
@@ -110,7 +110,7 @@ function wallos_export_user_data($db, $userId, $logoDir, $embedImages = true)
     ], wallos_data_rows($db, 'SELECT * FROM folders WHERE user_id = :userId ORDER BY "order", id', $userId));
 
     $user = $db->querySingle('SELECT main_currency, budget, period_budget, budget_period_type, budget_period_anchor_date,
-        budget_period_second_day FROM user WHERE id = ' . (int) $userId, true);
+        budget_period_second_day, use_custom_period FROM user WHERE id = ' . (int) $userId, true);
     $mainCurrency = (int) $user['main_currency'];
 
     // Links to rows that no longer exist are dropped rather than exported.
@@ -166,6 +166,7 @@ function wallos_export_user_data($db, $userId, $logoDir, $embedImages = true)
             'period_type' => $user['budget_period_type'],
             'period_anchor_date' => $user['budget_period_anchor_date'],
             'period_second_day' => $user['budget_period_second_day'],
+            'use_custom_period' => !empty($user['use_custom_period']),
         ],
         'currencies' => $currencies,
         'categories' => $categories,
@@ -591,7 +592,8 @@ function wallos_import_budget($db, $userId, $budget, $base, array &$warnings)
     // An amount in the file's main currency, divided by that currency's rate
     // against the account's, which is 1 / $base.
     $stmt = $db->prepare('UPDATE user SET budget = :monthly, period_budget = :period, budget_period_type = :type,
-        budget_period_anchor_date = :anchor, budget_period_second_day = :second WHERE id = :id');
+        budget_period_anchor_date = :anchor, budget_period_second_day = :second, use_custom_period = :custom WHERE id = :id');
+    $stmt->bindValue(':custom', ($budget['use_custom_period'] ?? false) === true ? 1 : 0, SQLITE3_INTEGER);
     $stmt->bindValue(':monthly', round($monthly * $base, 2), SQLITE3_FLOAT);
     $stmt->bindValue(':period', round($period * $base, 2), SQLITE3_FLOAT);
     $stmt->bindValue(':type', sanitizeBudgetPeriodType($budget['period_type'] ?? 'monthly'), SQLITE3_TEXT);

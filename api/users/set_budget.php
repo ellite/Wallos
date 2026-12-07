@@ -5,10 +5,12 @@ It receives:
 - api_key (or apiKey): the API key of the user.
 - monthly_budget or budget (optional): monthly budget to store in user.budget.
 - period_budget (optional): period budget to store in user.period_budget.
-- budget_period_type (optional): weekly, fortnightly, monthly.
+- budget_period_type (optional): weekly, fortnightly, semimonthly, monthly.
 - budget_period_anchor_date (optional): YYYY-MM-DD.
+- budget_period_second_day (optional): 1-31, for semimonthly; 31 is the last day.
+- use_custom_period (optional): 1/0, frame statistics by this period.
 
-At least one budget-related field is required.
+At least one budget-related field is required. Only the fields sent change.
 */
 
 require_once '../../includes/connect_endpoint.php';
@@ -57,13 +59,14 @@ if (!$user) {
 
 $hasMonthlyBudget = array_key_exists('monthly_budget', $payload) || array_key_exists('budget', $payload);
 $hasPeriodBudget = array_key_exists('period_budget', $payload);
-$hasPeriodMeta = array_key_exists('budget_period_type', $payload) || array_key_exists('budget_period_anchor_date', $payload);
+$periodFields = ['budget_period_type', 'budget_period_anchor_date', 'budget_period_second_day', 'use_custom_period'];
+$hasPeriodMeta = array_intersect($periodFields, array_keys($payload)) !== [];
 
 if (!$hasMonthlyBudget && !$hasPeriodBudget && !$hasPeriodMeta) {
     echo json_encode([
         'success' => false,
         'title' => 'Missing parameters',
-        'message' => 'Provide at least one of monthly_budget/budget/period_budget/budget_period_type/budget_period_anchor_date.'
+        'message' => 'Provide at least one of monthly_budget/budget/period_budget/' . implode('/', $periodFields) . '.'
     ]);
     exit;
 }
@@ -104,13 +107,23 @@ if ($hasPeriodBudget || $hasPeriodMeta) {
         $binds[':periodBudget'] = ['value' => $periodBudget, 'type' => SQLITE3_FLOAT];
     }
 
-    $periodType = sanitizeBudgetPeriodType($payload['budget_period_type'] ?? 'monthly');
-    $anchorDate = sanitizeBudgetAnchorDate($payload['budget_period_anchor_date'] ?? getDefaultBudgetAnchorDate());
-
-    $sets[] = 'budget_period_type = :periodType';
-    $binds[':periodType'] = ['value' => $periodType, 'type' => SQLITE3_TEXT];
-    $sets[] = 'budget_period_anchor_date = :anchorDate';
-    $binds[':anchorDate'] = ['value' => $anchorDate, 'type' => SQLITE3_TEXT];
+    // Only what was sent changes: setting an amount must not move the period.
+    if (array_key_exists('budget_period_type', $payload)) {
+        $sets[] = 'budget_period_type = :periodType';
+        $binds[':periodType'] = ['value' => sanitizeBudgetPeriodType($payload['budget_period_type']), 'type' => SQLITE3_TEXT];
+    }
+    if (array_key_exists('budget_period_anchor_date', $payload)) {
+        $sets[] = 'budget_period_anchor_date = :anchorDate';
+        $binds[':anchorDate'] = ['value' => sanitizeBudgetAnchorDate($payload['budget_period_anchor_date']), 'type' => SQLITE3_TEXT];
+    }
+    if (array_key_exists('budget_period_second_day', $payload)) {
+        $sets[] = 'budget_period_second_day = :secondDay';
+        $binds[':secondDay'] = ['value' => sanitizeBudgetSecondDay($payload['budget_period_second_day']), 'type' => SQLITE3_INTEGER];
+    }
+    if (array_key_exists('use_custom_period', $payload)) {
+        $sets[] = 'use_custom_period = :useCustomPeriod';
+        $binds[':useCustomPeriod'] = ['value' => filter_var($payload['use_custom_period'], FILTER_VALIDATE_BOOLEAN) ? 1 : 0, 'type' => SQLITE3_INTEGER];
+    }
 }
 
 $updateSql = "UPDATE user SET " . implode(', ', $sets) . " WHERE id = :userId";
