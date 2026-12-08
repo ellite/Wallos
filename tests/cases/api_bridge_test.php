@@ -161,6 +161,26 @@ wallos_test('API payment method sorting is limited to your own, and searches run
     assert_same(false, $response['success'] ?? null, 'no key, no search');
 });
 
+wallos_test('API logo search names its sources the way the web search does', function () {
+    $db = wallos_http_app()['db'];
+
+    // An empty term is turned down before anything leaves the server.
+    foreach (['icons', 'selfhst', 'dashboardicons', 'google'] as $source) {
+        [$response] = wallos_http_call("api/logos/search_logos.php?source=$source&search=", ['key' => 'key-bob']);
+        assert_same('Invalid request.', $response['error'] ?? null, "$source reaches its handler");
+    }
+    [$response] = wallos_http_call('api/logos/search_logos.php?source=nope&search=', ['key' => 'key-bob']);
+    assert_same('Invalid parameter', $response['title'] ?? null, 'unknown source');
+
+    [$response] = wallos_http_call('api/logos/get_search_settings.php', ['key' => 'key-bob']);
+    assert_same(false, $response['google_configured'] ?? null, 'no key stored');
+    $db->exec("INSERT INTO google_search (api_key, user_id) VALUES ('serp-secret', 2)");
+    [$response] = wallos_http_call('api/logos/get_search_settings.php', ['key' => 'key-bob']);
+    assert_same(true, $response['google_configured'] ?? null, 'key stored');
+    assert_same(false, str_contains(json_encode($response), 'serp-secret'), 'the key is not given out');
+    $db->exec('DELETE FROM google_search WHERE user_id = 2');
+});
+
 wallos_test('API category sorting keeps the first place free and is limited to your own', function () {
     $db = wallos_http_app()['db'];
     $db->exec("INSERT INTO categories (id, name, \"order\", user_id) VALUES (710, 'A', 2, 2), (711, 'B', 3, 2), (712, 'C', 9, 1)");
