@@ -330,3 +330,73 @@ wallos_test('API admin maintenance is for the administrator: jobs, unused logos 
     $mail = $post('api/admin/test_smtp.php', ['api_key' => 'key-admin', 'smtp_address' => '', 'smtp_port' => '']);
     assert_true(!$mail['success'], 'a test without a server says so');
 });
+
+wallos_test('API account extras: calendar token, new key, usage and login links', function () {
+    $app = wallos_http_app();
+    $db = $app['db'];
+
+    [$first] = wallos_http_call('api/users/get_calendar_token.php', ['key' => 'key-bob']);
+    assert_same(64, strlen($first['token'] ?? ''), 'token made');
+    [$second] = wallos_http_call('api/users/get_calendar_token.php', ['key' => 'key-bob']);
+    assert_same($first['token'], $second['token'] ?? null, 'and kept');
+
+    foreach (['api/logos/get_search_usage.php', 'api/fixer/get_usage.php'] as $path) {
+        [$response] = wallos_http_call($path, ['key' => 'key-bob']);
+        assert_same(false, $response['success'] ?? null, "$path without a key to report on");
+    }
+
+    [$response] = wallos_http_call('api/users/login_options.php');
+    assert_same(false, $response['password_reset'] ?? null, 'no mail server, no reset link');
+    assert_true(is_bool($response['registration'] ?? null), 'says whether registration is open');
+
+    [$response] = wallos_http_call('api/users/regenerate_api_key.php', ['form' => [], 'key' => 'key-bob']);
+    $new = $response['apiKey'] ?? '';
+    assert_same(64, strlen($new), 'new key: ' . ($response['message'] ?? 'no response'));
+    assert_same($new, $db->querySingle('SELECT api_key FROM user WHERE id = 2'), 'stored for the key owner');
+    [$response] = wallos_http_call('api/users/get_calendar_token.php', ['key' => 'key-bob']);
+    assert_same(false, $response['success'] ?? null, 'the old key is finished');
+    $db->exec("UPDATE user SET api_key = 'key-bob' WHERE id = 2");
+});
+
+wallos_test('API database backup and restore are for the administrator, with their password', function () {
+    $root = wallos_http_app()['root'];
+    @mkdir("$root/.tmp", 0700, true);
+    $backup = fn($key, $form) => wallos_http_call('api/admin/backup.php', ['form' => $form, 'key' => $key]);
+
+    [$response] = $backup('key-admin', []);
+    assert_same(false, $response['success'] ?? null, 'password required');
+    [$response] = $backup('key-bob', ['current_password' => 'secret-bob']);
+    assert_same(false, $response['success'] ?? null, 'not an administrator');
+    [, $headers] = $backup('key-admin', ['current_password' => 'secret-admin']);
+    assert_contains('application/zip', $headers, 'a zip for the administrator');
+
+    // An archive with no database in it is turned down, so nothing is replaced.
+    $zip = new ZipArchive();
+    $zip->open("$root/empty.zip", ZipArchive::CREATE);
+    $zip->addFromString('readme.txt', 'x');
+    $zip->close();
+    $restore = fn($key, $form) => wallos_http_call('api/admin/restore.php',
+        ['form' => $form + ['file' => new CURLFile("$root/empty.zip")], 'key' => $key])[0];
+    assert_same(false, $restore('key-admin', [])['success'] ?? null, 'password required');
+    assert_same(false, $restore('key-bob', ['current_password' => 'secret-bob'])['success'] ?? null, 'not an administrator');
+    $response = $restore('key-admin', ['current_password' => 'secret-admin']);
+    assert_contains('wallos.db', $response['message'] ?? '', 'reached the web restore');
+});
+
+wallos_test('API account deletion needs the password and only deletes your own', function () {
+    $db = wallos_http_app()['db'];
+    wallos_test_create_user($db, 9, 'dave');
+    $stmt = $db->prepare("UPDATE user SET api_key = 'key-dave', password = :password WHERE id = 9");
+    $stmt->bindValue(':password', password_hash('secret-dave', PASSWORD_DEFAULT), SQLITE3_TEXT);
+    $stmt->execute();
+    $delete = fn($key, $body) => wallos_http_call('api/users/delete_account.php', ['json' => $body, 'key' => $key])[0];
+    $exists = fn($id) => (int) $db->querySingle("SELECT COUNT(*) FROM user WHERE id = $id");
+
+    assert_same(false, $delete('key-dave', ['userId' => 9])['success'] ?? null, 'password required');
+    assert_same(false, $delete('key-dave', ['userId' => 2, 'current_password' => 'secret-dave'])['success'] ?? null, 'not another account');
+    assert_same(false, $delete('key-admin', ['userId' => 1, 'current_password' => 'secret-admin'])['success'] ?? null, 'not the administrator');
+    assert_same(1, $exists(2) * $exists(1) * $exists(9), 'all still there');
+    $response = $delete('key-dave', ['userId' => 9, 'current_password' => 'secret-dave']);
+    assert_same(true, $response['success'] ?? null, 'deleted: ' . ($response['message'] ?? 'no response'));
+    assert_same(0, $exists(9), 'gone');
+});
