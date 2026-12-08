@@ -88,7 +88,7 @@ function wallos_bridge_require_password($db, $userId, array $params)
     }
     if ($error !== null) {
         wallos_login_record_failure($db, $username, $ip);
-        wallos_api_respond(false, 'Password required', ['message' => 'Send your correct password as "current_password".']);
+        wallos_api_respond(false, 'Password required', ['message' => 'Your current password is missing or not correct.']);
     }
     wallos_login_clear_failures($db, $username, $ip);
 }
