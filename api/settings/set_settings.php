@@ -20,6 +20,7 @@ It receives the following parameters:
 - accent_color: (optional) Custom theme accent color (hex format, e.g. #00ffff).
 - hover_color: (optional) Custom theme hover color (hex format, e.g. #00008b).
 - css: (optional) Custom CSS styling rules to apply to the web interface.
+- reset_custom_colors: (optional) '1' to drop the custom colors, so color_theme shows again.
 
 It returns a JSON object with the following properties:
 - success: whether the request was successful (boolean).
@@ -77,6 +78,15 @@ if (!$user) {
 }
 
 $userId = $user['id'];
+
+if (($_POST['reset_custom_colors'] ?? '') === '1') {
+    $stmtReset = $db->prepare('DELETE FROM custom_colors WHERE user_id = :userId');
+    $stmtReset->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    if ($stmtReset->execute() === false) {
+        echo json_encode(['success' => false, 'title' => 'Database error', 'message' => 'Could not reset the colors.']);
+        exit;
+    }
+}
 
 // 1. Process Custom CSS
 if (isset($_POST['css'])) {

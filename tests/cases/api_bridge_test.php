@@ -400,3 +400,16 @@ wallos_test('API account deletion needs the password and only deletes your own',
     assert_same(true, $response['success'] ?? null, 'deleted: ' . ($response['message'] ?? 'no response'));
     assert_same(0, $exists(9), 'gone');
 });
+
+wallos_test('API settings can drop the custom colors again', function () {
+    $db = wallos_http_app()['db'];
+    $save = fn($fields) => wallos_http_call('api/settings/set_settings.php', ['form' => $fields + ['api_key' => 'key-bob']])[0];
+    $rows = fn() => (int) $db->querySingle('SELECT COUNT(*) FROM custom_colors WHERE user_id = 2');
+
+    $response = $save(['main_color' => '#112233', 'accent_color' => '#445566', 'hover_color' => '#778899']);
+    assert_same(true, $response['success'] ?? null, 'saved: ' . ($response['message'] ?? 'no response'));
+    assert_same(1, $rows(), 'stored');
+    $response = $save(['reset_custom_colors' => '1', 'color_theme' => 'green']);
+    assert_same(true, $response['success'] ?? null, 'reset: ' . ($response['message'] ?? 'no response'));
+    assert_same(0, $rows(), 'gone');
+});
