@@ -267,3 +267,46 @@ wallos_test('API: a notification channel can be switched without sending its sec
     assert_same(0, $db->querySingle('SELECT enabled FROM telegram_notifications WHERE user_id = 2'), 'off');
     assert_same('token-bob', $db->querySingle('SELECT bot_token FROM telegram_notifications WHERE user_id = 2'), 'secret kept');
 });
+
+wallos_test('API admin settings: masked secrets survive a round trip, instance services save, others are refused', function () {
+    $app = wallos_http_app();
+    $set = fn($form, $key = 'key-admin') => wallos_http_call('api/admin/set_admin_settings.php', ['form' => ['api_key' => $key] + $form])[0];
+    $stored = fn($column) => $app['db']->querySingle("SELECT $column FROM admin WHERE id = 1");
+
+    assert_true($set(['smtp_password' => 'hunter2', 'telegram_bot_token' => '123:abc', 'gotify_server' => 'https://gotify.example'])['success'], 'the admin saves');
+    [$read] = wallos_http_call('api/admin/get_admin_settings.php?api_key=key-admin');
+    assert_same('********', $read['admin_settings']['smtp_password'], 'the password reads masked');
+    assert_same('********', $read['admin_settings']['telegram_bot_token'], 'so does the bot token');
+    assert_same('https://gotify.example', $read['admin_settings']['gotify_server'], 'the instance server was saved');
+    assert_true(isset($read['current_version'], $read['unused_logos']), 'version and unused logos are reported');
+
+    assert_true($set(['smtp_password' => '********', 'telegram_bot_token' => '********'])['success'], 'sending the mask back succeeds');
+    assert_same('hunter2', $stored('smtp_password'), 'and keeps the password');
+    assert_same('123:abc', $stored('telegram_bot_token'), 'and the token');
+    assert_true(!$set(['gotify_server' => 'gotify.example'])['success'], 'a server without a scheme is refused');
+    assert_true(!$set(['gotify_server' => 'https://other.example'], 'key-bob')['success'], 'another account cannot');
+    assert_same('https://gotify.example', $stored('gotify_server'), 'and changed nothing');
+});
+
+wallos_test('API admin maintenance is for the administrator: jobs, unused logos and the mail test', function () {
+    $app = wallos_http_app();
+    $post = fn($path, $form) => wallos_http_call($path, ['form' => $form])[0];
+
+    $orphan = $app['root'] . '/images/uploads/logos/orphan.png';
+    file_put_contents($orphan, 'x');
+    foreach (['delete_unused_logos', 'run_job', 'test_smtp'] as $name) {
+        assert_true(!$post("api/admin/$name.php", ['api_key' => 'key-bob', 'job' => 'storetotalyearlycost'])['success'], "$name refuses another account");
+    }
+    assert_true(file_exists($orphan), 'nothing was deleted for them');
+
+    assert_true($post('api/admin/delete_unused_logos.php', ['api_key' => 'key-admin'])['count'] >= 1, 'the administrator deletes them');
+    assert_true(!file_exists($orphan), 'the unused file is gone');
+
+    $ran = $post('api/admin/run_job.php', ['api_key' => 'key-admin', 'job' => 'storetotalyearlycost']);
+    assert_true($ran['success'], 'a job runs');
+    assert_contains('yearly cost', $ran['output'], 'and returns what it printed');
+    assert_true(!$post('api/admin/run_job.php', ['api_key' => 'key-admin', 'job' => '../db/migrate'])['success'], 'only listed jobs run');
+
+    $mail = $post('api/admin/test_smtp.php', ['api_key' => 'key-admin', 'smtp_address' => '', 'smtp_port' => '']);
+    assert_true(!$mail['success'], 'a test without a server says so');
+});
