@@ -161,6 +161,17 @@ wallos_test('API payment method sorting is limited to your own, and searches run
     assert_same(false, $response['success'] ?? null, 'no key, no search');
 });
 
+wallos_test('API category sorting keeps the first place free and is limited to your own', function () {
+    $db = wallos_http_app()['db'];
+    $db->exec("INSERT INTO categories (id, name, \"order\", user_id) VALUES (710, 'A', 2, 2), (711, 'B', 3, 2), (712, 'C', 9, 1)");
+
+    [$response] = wallos_http_call('api/categories/set_categories.php', ['form' => ['action' => 'sort', 'ids' => '711,710,712', 'api_key' => 'key-bob']]);
+    assert_same(true, $response['success'] ?? null, 'sorted: ' . ($response['message'] ?? 'no response'));
+    assert_same(2, $db->querySingle('SELECT "order" FROM categories WHERE id = 711'), 'after "No category"');
+    assert_same(3, $db->querySingle('SELECT "order" FROM categories WHERE id = 710'), 'in the order sent');
+    assert_same(9, $db->querySingle('SELECT "order" FROM categories WHERE id = 712'), 'another account untouched');
+});
+
 wallos_test('API AI settings save through the web validation and read back masked', function () {
     $db = wallos_http_app()['db'];
     $body = ['ai_enabled' => false, 'ai_run_schedule' => 'manual', 'active_provider' => 0,
