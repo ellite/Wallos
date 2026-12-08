@@ -130,7 +130,7 @@ $source = str_replace("require_once 'includes/connect.php';", '', $source);
 eval('?>' . $source);
 echo json_encode(['success' => $hasSuccessMessage, 'error' => $hasErrorMessage, 'request_mode' => $requestMode]);
 CODE;
-    $output = shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script)
+    $output = shell_exec(escapeshellarg(PHP_BINARY) . ' -d display_errors=stderr -r ' . escapeshellarg($script)
         . ' ' . escapeshellarg(WALLOS_ROOT) . ' ' . escapeshellarg($databaseFile)
         . ' ' . escapeshellarg(json_encode($post)));
     return json_decode($output, true);
