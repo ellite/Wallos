@@ -34,9 +34,14 @@ function getMultiSelection(wrapperId) {
 function setMultiSelection(wrapperId, ids) {
   const { wrapper, list, input } = multiSelectElements(wrapperId);
   const options = list.querySelectorAll("li[role='option']");
-  const wanted = ids.map(String).filter(id => list.querySelector(`li[data-value="${id}"]`));
+  let wanted = ids.map(String).filter(id => list.querySelector(`li[data-value="${id}"]`));
+  // The "none" option, where a list has one, never goes with another.
+  const none = list.querySelector("li[data-none]");
+  if (none && wanted.length > 1) {
+    wanted = wanted.filter(id => id !== none.dataset.value);
+  }
   if (wanted.length === 0 && options.length > 0) {
-    wanted.push(options[0].dataset.value);
+    wanted.push((none || options[0]).dataset.value);
   }
   options.forEach(option => {
     option.setAttribute("aria-selected", wanted.includes(option.dataset.value) ? "true" : "false");
@@ -49,8 +54,11 @@ function setMultiSelection(wrapperId, ids) {
 function toggleMultiOption(wrapperId, option) {
   const current = getMultiSelection(wrapperId);
   const id = option.dataset.value;
-  if (current.includes(id)) {
-    if (current.length === 1) {
+  if (option.hasAttribute("data-none")) {
+    setMultiSelection(wrapperId, [id]);
+  } else if (current.includes(id)) {
+    // Removing the last one falls back to "none"; without such an option it stays.
+    if (current.length === 1 && !option.parentElement.querySelector("li[data-none]")) {
       return;
     }
     setMultiSelection(wrapperId, current.filter(value => value !== id));

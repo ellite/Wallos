@@ -365,7 +365,7 @@ switch ($action) {
         }
         $payerIds = parsePayerIds($_POST['payer_user_id'] ?? []);
         $payerUserId = $payerIds[0] ?? null;
-        $categoryIds = parsePayerIds($_POST['category_id'] ?? []);
+        $categoryIds = withoutNoCategory($db, $userId, parsePayerIds($_POST['category_id'] ?? []));
         $categoryId = $categoryIds[0] ?? null;
         
         $folderId = intval($_POST['folder_id'] ?? 0) ?: null;
@@ -677,7 +677,7 @@ switch ($action) {
         $categoryIds = null;
         $categoryId = $subscription['category_id'];
         if (isset($_POST['category_id'])) {
-            $categoryIds = parsePayerIds($_POST['category_id']);
+            $categoryIds = withoutNoCategory($db, $userId, parsePayerIds($_POST['category_id']));
             $categoryId = $categoryIds[0] ?? null;
         }
 

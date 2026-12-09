@@ -502,7 +502,7 @@ function wallos_import_records($db, $userId, array $data, $logoDir, array &$writ
 
             return array_values(array_unique(array_map(fn($id) => wallos_import_reference($id, $map, "$where.$field") ?? 0, $ids)));
         };
-        $categoryIds = array_values(array_filter($related('category_ids', $categoryMap)));
+        $categoryIds = withoutNoCategory($db, $userId, array_values(array_filter($related('category_ids', $categoryMap))));
         $payerIds = array_values(array_filter($related('payer_ids', $memberMap)));
 
         $notes = $subscription['notes'] ?? '';

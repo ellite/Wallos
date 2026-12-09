@@ -598,9 +598,11 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
         <ul class="multi-select-options" id="category_options" role="listbox" aria-multiselectable="true"
           aria-labelledby="category_toggle" tabindex="-1" hidden>
           <?php
+          // The account's oldest category is "No category".
+          $noCategoryId = $categories ? min(array_column($categories, 'id')) : null;
           foreach ($categories as $category) {
             ?>
-            <li role="option" aria-selected="false" data-value="<?= $category['id'] ?>">
+            <li role="option" aria-selected="false" data-value="<?= $category['id'] ?>" <?= $category['id'] == $noCategoryId ? 'data-none' : '' ?>>
               <span class="multi-select-check"></span>
               <span class="multi-select-name"><?= htmlSafe($category['name']) ?></span>
             </li>
