@@ -31,3 +31,43 @@ wallos_test('proxy selection respects URL scheme and ignores request-injected up
         }
     });
 });
+
+wallos_test('every outbound curl call in the app goes through the proxy settings (#1338)', function () {
+    $missing = [];
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(WALLOS_ROOT, FilesystemIterator::SKIP_DOTS));
+    foreach ($it as $file) {
+        $path = $file->getPathname();
+        $rel = substr($path, strlen(WALLOS_ROOT) + 1);
+        if (substr($path, -4) !== '.php' || preg_match('#^(tests|libs|vendor|\.paperclip-repositories|\.git)/#', $rel)) {
+            continue;
+        }
+        $code = file_get_contents($path);
+        if (strpos($code, 'curl_exec(') !== false && strpos($code, 'wallos_configure_proxy') === false) {
+            $missing[] = $rel;
+        }
+    }
+    assert_same([], $missing, 'files calling curl_exec without the proxy helper');
+});
+
+wallos_test('the proxy is applied from the URL already set on the handle (#1338)', function () {
+    http_proxy_with_env(['http_proxy' => null, 'https_proxy' => 'socks5h://3proxy:1080', 'all_proxy' => null, 'no_proxy' => null], function () {
+        $ch = curl_init('https://discord.com/api/webhooks/1/x');
+        wallos_configure_proxy_for($ch);
+        assert_same(true, wallos_proxy_for_url(curl_getinfo($ch, CURLINFO_EFFECTIVE_URL)) === 'socks5h://3proxy:1080', 'URL is read back');
+    });
+});
+
+wallos_test('Discord needs no local DNS behind a proxy, lookalike hosts still do (#1338)', function () {
+    require_once WALLOS_ROOT . '/includes/ssrf_helper.php';
+    http_proxy_with_env(['http_proxy' => null, 'https_proxy' => null, 'all_proxy' => 'socks5h://3proxy:1080'], function () {
+        assert_same(true, wallos_discord_via_proxy('https://discord.com/api/webhooks/1/x'), 'discord.com');
+        assert_same(true, wallos_discord_via_proxy('https://ptb.discord.com/api/webhooks/1/x'), 'subdomain');
+        assert_same(true, wallos_discord_via_proxy('https://discordapp.com/api/webhooks/1/x'), 'discordapp.com');
+        foreach (['https://discord.com.evil.example/x', 'https://notdiscord.com/x', 'https://example.com/x'] as $url) {
+            assert_same(false, wallos_discord_via_proxy($url), $url);
+        }
+    });
+    http_proxy_with_env(['http_proxy' => null, 'https_proxy' => null, 'all_proxy' => null], function () {
+        assert_same(false, wallos_discord_via_proxy('https://discord.com/api/webhooks/1/x'), 'no proxy, normal validation');
+    });
+});

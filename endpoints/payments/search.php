@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 require_once '../../includes/ssrf_helper.php';
 require_once '../../includes/connect_endpoint.php';
 
@@ -70,6 +71,7 @@ if (isset($_GET['search'])) {
                 curl_setopt($ch, CURLOPT_PROXY, '');
                 curl_setopt($ch, CURLOPT_NOPROXY, '*');
             }
+            wallos_configure_proxy_for($ch);
             $response = curl_exec($ch);
             $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
             $redirect = curl_getinfo($ch, CURLINFO_REDIRECT_URL);

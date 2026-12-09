@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 set_time_limit(300);
 require_once 'validate.php';
 require_once __DIR__ . '/../../includes/connect_endpoint_crontabs.php';
@@ -270,6 +271,7 @@ PROMPT;
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_TIMEOUT, 300);
 
+    wallos_configure_proxy_for($ch);
     $reply = curl_exec($ch);
 
     if (curl_errno($ch)) {

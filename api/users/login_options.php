@@ -14,6 +14,7 @@ require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/api_helpers.php';
 require_once '../../includes/oidc_settings.php';
 require_once '../../includes/instance_config.php';
+require_once '../../includes/registration_offer.php';
 
 if (session_status() === PHP_SESSION_ACTIVE) {
     session_abort();
@@ -25,14 +26,14 @@ $oidc = wallos_get_effective_oidc_configuration($db);
 $sso = $oidc['enabled'] == 1 && $oidc['is_configured'];
 
 $passwordLogin = !($sso && (int) $oidc['settings']['password_login_disabled'] === 1);
-// As login.php decides which of its links to show.
 $admin = wallos_get_admin_settings($db);
 $maxUsers = (int) ($admin['max_users'] ?? 0);
-$full = $maxUsers > 0 && $db->querySingle('SELECT COUNT(id) FROM user') >= $maxUsers;
+// As login.php decides which of its links to show.
+$userCount = (int) $db->querySingle('SELECT COUNT(id) FROM user');
 
 wallos_api_respond(true, 'Login options', [
     'password_login' => $passwordLogin,
     'sso_name' => $sso ? (string) ($oidc['settings']['name'] ?? '') : null,
-    'registration' => $passwordLogin && (int) ($admin['registrations_open'] ?? 0) === 1 && !$full,
+    'registration' => wallos_registration_offered($passwordLogin, (int) ($admin['registrations_open'] ?? 0) === 1, $userCount, $maxUsers),
     'password_reset' => $passwordLogin && !empty($admin['smtp_address']) && !empty($admin['server_url']),
 ]);

@@ -139,10 +139,10 @@ function saveLogo($imageData, $uploadFile, $name, $settings)
         }
         require_once __DIR__ . '/../../includes/gd_background_removal.php';
         $newImage = gdCropTransparent($newImage, 2);
-        imagepng($newImage, $uploadFile);
+        $saved = imagepng($newImage, $uploadFile);
         imagedestroy($newImage);
         unlink($tempFile);
-        return true;
+        return $saved;
     }
     return false;
 }

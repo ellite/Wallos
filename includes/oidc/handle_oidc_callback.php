@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../http_client.php';
 
 require_once __DIR__ . '/../oidc_settings.php';
 
@@ -45,6 +46,7 @@ curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postFields));
 curl_setopt($ch, CURLOPT_POST, true);
 curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/x-www-form-urlencoded']);
 curl_setopt($ch, CURLOPT_RESOLVE, ["{$tokenUrlInfo['host']}:{$tokenUrlInfo['port']}:" . implode(',', $tokenUrlInfo['ips'])]);
+wallos_configure_proxy_for($ch);
 $response = curl_exec($ch);
 $curlErrno = curl_errno($ch);
 $curlError = curl_error($ch);
@@ -72,6 +74,7 @@ curl_setopt($ch, CURLOPT_HTTPHEADER, [
     'Authorization: Bearer ' . $tokenData['access_token']
 ]);
 curl_setopt($ch, CURLOPT_RESOLVE, ["{$userInfoUrlInfo['host']}:{$userInfoUrlInfo['port']}:" . implode(',', $userInfoUrlInfo['ips'])]);
+wallos_configure_proxy_for($ch);
 $response = curl_exec($ch);
 $curlErrno = curl_errno($ch);
 $curlError = curl_error($ch);
