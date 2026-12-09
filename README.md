@@ -29,6 +29,7 @@
       - [Updating](#updating)
     - [Docker](#docker-1)
     - [Docker-Compose](#docker-compose)
+    - [Deploy on NodeRings](#deploy-on-noderings)
 - [Usage](#usage)
 - [Screenshots](#screenshots)
 - [OIDC](#oidc)
@@ -186,6 +187,12 @@ services:
     healthcheck:
       test: ["NONE"]
 ```
+
+### Deploy on NodeRings
+
+[![Deploy on NodeRings](https://noderings.com/badges/deploy-on-noderings.svg)](https://noderings.com/deploy/wallos)
+
+[NodeRings](https://noderings.com) is a VPS marketplace.
 
 ## Usage
 
