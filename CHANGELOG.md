@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.1](https://github.com/ellite/Wallos/compare/v6.0.0...v6.0.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* run each scheduled job once in the Docker image ([#1341](https://github.com/ellite/Wallos/issues/1341), [#1346](https://github.com/ellite/Wallos/issues/1346)) ([#1351](https://github.com/ellite/Wallos/issues/1351)) ([48e5c32](https://github.com/ellite/Wallos/commit/48e5c320ba1c028da0ff91b1b2808b966abf8745))
+
 ## [6.0.0](https://github.com/ellite/Wallos/compare/v5.13.1...v6.0.0) (2026-12-09)
 
 
