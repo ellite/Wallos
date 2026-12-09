@@ -23,13 +23,13 @@ COPY nginx.default.conf /etc/nginx/http.d/default.conf
 RUN rm -rf /var/www/html/nginx.conf && \
     rm -rf /var/www/html/nginx.default.conf
 
-# Copy the custom crontab file
-COPY cronjobs /etc/cron.d/cronjobs
+# Copy the custom crontab file. Not into /etc/cron.d: crond would run it from
+# there as well as from the crontab startup.sh installs, so every job ran twice.
+COPY cronjobs /etc/wallos/cronjobs
 
 # Convert the line endings, allow read access to the cron file, and create cron log folder
-RUN dos2unix /etc/cron.d/cronjobs && \
-    chmod 0644 /etc/cron.d/cronjobs && \
-    /usr/bin/crontab /etc/cron.d/cronjobs && \
+RUN dos2unix /etc/wallos/cronjobs && \
+    chmod 0644 /etc/wallos/cronjobs && \
     mkdir /var/log/cron && \
     chown -R www-data:www-data /var/www/html && \
     chmod +x /var/www/html/startup.sh && \

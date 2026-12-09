@@ -68,7 +68,8 @@ chown -R www-data:www-data /var/www/html/images/uploads/logos
 
 # Install the scheduled jobs on every start, including existing containers.
 # Removing this crontab disables renewal/cancellation reminders and email queues.
-crontab /etc/cron.d/cronjobs
+# It must stay the only copy crond reads.
+crontab /etc/wallos/cronjobs
 
 # Start both PHP-FPM and Nginx
 echo "Launching php-fpm"
