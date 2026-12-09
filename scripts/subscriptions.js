@@ -34,9 +34,14 @@ function getMultiSelection(wrapperId) {
 function setMultiSelection(wrapperId, ids) {
   const { wrapper, list, input } = multiSelectElements(wrapperId);
   const options = list.querySelectorAll("li[role='option']");
-  const wanted = ids.map(String).filter(id => list.querySelector(`li[data-value="${id}"]`));
+  let wanted = ids.map(String).filter(id => list.querySelector(`li[data-value="${id}"]`));
+  // The "none" option, where a list has one, never goes with another.
+  const none = list.querySelector("li[data-none]");
+  if (none && wanted.length > 1) {
+    wanted = wanted.filter(id => id !== none.dataset.value);
+  }
   if (wanted.length === 0 && options.length > 0) {
-    wanted.push(options[0].dataset.value);
+    wanted.push((none || options[0]).dataset.value);
   }
   options.forEach(option => {
     option.setAttribute("aria-selected", wanted.includes(option.dataset.value) ? "true" : "false");
@@ -49,8 +54,11 @@ function setMultiSelection(wrapperId, ids) {
 function toggleMultiOption(wrapperId, option) {
   const current = getMultiSelection(wrapperId);
   const id = option.dataset.value;
-  if (current.includes(id)) {
-    if (current.length === 1) {
+  if (option.hasAttribute("data-none")) {
+    setMultiSelection(wrapperId, [id]);
+  } else if (current.includes(id)) {
+    // Removing the last one falls back to "none"; without such an option it stays.
+    if (current.length === 1 && !option.parentElement.querySelector("li[data-none]")) {
       return;
     }
     setMultiSelection(wrapperId, current.filter(value => value !== id));
@@ -163,6 +171,7 @@ function resetForm() {
   const notifyDaysBefore = document.querySelector("#notify_days_before");
   notifyDaysBefore.disabled = true;
   const replacementSubscriptionIdSelect = document.querySelector("#replacement_subscription_id");
+  excludeFromReplacements(null);
   replacementSubscriptionIdSelect.value = "0";
   const replacementSubscription = document.querySelector(`#replacement_subscritpion`);
   replacementSubscription.classList.add("hide");
@@ -259,7 +268,10 @@ function fillEditFormFields(subscription) {
   }
 
   const replacementSubscriptionIdSelect = document.querySelector("#replacement_subscription_id");
-  replacementSubscriptionIdSelect.value = subscription.replacement_subscription_id ?? 0;
+  excludeFromReplacements(subscription.id);
+  replacementSubscriptionIdSelect.value = subscription.replacement_subscription_id == subscription.id
+    ? 0
+    : subscription.replacement_subscription_id ?? 0;
 
   const replacementSubscription = document.querySelector(`#replacement_subscritpion`);
   if (subscription.inactive) {
@@ -1194,6 +1206,13 @@ function toggleSubMenu(subMenu) {
   }
 }
 
+// A subscription cannot be its own replacement.
+function excludeFromReplacements(id) {
+  document.querySelectorAll("#replacement_subscription_id option").forEach(option => {
+    option.hidden = option.disabled = id !== null && option.value === String(id);
+  });
+}
+
 function toggleReplacementSub() {
   const checkbox = document.getElementById('inactive');
   const replacementSubscription = document.querySelector(`#replacement_subscritpion`);
@@ -1510,7 +1529,14 @@ function autoFillNextPaymentDate(e) {
   const cycle = cycleSelect.value;
   const frequency = Number(frequencySelect.value);
 
-  const nextDate = new Date(startDate.value);
+  // Local midnight: parsing "YYYY-MM-DD" directly would read it as UTC.
+  const [year, month, day] = startDate.value.split('-').map(Number);
+  const nextDate = new Date(year, month - 1, day);
+  // Months are counted from the start date and clamped to the month's length.
+  const addMonths = months => {
+    const lastDay = new Date(year, month - 1 + months + 1, 0).getDate();
+    nextDate.setFullYear(year, month - 1 + months, Math.min(day, lastDay));
+  };
   let safetyCounter = 0;
   const maxIterations = 1000;
 
@@ -1523,10 +1549,10 @@ function autoFillNextPaymentDate(e) {
       nextDate.setDate(nextDate.getDate() + 7 * frequency);
       break;
     case '3': // Months  
-      nextDate.setMonth(nextDate.getMonth() + frequency);
+      addMonths((safetyCounter + 1) * frequency);
       break;
     case '4': // Years
-      nextDate.setFullYear(nextDate.getFullYear() + frequency);
+      addMonths((safetyCounter + 1) * frequency * 12);
       break;
     default:
     }

@@ -357,6 +357,13 @@ $i18n = [
     "export_subscriptions" => "Exportar suscripciones",
     "export_as_json" => "Exportar como JSON",
     "export_as_csv" => "Exportar como CSV",
+    "data_transfer" => "Tus datos",
+    "export_data" => "Exportar datos",
+    "import_data" => "Importar datos",
+    "data_transfer_info" => "El archivo contiene tus suscripciones, categorías, monedas, métodos de pago, miembros del hogar, carpetas, presupuestos y logotipos. La importación lo sustituye todo: lo que tienes ahora se elimina.",
+    "import_data_confirm" => "La importación SUSTITUYE tus datos. Tus suscripciones, categorías, monedas, métodos de pago, miembros del hogar, carpetas y presupuestos actuales se eliminarán permanentemente y se sustituirán por el contenido de este archivo. ¿Continuar?",
+    "import_data_success" => "Importación terminada. Tus datos se han sustituido. Suscripciones importadas: {added}.",
+    "import_data_failed" => "No se ha importado nada.",
     "danger_zone" => "Zona de peligro",
     "delete_account" => "Eliminar cuenta",
     "delete_account_info" => "Al eliminar tu cuenta también se eliminarán todas tus suscripciones y configuraciones.",
@@ -620,6 +627,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Suscripción eliminada correctamente",
     "cannot_open_zip" => "No se pudo crear el archivo de copia de seguridad",
+    "app_sign_in_question" => "¿Permitir que la aplicación Wallos de este dispositivo use la cuenta {name}?",
+    "app_sign_in_warning" => "Permítelo solo si acabas de iniciar sesión desde la aplicación.",
+    "app_sign_in_allow" => "Permitir",
 ];
 
 

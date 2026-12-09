@@ -191,7 +191,7 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     }
     $cycle = $subscription['cycle'];
     $frequency = $subscription['frequency'];
-    $paidThisCycle = isPaidThisCycle($subscription['paid_at'] ?? null, $cycle, $frequency, $subscription['next_payment']);
+    $paidThisCycle = isPaidThisCycle($subscription['paid_at'] ?? null, $cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
     if ($paidStatusFilter === 'paid' && !$paidThisCycle) {
       continue;
     }
@@ -225,7 +225,7 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     $print[$id]['payer_user_ids'] = $payersBySubscription[$id] ?? [];
     $print[$id]['price'] = floatval($subscription['price']);
     $print[$id]['sort_price'] = getSortPrice($subscription['price'], $subscription['currency_id'], $mainCurrencyId, $cycle, $frequency, $settings, $db);
-    $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $subscription['next_payment']);
+    $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
     $print[$id]['inactive'] = $subscription['inactive'];
     $print[$id]['paid_this_cycle'] = $paidThisCycle;
     $print[$id]['url'] = $subscription['url'] ?? "";

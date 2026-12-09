@@ -358,6 +358,13 @@ $i18n = [
     "export_subscriptions" => "Exportar Subscripcions",
     "export_as_json" => "Exportar com JSON",
     "export_as_csv" => "Exportar com CSV",
+    "data_transfer" => "Les teves dades",
+    "export_data" => "Exporta les dades",
+    "import_data" => "Importa les dades",
+    "data_transfer_info" => "El fitxer conté les teves subscripcions, categories, monedes, mètodes de pagament, membres de la llar, carpetes, pressupostos i logotips. La importació ho substitueix tot: el que tens ara s'esborra.",
+    "import_data_confirm" => "La importació SUBSTITUEIX les teves dades. Les subscripcions, categories, monedes, mètodes de pagament, membres de la llar, carpetes i pressupostos actuals s'esborraran permanentment i se substituiran pel contingut d'aquest fitxer. Vols continuar?",
+    "import_data_success" => "Importació acabada. Les teves dades s'han substituït. Subscripcions importades: {added}.",
+    "import_data_failed" => "No s'ha importat res.",
     "danger_zone" => "Zona de perill",
     "delete_account" => "Eliminar compte",
     "delete_account_info" => "Al eliminar el compte també s'eliminaran totes les subscripcions i configuracions.",
@@ -621,6 +628,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Subscripció eliminada correctament",
     "cannot_open_zip" => "No s'ha pogut crear el fitxer de còpia de seguretat",
+    "app_sign_in_question" => "Permetre que l'aplicació Wallos d'aquest dispositiu faci servir el compte {name}?",
+    "app_sign_in_warning" => "Permet-ho només si acabes d'iniciar la sessió des de l'aplicació.",
+    "app_sign_in_allow" => "Permet",
 ];
 
 

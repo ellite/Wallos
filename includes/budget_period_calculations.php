@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/currency_rates.php';
+require_once __DIR__ . '/payment_schedule.php';
 
 if (!function_exists('sanitizeBudgetPeriodType')) {
     function sanitizeBudgetPeriodType($periodType)
@@ -255,7 +256,7 @@ if (!function_exists('shiftSubscriptionOccurrence')) {
             $totalMonths = ((int) $date->format('Y') * 12) + ((int) $date->format('n') - 1) + $step;
             $targetYear = (int) floor($totalMonths / 12);
             $targetMonth = ($totalMonths % 12) + 1;
-            $anchorDay = (int) $anchorDate->format('j');
+            $anchorDay = wallos_anchor_day($subscription['anchor_date'] ?? null, $anchorDate);
 
             return getDateWithClampedDay($targetYear, $targetMonth, $anchorDay);
         }
@@ -263,7 +264,7 @@ if (!function_exists('shiftSubscriptionOccurrence')) {
         if ($cycle === 4) {
             $targetYear = (int) $date->format('Y') + $step;
             $anchorMonth = (int) $anchorDate->format('n');
-            $anchorDay = (int) $anchorDate->format('j');
+            $anchorDay = wallos_anchor_day($subscription['anchor_date'] ?? null, $anchorDate);
 
             return getDateWithClampedDay($targetYear, $anchorMonth, $anchorDay);
         }

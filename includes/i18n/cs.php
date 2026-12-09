@@ -358,6 +358,13 @@ $i18n = [
     "export_subscriptions" => "Exportovat předplatná",
     "export_as_json" => "Exportovat jako JSON",
     "export_as_csv" => "Exportovat jako CSV",
+    "data_transfer" => "Vaše data",
+    "export_data" => "Exportovat data",
+    "import_data" => "Importovat data",
+    "data_transfer_info" => "Soubor obsahuje vaše předplatná, kategorie, měny, platební metody, členy domácnosti, složky, rozpočty a loga. Import to vše nahradí: stávající data budou smazána.",
+    "import_data_confirm" => "Import NAHRADÍ vaše data. Vaše současná předplatná, kategorie, měny, platební metody, členové domácnosti, složky a rozpočty budou trvale smazány a nahrazeny obsahem tohoto souboru. Pokračovat?",
+    "import_data_success" => "Import dokončen. Vaše data byla nahrazena. Importovaná předplatná: {added}.",
+    "import_data_failed" => "Nic nebylo importováno.",
     "danger_zone" => "Nebezpečná zóna",
     "delete_account" => "Odstranit účet",
     "delete_account_info" => "Odstraněním účtu se odstraní také všechna vaše předplatná a nastavení.",
@@ -621,6 +628,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Předplatné bylo úspěšně smazáno",
     "cannot_open_zip" => "Nepodařilo se vytvořit soubor zálohy",
+    "app_sign_in_question" => "Povolit aplikaci Wallos v tomto zařízení používat účet {name}?",
+    "app_sign_in_warning" => "Povolte jen tehdy, pokud jste právě začali přihlášení z aplikace.",
+    "app_sign_in_allow" => "Povolit",
 ];
 
 

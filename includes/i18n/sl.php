@@ -515,6 +515,13 @@ $i18n = [
     "export_subscriptions" => "Izvozi naročnine",
     "export_as_json" => "Izvozi kot JSON",
     "export_as_csv" => "Izvozi kot CSV",
+    "data_transfer" => "Vaši podatki",
+    "export_data" => "Izvozi podatke",
+    "import_data" => "Uvozi podatke",
+    "data_transfer_info" => "Datoteka vsebuje vaše naročnine, kategorije, valute, načine plačila, člane gospodinjstva, mape, proračune in logotipe. Uvoz vse to zamenja: trenutni podatki se izbrišejo.",
+    "import_data_confirm" => "Uvoz ZAMENJA vaše podatke. Trenutne naročnine, kategorije, valute, načini plačila, člani gospodinjstva, mape in proračuni bodo trajno izbrisani in zamenjani z vsebino te datoteke. Nadaljujem?",
+    "import_data_success" => "Uvoz je končan. Vaši podatki so bili zamenjani. Uvožene naročnine: {added}.",
+    "import_data_failed" => "Nič ni bilo uvoženo.",
     "danger_zone" => "Nevarno območje",
     "delete_account" => "Izbriši račun",
     "delete_account_info" => "Z izbrisom računa boste izbrisali tudi vse svoje naročnine in nastavitve.",
@@ -620,6 +627,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Naročnina je bila uspešno izbrisana",
     "cannot_open_zip" => "Datoteke varnostne kopije ni bilo mogoče ustvariti",
+    "app_sign_in_question" => "Ali aplikaciji Wallos v tej napravi dovolite uporabo računa {name}?",
+    "app_sign_in_warning" => "Dovolite samo, če ste prijavo pravkar začeli v aplikaciji.",
+    "app_sign_in_allow" => "Dovoli",
 ];
 
 

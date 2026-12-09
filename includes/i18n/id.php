@@ -358,6 +358,13 @@ $i18n = [
     "export_subscriptions" => "Ekspor Langganan",
     "export_as_json" => "Ekspor sebagai JSON",
     "export_as_csv" => "Ekspor sebagai CSV",
+    "data_transfer" => "Data Anda",
+    "export_data" => "Ekspor data",
+    "import_data" => "Impor data",
+    "data_transfer_info" => "File ini berisi langganan, kategori, mata uang, metode pembayaran, anggota rumah tangga, folder, anggaran, dan logo Anda. Impor mengganti semuanya: data Anda saat ini akan dihapus.",
+    "import_data_confirm" => "Impor MENGGANTI data Anda. Langganan, kategori, mata uang, metode pembayaran, anggota rumah tangga, folder, dan anggaran Anda saat ini akan dihapus permanen dan diganti dengan isi file ini. Lanjutkan?",
+    "import_data_success" => "Impor selesai. Data Anda telah diganti. Langganan yang diimpor: {added}.",
+    "import_data_failed" => "Tidak ada yang diimpor.",
     "danger_zone" => "Zona Berbahaya",
     "delete_account" => "Hapus Akun",
     "delete_account_info" => "Menghapus akun Anda juga akan menghapus semua langganan dan pengaturan Anda.",
@@ -619,6 +626,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Langganan berhasil dihapus",
     "cannot_open_zip" => "Tidak dapat membuat berkas cadangan",
+    "app_sign_in_question" => "Izinkan aplikasi Wallos di perangkat ini memakai akun {name}?",
+    "app_sign_in_warning" => "Izinkan hanya jika Anda baru saja mulai masuk dari aplikasi.",
+    "app_sign_in_allow" => "Izinkan",
 ];
 
 ?>

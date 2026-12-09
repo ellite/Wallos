@@ -10,6 +10,7 @@ require_once '../../includes/logo_fetch.php';
 require_once '../../includes/logo_theme_variant.php';
 require_once '../../includes/logo_cleanup.php';
 require_once '../../includes/subscription_payers.php';
+require_once '../../includes/payment_schedule.php';
 require_once '../../includes/subscription_categories.php';
 
 if (!file_exists('../../images/uploads/logos')) {
@@ -225,7 +226,7 @@ $startDate = $_POST["start_date"];
 $paymentMethodId = $_POST["payment_method_id"];
 $payerIds = parsePayerIds($_POST["payer_user_id"] ?? "");
 $payerUserId = $payerIds[0] ?? null;
-$categoryIds = parsePayerIds($_POST['category_id'] ?? "");
+$categoryIds = withoutNoCategory($db, $userId, parsePayerIds($_POST['category_id'] ?? ""));
 $categoryId = $categoryIds[0] ?? null;
 $folderId = isset($_POST['folder_id']) && $_POST['folder_id'] != "" ? intval($_POST['folder_id']) : null;
 if ($folderId === 0) {
@@ -255,6 +256,11 @@ if ($replacementSubscriptionId == 0 || $inactive == 0) {
     $replacementSubscriptionId = null;
 }
 
+// Nothing replaces itself.
+if ($isEdit && (int) $replacementSubscriptionId === (int) $_POST['id']) {
+    $replacementSubscriptionId = null;
+}
+
 if ($replacementSubscriptionId !== null) {
     $ownerCheck = $db->prepare("SELECT id FROM subscriptions WHERE id = :id AND user_id = :userId");
     $ownerCheck->bindParam(':id', $replacementSubscriptionId, SQLITE3_INTEGER);
@@ -279,6 +285,7 @@ function rejectForeignId($message)
 // The edited subscription itself must belong to the user too. The UPDATE is
 // scoped by user_id and silently changes nothing for a foreign id, but the
 // payer and category links below are rewritten by subscription id alone.
+$previousNextPayment = null;
 if ($isEdit) {
     $editStmt = $db->prepare("SELECT id FROM subscriptions WHERE id = :id AND user_id = :userId");
     $editStmt->bindValue(':id', (int) $_POST['id'], SQLITE3_INTEGER);
@@ -287,6 +294,7 @@ if ($isEdit) {
     if (!$editResult || !$editResult->fetchArray()) {
         rejectForeignId('The specified subscription does not exist or does not belong to you.');
     }
+    $previousNextPayment = $db->querySingle('SELECT next_payment FROM subscriptions WHERE id = ' . (int) $_POST['id']);
 }
 
 $currStmt = $db->prepare("SELECT id FROM currencies WHERE id = :id AND user_id = :userId");
@@ -467,6 +475,7 @@ if ($stmt->execute()) {
     $savedSubscriptionId = $isEdit ? intval($id) : $db->lastInsertRowID();
     saveSubscriptionPayers($db, $savedSubscriptionId, $payerIds);
     saveSubscriptionCategories($db, $savedSubscriptionId, $categoryIds);
+    wallos_save_anchor_date($db, $savedSubscriptionId, $previousNextPayment, $startDate);
 
     // The logo was just replaced: drop the previous files if nothing else uses them.
     if ($isEdit && $logo != "") {

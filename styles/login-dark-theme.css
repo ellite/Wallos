@@ -54,6 +54,7 @@ select {
 }
 
 input[type="button"].secondary-button,
+input[type="submit"].secondary-button,
 button.button.secondary-button,
 a.button.secondary-button {
     background-color: #171B23;
@@ -61,6 +62,7 @@ a.button.secondary-button {
 }
 
 input[type="button"].secondary-button:hover,
+input[type="submit"].secondary-button:hover,
 button.button.secondary-button:hover,
 a.button.secondary-button:hover {
     background-color: #1F2530;

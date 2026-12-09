@@ -18,6 +18,11 @@ It receives the following parameters:
 - oidc_oauth_enabled: (optional) '1' or '0' (enable OIDC login).
 - local_webhook_notifications_allowlist: (optional) comma-separated IP/hosts allowlist.
 - allow_standard_users_local_webhooks: (optional) '1' or '0' (let standard users target allowlisted internal addresses).
+- telegram_bot_token, ntfy_server, ntfy_headers, gotify_server, pushover_token:
+  (optional) the notification services offered to every account.
+
+A secret sent as "********", the way it is read, is left as it is. Settings
+owned by environment variables are not changed.
 
 It returns a JSON object with the following properties:
 - success: whether the request was successful (boolean).
@@ -35,6 +40,7 @@ Example response:
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/ssrf_helper.php';
 require_once '../../includes/oidc_settings.php';
+require_once '../../includes/instance_config.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -100,6 +106,43 @@ if (!$adminSettings) {
     exit;
 }
 
+$instance = wallos_get_effective_admin_configuration($db);
+
+// What was read masked and sent back is not a new secret.
+foreach (wallos_instance_config_secrets() as $secret) {
+    if (($_POST[$secret] ?? null) === '********') {
+        unset($_POST[$secret]);
+    }
+}
+
+foreach (['ntfy_server', 'gotify_server'] as $field) {
+    if (!isset($_POST[$field])) {
+        continue;
+    }
+    $_POST[$field] = trim((string) $_POST[$field]);
+    if ($_POST[$field] !== '' && !preg_match('#^https?://[^/\s]+#i', $_POST[$field])) {
+        echo json_encode([
+            'success' => false,
+            'title' => 'Validation error',
+            'message' => 'Server addresses must start with http:// or https://.'
+        ]);
+        exit;
+    }
+}
+
+if (isset($_POST['encryption']) && !in_array($_POST['encryption'], ['none', 'tls', 'ssl'], true)) {
+    echo json_encode([
+        'success' => false,
+        'title' => 'Validation error',
+        'message' => 'Encryption must be none, tls or ssl.'
+    ]);
+    exit;
+}
+
+if (isset($_POST['local_webhook_notifications_allowlist'])) {
+    $_POST['local_webhook_notifications_allowlist'] = trim(strip_tags((string) $_POST['local_webhook_notifications_allowlist']));
+}
+
 // Validation & Checks
 $registrations_open = isset($_POST['registrations_open']) ? intval($_POST['registrations_open']) : intval($adminSettings['registrations_open']);
 $login_disabled = isset($_POST['login_disabled']) ? intval($_POST['login_disabled']) : intval($adminSettings['login_disabled']);
@@ -126,7 +169,9 @@ if ($login_disabled === 1) {
 }
 
 $require_email_verification = isset($_POST['require_email_verification']) ? intval($_POST['require_email_verification']) : intval($adminSettings['require_email_verification']);
-$server_url = isset($_POST['server_url']) ? trim($_POST['server_url']) : $adminSettings['server_url'];
+$server_url = isset($instance['managed_fields']['server_url'])
+    ? $instance['settings']['server_url']
+    : trim($_POST['server_url'] ?? (string) $adminSettings['server_url']);
 
 if ($require_email_verification === 1 && empty($server_url)) {
     echo json_encode([
@@ -181,8 +226,16 @@ $columnsMap = [
     'update_notification' => SQLITE3_INTEGER,
     'oidc_oauth_enabled' => SQLITE3_INTEGER,
     'local_webhook_notifications_allowlist' => SQLITE3_TEXT,
-    'allow_standard_users_local_webhooks' => SQLITE3_INTEGER
+    'allow_standard_users_local_webhooks' => SQLITE3_INTEGER,
+    'telegram_bot_token' => SQLITE3_TEXT,
+    'ntfy_server' => SQLITE3_TEXT,
+    'ntfy_headers' => SQLITE3_TEXT,
+    'gotify_server' => SQLITE3_TEXT,
+    'pushover_token' => SQLITE3_TEXT
 ];
+
+// As on the admin page, what the environment owns is not written.
+$columnsMap = array_diff_key($columnsMap, $instance['managed_fields']);
 
 if (wallos_get_effective_ssrf_allowlist($db)['is_managed']) {
     unset($columnsMap['local_webhook_notifications_allowlist']);

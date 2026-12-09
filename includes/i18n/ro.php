@@ -358,6 +358,13 @@ $i18n = [
     "export_subscriptions" => "Export Abonamente",
     "export_as_json" => "Export ca JSON",
     "export_as_csv" => "Export ca CSV",
+    "data_transfer" => "Datele tale",
+    "export_data" => "Exportă datele",
+    "import_data" => "Importă date",
+    "data_transfer_info" => "Fișierul conține abonamentele, categoriile, monedele, metodele de plată, membrii gospodăriei, dosarele, bugetele și siglele tale. Importul le înlocuiește pe toate: ceea ce ai acum se șterge.",
+    "import_data_confirm" => "Importul ÎNLOCUIEȘTE datele tale. Abonamentele, categoriile, monedele, metodele de plată, membrii gospodăriei, dosarele și bugetele actuale vor fi șterse definitiv și înlocuite cu conținutul acestui fișier. Continui?",
+    "import_data_success" => "Import finalizat. Datele tale au fost înlocuite. Abonamente importate: {added}.",
+    "import_data_failed" => "Nu s-a importat nimic.",
     "danger_zone" => "Zona periculoasă",
     "delete_account" => "Șterge cont",
     "delete_account_info" => "Ștergerea contului va șterge și toate abonamentele și setările.",
@@ -621,6 +628,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Abonamentul a fost șters cu succes",
     "cannot_open_zip" => "Fișierul de backup nu a putut fi creat",
+    "app_sign_in_question" => "Permiți aplicației Wallos de pe acest dispozitiv să folosească contul {name}?",
+    "app_sign_in_warning" => "Permite doar dacă tocmai ai început autentificarea din aplicație.",
+    "app_sign_in_allow" => "Permite",
 ];
 
 

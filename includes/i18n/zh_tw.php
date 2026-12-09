@@ -358,6 +358,13 @@ $i18n = [
     "export_subscriptions" => "匯出訂閱資料",
     "export_as_json" => "匯出為 JSON",
     "export_as_csv" => "匯出為 CSV",
+    "data_transfer" => "您的資料",
+    "export_data" => "匯出資料",
+    "import_data" => "匯入資料",
+    "data_transfer_info" => "此檔案包含您的訂閱、分類、貨幣、付款方式、家庭成員、資料夾、預算和標誌。匯入會取代所有這些內容：現有資料將被刪除。",
+    "import_data_confirm" => "匯入會取代您的資料。您目前的訂閱、分類、貨幣、付款方式、家庭成員、資料夾和預算將被永久刪除，並以此檔案的內容取代。是否繼續？",
+    "import_data_success" => "匯入完成，您的資料已被取代。已匯入的訂閱：{added}。",
+    "import_data_failed" => "未匯入任何內容。",
     "danger_zone" => "危險區域",
     "delete_account" => "刪除帳號",
     "delete_account_info" => "刪除帳號將同時刪除所有訂閱和設定，此動作無法復原。",
@@ -621,6 +628,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "訂閱已成功刪除",
     "cannot_open_zip" => "無法建立備份檔案",
+    "app_sign_in_question" => "要允許此裝置上的 Wallos 應用程式使用帳戶 {name} 嗎？",
+    "app_sign_in_warning" => "只有在您剛從應用程式開始登入時才允許。",
+    "app_sign_in_allow" => "允許",
 ];
 
 

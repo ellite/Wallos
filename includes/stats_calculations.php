@@ -110,7 +110,7 @@ $totalSavingsPerMonth = 0;
 $totalCostsInReplacementsPerMonth = 0;
 
 $statsSubtitleParts = [];
-$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew FROM subscriptions";
+$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew, anchor_date FROM subscriptions";
 $conditions = [];
 $params = [];
 
@@ -402,7 +402,7 @@ if ($usesMultipleCurrencies) {
     }
 }
 
-$query = "SELECT * FROM total_yearly_cost WHERE user_id = :userId";
+$query = "SELECT * FROM total_yearly_cost WHERE user_id = :userId ORDER BY date";
 $stmt = $db->prepare($query);
 $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
 $result = $stmt->execute();
@@ -411,7 +411,8 @@ $totalMonthlyCostDataPoints = [];
 while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     $totalMonthlyCostDataPoints[] = [
         "label" => html_entity_decode($row['date']),
-        "y" => round($row['cost'] / 12, 2),
+        // Recorded in whatever the main currency was that day.
+        "y" => round(getPriceConverted($row['cost'], (int) $row['currency'], $db, $userId) / 12, 2),
     ];
 }
 

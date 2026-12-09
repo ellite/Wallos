@@ -358,6 +358,13 @@ $i18n = [
     "export_subscriptions" => "Eksportér abonnementer",
     "export_as_json" => "Eksportér som JSON",
     "export_as_csv" => "Eksportér som CSV",
+    "data_transfer" => "Dine data",
+    "export_data" => "Eksportér data",
+    "import_data" => "Importér data",
+    "data_transfer_info" => "Filen indeholder dine abonnementer, kategorier, valutaer, betalingsmetoder, husstandsmedlemmer, mapper, budgetter og logoer. Import erstatter det hele: det, du har nu, slettes.",
+    "import_data_confirm" => "Import ERSTATTER dine data. Dine nuværende abonnementer, kategorier, valutaer, betalingsmetoder, husstandsmedlemmer, mapper og budgetter slettes permanent og erstattes med indholdet af denne fil. Vil du fortsætte?",
+    "import_data_success" => "Importen er færdig. Dine data er erstattet. Importerede abonnementer: {added}.",
+    "import_data_failed" => "Intet blev importeret.",
     "danger_zone" => "Farezone",
     "delete_account" => "Slet konto",
     "delete_account_info" => "Sletning af din konto sletter også alle dine abonnementer og indstillinger.",
@@ -620,5 +627,8 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Abonnementet blev slettet",
     "cannot_open_zip" => "Sikkerhedskopifilen kunne ikke oprettes",
+    "app_sign_in_question" => "Må Wallos-appen på denne enhed bruge kontoen {name}?",
+    "app_sign_in_warning" => "Tillad kun, hvis du lige har startet login fra appen.",
+    "app_sign_in_allow" => "Tillad",
 ];
 ?>

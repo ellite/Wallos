@@ -23,3 +23,8 @@ wallos_test('price histogram counts endpoints, small values and outliers without
     }
     assert_same([['label'=>'2', 'y'=>1]], wallos_price_histogram([null, 'bad', -1, INF, NAN, 2]), 'invalid values omitted');
 });
+
+wallos_test('the cost projection starts at midnight, so payments due on the 1st are counted', function () {
+    $source = file_get_contents(WALLOS_ROOT . '/includes/stats_extra_calculations.php');
+    assert_true(strpos($source, "new DateTime('first day of next month midnight')") !== false, 'no time of day');
+});
