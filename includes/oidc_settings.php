@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/http_client.php';
 
 function wallos_get_oidc_defaults()
 {
@@ -104,6 +105,7 @@ function wallos_fetch_oidc_discovery_document($issuer)
     curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
     curl_setopt($ch, CURLOPT_MAXREDIRS, 3);
     curl_setopt($ch, CURLOPT_HTTPHEADER, ['Accept: application/json']);
+    wallos_configure_proxy_for($ch);
     $response = curl_exec($ch);
     $httpCode = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $curlError = curl_error($ch);
