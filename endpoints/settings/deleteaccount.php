@@ -150,6 +150,11 @@ if ($userIdToDelete == 1 || $userIdToDelete != $userId) {
     $stmt->bindValue(':id', $userIdToDelete, SQLITE3_INTEGER);
     $result = $stmt->execute();
 
+    // Delete sign-in codes waiting for the app
+    $stmt = $db->prepare('DELETE FROM app_sign_in_codes WHERE user_id = :id');
+    $stmt->bindValue(':id', $userId, SQLITE3_INTEGER);
+    $result = $stmt->execute();
+
     // Delete password reset tokens
     $stmt = $db->prepare('DELETE FROM password_resets WHERE user_id = :id');
     $stmt->bindValue(':id', $userIdToDelete, SQLITE3_INTEGER);
@@ -218,6 +223,12 @@ if ($userIdToDelete == 1 || $userIdToDelete != $userId) {
     foreach (array_unique(array_filter($logoFilesToCheck)) as $logoFile) {
         deleteLogoFileIfUnused($db, $logoFile, '../../images/uploads/logos/');
     }
+
+    // End the session here rather than relying on the page to visit
+    // logout.php: a kept cookie must not outlive the account it belonged to.
+    $_SESSION = [];
+    session_destroy();
+    setcookie('wallos_login', '', time() - 3600);
 
     die(json_encode([
         "success" => true,

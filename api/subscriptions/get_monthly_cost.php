@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/../../includes/inputvalidation.php";
+require_once __DIR__ . "/../../includes/payment_schedule.php";
 /*
 This API Endpoint accepts both POST and GET requests.
 It receives the following parameters:
@@ -132,11 +133,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
             $units = [1 => 'days', 2 => 'weeks', 3 => 'months', 4 => 'years'];
             $incrementString = '+' . (int)$frequency . ' ' . $units[$cycle];
             $decrementString = '-' . (int)$frequency . ' ' . $units[$cycle];
+            $monthStep = [3 => 1, 4 => 12][$cycle] ?? 0;
+            $anchorDay = wallos_anchor_day($subscription['anchor_date'] ?? null, new DateTime($subscription['next_payment']));
+            $shift = fn($from, $direction) => $monthStep > 0
+                ? wallos_add_months((new DateTime())->setTimestamp($from), $direction * $monthStep * (int)$frequency, $anchorDay)->getTimestamp()
+                : strtotime($direction > 0 ? $incrementString : $decrementString, $from);
             $startDate = $nextPaymentDate;
             $safety = 0;
             while ($startDate > $startOfMonth) {
                 $previous = $startDate;
-                $startDate = strtotime($decrementString, $startDate);
+                $startDate = $shift($startDate, -1);
                 if ($startDate === false || $startDate >= $previous || ++$safety > 10000) {
                     continue 2;
                 }
@@ -162,7 +168,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
                 break;
             }
             $previous = $date;
-            $date = strtotime($incrementString, $date);
+            $date = $shift($date, 1);
             if ($date === false || $date <= $previous || ++$safety > 10000) {
                 continue 2;
             }

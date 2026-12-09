@@ -179,7 +179,7 @@ switch ($widgetId) {
             if (strtotime($sub['next_payment']) >= strtotime('today')) {
                 continue;
             }
-            if (isPaidThisCycle($sub['paid_at'] ?? null, $sub['cycle'] ?? null, $sub['frequency'] ?? null, $sub['next_payment'])) {
+            if (isPaidThisCycle($sub['paid_at'] ?? null, $sub['cycle'] ?? null, $sub['frequency'] ?? null, $sub['next_payment'], $sub['anchor_date'] ?? null)) {
                 continue;
             }
             $items[] = [

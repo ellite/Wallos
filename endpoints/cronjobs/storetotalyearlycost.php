@@ -61,6 +61,15 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         $totalYearlyCost += $price;
     }
 
+    // One record a day: running the job again replaces it.
+    $stmt = $db->prepare("DELETE FROM total_yearly_cost WHERE user_id = :userId AND date = :date");
+    $stmt->bindParam(':userId', $userId, SQLITE3_INTEGER);
+    $stmt->bindParam(':date', $currentDateString, SQLITE3_TEXT);
+    if (!$stmt->execute()) {
+        echo "Error replacing total yearly cost for user " . $userId . "<br />\n";
+        continue;
+    }
+
     $query = "INSERT INTO total_yearly_cost (user_id, date, cost, currency) VALUES (:userId, :date, :cost, :currency)";
     $stmt = $db->prepare($query);
     $stmt->bindParam(':userId', $userId, SQLITE3_INTEGER);

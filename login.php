@@ -66,6 +66,7 @@ if ($adminRow['login_disabled'] == 1) {
         $_SESSION['loggedin'] = true;
         $_SESSION['main_currency'] = $main_currency;
         $_SESSION['userId'] = $userId;
+        wallos_session_bind_credentials($db);
         setcookie('language', $language, [
             'expires' => $cookieExpire,
             'samesite' => 'Lax'
@@ -144,16 +145,7 @@ if ($oidcEnabled) {
     $state = bin2hex(random_bytes(16));
     $_SESSION['oidc_state'] = $state;
 
-    // Build the OIDC authorization URL
-    $params = http_build_query([
-        'response_type' => 'code',
-        'client_id' => $oidcSettings['client_id'],
-        'redirect_uri' => $oidcSettings['redirect_url'],
-        'scope' => $oidcSettings['scopes'],
-        'state' => $state,
-    ]);
-
-    $oidc_auth_url = rtrim($oidcSettings['authorization_url'], '?') . '?' . $params;
+    $oidc_auth_url = wallos_oidc_authorization_url($oidcSettings, $state);
 }
 
 $loginFailed = false;
@@ -237,6 +229,7 @@ if (isset($_POST['username']) && isset($_POST['password']) && $password_login_di
                 $_SESSION['loggedin'] = true;
                 $_SESSION['main_currency'] = $main_currency;
                 $_SESSION['userId'] = $userId;
+                wallos_session_bind_credentials($db);
                 setcookie('language', $language, [
                     'expires' => $cookieExpire,
                     'samesite' => 'Lax'

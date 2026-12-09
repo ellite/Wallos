@@ -7,6 +7,8 @@ require_once '../../includes/frankfurter.php';
 require_once '../../includes/allratestoday.php';
 require_once '../../includes/default_names.php';
 require_once '../../includes/local_password.php';
+require_once '../../includes/session_identity.php';
+require_once '../../includes/currency_rates.php';
 
 if (!file_exists('../../images/uploads/logos')) {
     mkdir('../../images/uploads/logos', 0777, true);
@@ -28,8 +30,10 @@ function update_exchange_rate($db, $userId)
             $provider = $row['provider'];
 
             $codes = "";
-            $query = "SELECT id, name, symbol, code FROM currencies";
-            $result = $db->query($query);
+            // This account's currencies only, as the other rate refreshes do.
+            $stmt = $db->prepare("SELECT code FROM currencies WHERE user_id = :userId");
+            $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+            $result = $stmt->execute();
             while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                 $codes .= $row['code'] . ",";
             }
@@ -368,6 +372,10 @@ if (
         $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
         $stmt->bindValue(':token', $keepToken, SQLITE3_TEXT);
         $stmt->execute();
+
+        // Every other signed-in session is ended by the new credential stamp;
+        // this one is re-stamped so the person who changed it stays in.
+        wallos_session_bind_credentials($db);
     }
 
     if ($result) {
@@ -385,6 +393,7 @@ if (
         $_SESSION['main_currency'] = $main_currency;
 
         if ($main_currency != $mainCurrencyId) {
+            wallos_rebase_currency_rates($db, $userId, (int) $main_currency);
             update_exchange_rate($db, $userId);
         }
 

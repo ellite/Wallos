@@ -21,7 +21,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     $cycles[$cycleId] = $row;
 }
 
-$query = "SELECT id, next_payment, frequency, cycle FROM subscriptions WHERE next_payment < :currentDate AND auto_renew = 1 AND inactive = 0 AND cycle IN (1, 2, 3, 4)";
+$query = "SELECT id, next_payment, frequency, cycle, anchor_date FROM subscriptions WHERE next_payment < :currentDate AND auto_renew = 1 AND inactive = 0 AND cycle IN (1, 2, 3, 4)";
 $stmt = $db->prepare($query);
 $stmt->bindValue(':currentDate', $currentDate->format('Y-m-d'));
 $result = $stmt->execute();
@@ -29,12 +29,14 @@ $result = $stmt->execute();
 while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     $subscriptionId = $row['id'];
     try {
-        $nextPaymentDate = wallos_advance_payment($row['next_payment'], $row['frequency'], $row['cycle'], $currentDate);
+        $nextPaymentDate = wallos_advance_payment($row['next_payment'], $row['frequency'], $row['cycle'], $currentDate, false, $row['anchor_date']);
     // Update the subscription's next_payment date
-    $updateQuery = "UPDATE subscriptions SET next_payment = :nextPaymentDate WHERE id = :subscriptionId";
+    $anchorDate = wallos_current_anchor($row['anchor_date'], $row['next_payment']);
+    $updateQuery = "UPDATE subscriptions SET next_payment = :nextPaymentDate, anchor_date = :anchorDate WHERE id = :subscriptionId";
     $updateStmt = $db->prepare($updateQuery);
     $updateStmt->bindValue(':nextPaymentDate', $nextPaymentDate->format('Y-m-d'));
     $updateStmt->bindValue(':subscriptionId', $subscriptionId);
+    $updateStmt->bindValue(':anchorDate', $anchorDate);
     $updateStmt->execute();
     } catch (Throwable $e) {
         error_log('Skipping subscription ' . $subscriptionId . ': ' . $e->getMessage());

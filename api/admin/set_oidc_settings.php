@@ -125,6 +125,11 @@ $incomingMapping = [
     'require_email_verified' => isset($_POST['require_email_verified']) ? intval($_POST['require_email_verified']) : null,
 ];
 
+// The mask is not a new secret.
+if ($incomingMapping['client_secret'] === '********') {
+    $incomingMapping['client_secret'] = null;
+}
+
 // Merge if not managed by environment
 $hasConfigChange = false;
 foreach ($incomingMapping as $field => $value) {

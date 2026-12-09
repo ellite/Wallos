@@ -122,6 +122,20 @@ function wallos_fetch_oidc_discovery_document($issuer)
     return [$document, null];
 }
 
+/** Where to send the browser to sign in at the provider. */
+function wallos_oidc_authorization_url($settings, $state)
+{
+    $params = http_build_query([
+        'response_type' => 'code',
+        'client_id' => $settings['client_id'],
+        'redirect_uri' => $settings['redirect_url'],
+        'scope' => $settings['scopes'],
+        'state' => $state,
+    ]);
+
+    return rtrim($settings['authorization_url'], '?') . '?' . $params;
+}
+
 function wallos_get_effective_oidc_configuration($db)
 {
     $settings = wallos_get_db_oidc_settings($db);

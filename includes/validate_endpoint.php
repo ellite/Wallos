@@ -10,14 +10,21 @@
 // indistinguishable from a save that went through until somebody looks at the
 // JSON. The body is unchanged, so every caller that reads it keeps working.
 
-require_once __DIR__ . '/../libs/csrf.php';
-
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     // 405: the endpoint exists, the method does not belong to it.
     http_response_code(405);
     echo json_encode(["success" => false, "message" => "Invalid request method"]);
     exit;
 }
+
+// The API runs some web endpoints after authenticating the API key itself, in
+// includes/api_bridge.php. There is no browser session there to forge a request
+// from. Ahead of csrf.php, which would start one.
+if (defined('WALLOS_API_BRIDGE')) {
+    return;
+}
+
+require_once __DIR__ . '/../libs/csrf.php';
 
 $csrf = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
 if (!verify_csrf_token($csrf)) {

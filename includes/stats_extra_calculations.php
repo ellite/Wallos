@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/price_histogram.php';
+require_once __DIR__ . '/payment_schedule.php';
 // Wallos v5 — additional statistics for stats.php.
 // Requires stats_calculations.php to have run first ($subscriptions, $db, $userId, $userData, $i18n, $lang).
 // All monetary values are converted to the main currency. Lifetime figures assume current prices.
@@ -22,7 +23,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
 
 // 12 projection buckets, starting next month
 $projectionBuckets = [];
-$projectionStart = new DateTime('first day of next month');
+$projectionStart = new DateTime('first day of next month midnight');
 $projectionEnd = (clone $projectionStart)->modify('+12 months');
 for ($i = 0; $i < 12; $i++) {
     $bucketDate = (clone $projectionStart)->modify("+$i months");
@@ -98,6 +99,9 @@ if (isset($subscriptions)) {
             $paymentTimestamp = strtotime($subscription['next_payment'] ?? '');
             if ($paymentTimestamp !== false && isset($cycleStepUnits[$cycle])) {
                 $paymentDate = (new DateTime())->setTimestamp($paymentTimestamp);
+                $firstPayment = clone $paymentDate;
+                $monthStep = [3 => 1, 4 => 12][$cycle] ?? 0;
+                $anchorDay = wallos_anchor_day($subscription['anchor_date'] ?? null, $firstPayment);
                 $safety = 0;
                 while ($paymentDate < $projectionEnd && $safety < 1000) {
                     if ($paymentDate >= $projectionStart) {
@@ -106,8 +110,12 @@ if (isset($subscriptions)) {
                             $projectionBuckets[$bucketKey]['total'] += $convertedPrice;
                         }
                     }
-                    $paymentDate->modify("+{$frequency} {$cycleStepUnits[$cycle]}");
                     $safety++;
+                    if ($monthStep > 0) {
+                        $paymentDate = wallos_add_months($firstPayment, $safety * $monthStep * $frequency, $anchorDay);
+                    } else {
+                        $paymentDate->modify("+{$frequency} {$cycleStepUnits[$cycle]}");
+                    }
                 }
             }
 

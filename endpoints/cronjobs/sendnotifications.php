@@ -104,7 +104,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
     $userLanguage = resolve_language($userToNotify['language'] ?? 'en');
     require __DIR__ . '/../../includes/i18n/' . $userLanguage . '.php';
     if (php_sapi_name() !== 'cli') {
-        echo "For user: " . $userToNotify['username'] . "<br /><br />";
+        echo "For user: " . htmlspecialchars((string) $userToNotify['username'], ENT_QUOTES, 'UTF-8', false) . "<br /><br />";
     }
 
     $days = 1;
@@ -365,7 +365,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
         $activeBudgetPeriod = getActiveBudgetPeriod($currentDate, $budgetPeriodType, $budgetPeriodAnchorDate, $budgetPeriodSecondDay);
         $isPeriodStart = $activeBudgetPeriod['start']->format('Y-m-d') === $currentDate->format('Y-m-d');
 
-        $query = "SELECT price, currency_id, next_payment, cycle, frequency, inactive, auto_renew FROM subscriptions WHERE user_id = :userId AND inactive = 0";
+        $query = "SELECT price, currency_id, next_payment, cycle, frequency, inactive, auto_renew, anchor_date FROM subscriptions WHERE user_id = :userId AND inactive = 0";
         $stmt = $db->prepare($query);
         $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
         $result = $stmt->execute();
@@ -512,7 +512,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         // A payer without an address is skipped, except the primary
                         // ones, who have always fallen back to the account's email.
                         if (empty($user['email']) && isset($notifyOtherPayers[$payerUserId]) && !isset($notify[$payerUserId])) {
-                            echo "No email set for " . ($user['name'] ?? $payerUserId) . ", skipped.<br />";
+                            echo "No email set for " . htmlspecialchars((string) ($user['name'] ?? $payerUserId), ENT_QUOTES, 'UTF-8', false) . ", skipped.<br />";
                             continue;
                         }
 
