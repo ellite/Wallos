@@ -38,6 +38,8 @@ Example response:
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/demo_mode.php';
+wallos_api_refuse_in_demo_mode();
 require_once '../../includes/ssrf_helper.php';
 require_once '../../includes/oidc_settings.php';
 require_once '../../includes/instance_config.php';

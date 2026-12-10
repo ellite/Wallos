@@ -6,6 +6,8 @@
 */
 
 require_once __DIR__ . '/connect_endpoint.php';
+require_once __DIR__ . '/demo_mode.php';
+wallos_api_refuse_in_demo_mode();
 
 header('Content-Type: application/json; charset=UTF-8');
 

@@ -16,6 +16,8 @@ removed_subscriptions and notes.
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/demo_mode.php';
+wallos_api_refuse_in_demo_mode();
 require_once '../../includes/api_helpers.php';
 require_once '../../includes/user_data_transfer.php';
 
