@@ -1,6 +1,7 @@
 <?php
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
+require_once __DIR__ . '/../../includes/http_client.php';
 
 $postData = file_get_contents("php://input");
 $data = json_decode($postData, true);
@@ -27,15 +28,16 @@ function sc_send($text, $desp = '', $key = '') {
         $url = "https://sctapi.ftqq.com/{$key}.send";
     }
 
-    $opts = array('http' => array(
-        'method'  => 'POST',
-        'header'  => 'Content-type: application/x-www-form-urlencoded',
-        'content' => $postdata,
-        'timeout' => 15
-    ));
-
-    $context = stream_context_create($opts);
-    $result = @file_get_contents($url, false, $context);
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $postdata,
+        CURLOPT_HTTPHEADER => ['Content-type: application/x-www-form-urlencoded'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 15,
+    ]);
+    wallos_configure_proxy_for($ch);
+    $result = curl_exec($ch);
     return $result !== false ? $result : '';
 }
 
