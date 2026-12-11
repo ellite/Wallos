@@ -9,6 +9,7 @@ require_once __DIR__ . '/../../includes/connect_endpoint_crontabs.php';
 require_once __DIR__ . '/../../includes/ssrf_helper.php';
 require_once __DIR__ . '/../../includes/webhook_helper.php';
 require_once __DIR__ . '/../../includes/webpush_helper.php';
+require_once __DIR__ . '/../../includes/serverchan_helper.php';
 require_once __DIR__ . '/../../includes/instance_config.php';
 
 require __DIR__ . '/../../libs/PHPMailer/PHPMailer.php';
@@ -1050,39 +1051,17 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         continue;
                     }
 
-                    // Build Serverchan request
-                    $postdata = http_build_query(array('text' => $title, 'desp' => $message));
-
-                    $sendkey = $serverchan['sendkey'];
-                    if (strpos($sendkey, 'sctp') === 0) {
-                        preg_match('/^sctp(\d+)t/', $sendkey, $matches);
-                        $num = $matches[1] ?? '';
-                        $url = "https://{$num}.push.ft07.com/send/{$sendkey}.send";
-                    } else {
-                        $url = "https://sctapi.ftqq.com/{$sendkey}.send";
+                    // Build and send Serverchan request
+                    try {
+                        $result = serverchan_send($title, $message, $serverchan['sendkey']);
+                    } catch (\InvalidArgumentException $e) {
+                        echo "Error sending Serverchan notifications: " . $e->getMessage() . "<br />";
+                        continue;
                     }
 
-                    $ch = curl_init();
-                    curl_setopt($ch, CURLOPT_URL, $url);
-                    curl_setopt($ch, CURLOPT_POST, 1);
-                    curl_setopt($ch, CURLOPT_POSTFIELDS, $postdata);
-                    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                        'Content-Type: application/x-www-form-urlencoded'
-                    ]);
-                    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-                    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
-                    curl_setopt($ch, CURLOPT_TIMEOUT, 15);
-
-                    wallos_configure_proxy_for($ch);
-                    $response = curl_exec($ch);
-                    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-
-                    if ($response === false || $httpCode >= 400) {
-                        $errorMessage = $response === false ? curl_error($ch) : $httpCode;
-                        unset($ch);
-                        echo "Error sending Serverchan notifications: " . $errorMessage . "<br />";
+                    if (!$result['ok']) {
+                        echo "Error sending Serverchan notifications: " . $result['error'] . "<br />";
                     } else {
-                        unset($ch);
                         echo "Serverchan Notifications sent<br />";
                     }
                 }
