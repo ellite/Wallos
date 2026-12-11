@@ -20,10 +20,12 @@ For 'add' and 'edit' actions (all optional for 'edit'):
   (payer_user_id[]=1&payer_user_id[]=2) when the subscription is shared. The first one is the primary payer.
 - category_id: the category ID (integer), or several IDs separated by commas (1,2) / as an array
   (category_id[]=1&category_id[]=2) when the subscription belongs to more than one. The first one is the primary category.
+- folder_id: the folder ID (integer); empty or 0 for none.
 - notes: subscription notes (string, Markdown supported).
 - url: subscription URL (string).
 - logo_url: an image URL to download as the logo (string).
 - logo: direct image file upload for the logo.
+- remove_logo: for 'edit', 1 to leave the subscription without a logo (ignored when a new one is sent).
 - notify / notifications: whether to send payment notifications (1 or 0).
 - notify_days_before: how many days before to send notification (integer).
 - inactive: whether the subscription is inactive (1 or 0).
@@ -55,6 +57,7 @@ require_once '../../includes/logo_fetch.php';
 require_once '../../includes/logo_theme_variant.php';
 require_once '../../includes/subscription_payers.php';
 require_once '../../includes/subscription_categories.php';
+require_once '../../includes/payment_schedule.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -322,6 +325,24 @@ function generateLogoThemeVariant($logo, $removeBackgroundEnabled)
     return [$logoTextColor, $logoVariant];
 }
 
+function requireOwnFolder($db, $userId, $folderId)
+{
+    if ($folderId === null) {
+        return;
+    }
+    $stmt = $db->prepare("SELECT id FROM folders WHERE id = :id AND user_id = :userId");
+    $stmt->bindValue(':id', $folderId, SQLITE3_INTEGER);
+    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    if (!$stmt->execute()->fetchArray()) {
+        echo json_encode([
+            'success' => false,
+            'title' => 'Invalid folder ID',
+            'message' => 'The specified folder does not exist or does not belong to you.'
+        ]);
+        exit;
+    }
+}
+
 switch ($action) {
     case 'add':
         $name = $_POST['name'] ?? null;
@@ -339,11 +360,15 @@ switch ($action) {
         $autoRenew = ($autoRenew === '0' || $autoRenew === 0) ? 0 : 1;
 
         $paymentMethodId = $_POST['payment_method_id'] ?? null;
+        if ($paymentMethodId === '') {
+            $paymentMethodId = null;
+        }
         $payerIds = parsePayerIds($_POST['payer_user_id'] ?? []);
         $payerUserId = $payerIds[0] ?? null;
-        $categoryIds = parsePayerIds($_POST['category_id'] ?? []);
+        $categoryIds = withoutNoCategory($db, $userId, parsePayerIds($_POST['category_id'] ?? []));
         $categoryId = $categoryIds[0] ?? null;
         
+        $folderId = intval($_POST['folder_id'] ?? 0) ?: null;
         $notes = isset($_POST['notes']) ? validate_markdown($_POST['notes']) : '';
         $url = isset($_POST['url']) ? validate($_POST['url']) : '';
         
@@ -461,6 +486,8 @@ switch ($action) {
             exit;
         }
 
+        requireOwnFolder($db, $userId, $folderId);
+
         // Payment Method
         if ($paymentMethodId !== null) {
             $paymentMethodId = intval($paymentMethodId);
@@ -522,12 +549,12 @@ switch ($action) {
                             name, logo, price, currency_id, next_payment, cycle, frequency, notes,
                             payment_method_id, payer_user_id, category_id, notify, inactive, url,
                             notify_days_before, user_id, cancellation_date, replacement_subscription_id,
-                            auto_renew, start_date, logo_text_color, logo_variant
+                            auto_renew, start_date, logo_text_color, logo_variant, folder_id
                         ) VALUES (
                             :name, :logo, :price, :currencyId, :nextPayment, :cycle, :frequency, :notes,
                             :paymentMethodId, :payerUserId, :categoryId, :notify, :inactive, :url,
                             :notifyDaysBefore, :userId, :cancellationDate, :replacement_subscription_id,
-                            :autoRenew, :startDate, :logoTextColor, :logoVariant
+                            :autoRenew, :startDate, :logoTextColor, :logoVariant, :folderId
                         )";
         $stmtInsert = $db->prepare($sqlInsert);
         $stmtInsert->bindParam(':name', $name, SQLITE3_TEXT);
@@ -552,11 +579,14 @@ switch ($action) {
         $stmtInsert->bindParam(':replacement_subscription_id', $replacementSubscriptionId, SQLITE3_INTEGER);
         $stmtInsert->bindParam(':autoRenew', $autoRenew, SQLITE3_INTEGER);
         $stmtInsert->bindParam(':startDate', $startDate, SQLITE3_TEXT);
+        $stmtInsert->bindParam(':folderId', $folderId, SQLITE3_INTEGER);
 
         if ($stmtInsert->execute()) {
             $newSubscriptionId = $db->lastInsertRowID();
             saveSubscriptionPayers($db, $newSubscriptionId, $payerIds);
             saveSubscriptionCategories($db, $newSubscriptionId, $categoryIds);
+            // The defaulted start date (today) says nothing about the billing day.
+            wallos_save_anchor_date($db, $newSubscriptionId, null, $_POST['start_date'] ?? null);
             $addResponse = [
                 'success' => true,
                 'title' => 'Subscription added',
@@ -647,8 +677,14 @@ switch ($action) {
         $categoryIds = null;
         $categoryId = $subscription['category_id'];
         if (isset($_POST['category_id'])) {
-            $categoryIds = parsePayerIds($_POST['category_id']);
+            $categoryIds = withoutNoCategory($db, $userId, parsePayerIds($_POST['category_id']));
             $categoryId = $categoryIds[0] ?? null;
+        }
+
+        $folderId = $subscription['folder_id'];
+        if (isset($_POST['folder_id'])) {
+            $folderId = intval($_POST['folder_id']) ?: null;
+            requireOwnFolder($db, $userId, $folderId);
         }
 
         $notes = isset($_POST['notes']) ? validate_markdown($_POST['notes']) : $subscription['notes'];
@@ -831,6 +867,11 @@ switch ($action) {
             }
         }
 
+        if (!$logoChanged && $logoUrl === "" && empty($_FILES['logo']['name']) && ($_POST['remove_logo'] ?? '') === '1') {
+            $logo = '';
+            $logoChanged = true;
+        }
+
         if ($logoChanged) {
             [$logoTextColor, $logoVariant] = generateLogoThemeVariant($logo, $removeBackgroundEnabled);
         }
@@ -857,7 +898,8 @@ switch ($action) {
                             url = :url,
                             notify_days_before = :notifyDaysBefore,
                             cancellation_date = :cancellationDate,
-                            replacement_subscription_id = :replacement_subscription_id
+                            replacement_subscription_id = :replacement_subscription_id,
+                            folder_id = :folderId
                        WHERE id = :id AND user_id = :userId";
 
         $stmtUpdate = $db->prepare($sqlUpdate);
@@ -882,6 +924,7 @@ switch ($action) {
         $stmtUpdate->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_INTEGER);
         $stmtUpdate->bindParam(':cancellationDate', $cancellationDate, SQLITE3_TEXT);
         $stmtUpdate->bindParam(':replacement_subscription_id', $replacementSubscriptionId, SQLITE3_INTEGER);
+        $stmtUpdate->bindParam(':folderId', $folderId, SQLITE3_INTEGER);
         $stmtUpdate->bindParam(':id', $subscriptionId, SQLITE3_INTEGER);
         $stmtUpdate->bindParam(':userId', $userId, SQLITE3_INTEGER);
 
@@ -892,6 +935,7 @@ switch ($action) {
             if ($categoryIds !== null) {
                 saveSubscriptionCategories($db, $subscriptionId, $categoryIds);
             }
+            wallos_save_anchor_date($db, $subscriptionId, $subscription['next_payment'], $startDate);
             $updateResponse = [
                 'success' => true,
                 'title' => 'Subscription updated',

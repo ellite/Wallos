@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/http_client.php';
 /*
   Shared AI provider client for the endpoints in endpoints/ai/.
   Callers must have loaded connect_endpoint.php (for $db) and ssrf_helper.php.
@@ -299,6 +300,7 @@ function ai_complete($aiSettings, $prompt, $db, $i18n, $userId)
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_TIMEOUT, 300);
 
+    wallos_configure_proxy_for($ch);
     $reply = curl_exec($ch);
 
     $curlErrorNumber = curl_errno($ch);

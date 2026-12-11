@@ -85,6 +85,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
 
     $oidcConfiguration = wallos_get_effective_oidc_configuration($db);
     $oidc_settings = $oidcConfiguration['settings'];
+    // A secret handed to the deployment stays there.
+    if (isset($oidcConfiguration['managed_fields']['client_secret']) && !empty($oidc_settings['client_secret'])) {
+        $oidc_settings['client_secret'] = "********";
+    }
 
     $response = [
         "success" => true,

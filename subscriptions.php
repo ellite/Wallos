@@ -352,9 +352,9 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
       $print[$id]['payer_user_ids'] = $payersBySubscription[$id] ?? [];
       $print[$id]['price'] = floatval($subscription['price']);
       $print[$id]['sort_price'] = getSortPrice($subscription['price'], $subscription['currency_id'], $mainCurrencyId, $cycle, $frequency, $settings, $db);
-      $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $subscription['next_payment']);
+      $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
       $print[$id]['inactive'] = $subscription['inactive'];
-      $print[$id]['paid_this_cycle'] = isPaidThisCycle($subscription['paid_at'] ?? null, $cycle, $frequency, $subscription['next_payment']);
+      $print[$id]['paid_this_cycle'] = isPaidThisCycle($subscription['paid_at'] ?? null, $cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
       $print[$id]['url'] = $subscription['url'];
       $print[$id]['notes'] = $subscription['notes'];
       $print[$id]['replacement_subscription_id'] = $subscription['replacement_subscription_id'];
@@ -598,9 +598,11 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
         <ul class="multi-select-options" id="category_options" role="listbox" aria-multiselectable="true"
           aria-labelledby="category_toggle" tabindex="-1" hidden>
           <?php
+          // The account's oldest category is "No category".
+          $noCategoryId = $categories ? min(array_column($categories, 'id')) : null;
           foreach ($categories as $category) {
             ?>
-            <li role="option" aria-selected="false" data-value="<?= $category['id'] ?>">
+            <li role="option" aria-selected="false" data-value="<?= $category['id'] ?>" <?= $category['id'] == $noCategoryId ? 'data-none' : '' ?>>
               <span class="multi-select-check"></span>
               <span class="multi-select-name"><?= htmlSafe($category['name']) ?></span>
             </li>

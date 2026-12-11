@@ -366,6 +366,57 @@ function exportAsCsv() {
         });
 }
 
+function exportUserData() {
+    fetch("endpoints/user/export_data.php", { method: "POST", headers: { "X-CSRF-Token": window.csrfToken } })
+        .then(response => response.json())
+        .then(result => {
+            if (!result.success) {
+                showErrorMessage(result.message);
+                return;
+            }
+            // A Blob, not a data: URI: embedded logos can make the file large.
+            const url = URL.createObjectURL(new Blob([JSON.stringify(result.data)], { type: "application/json" }));
+            const element = document.createElement('a');
+            element.href = url;
+            element.download = 'wallos-data.json';
+            document.body.appendChild(element);
+            element.click();
+            element.remove();
+            URL.revokeObjectURL(url);
+        })
+        .catch(() => showErrorMessage(translate('unknown_error')));
+}
+
+function importUserData(input) {
+    const file = input.files[0];
+    if (!file || !confirm(input.dataset.confirm)) {
+        input.value = "";
+        return;
+    }
+
+    const button = document.querySelector("#import-data");
+    button.disabled = true;
+    const body = new FormData();
+    body.append("file", file);
+
+    fetch("endpoints/user/import_data.php", { method: "POST", headers: { "X-CSRF-Token": window.csrfToken }, body })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                showSuccessMessage(result.message);
+                // Everything on the page may show what was just replaced.
+                setTimeout(() => location.reload(), 3000);
+            } else {
+                showErrorMessage(result.message);
+            }
+        })
+        .catch(() => showErrorMessage(translate('unknown_error')))
+        .finally(() => {
+            button.disabled = false;
+            input.value = "";
+        });
+}
+
 function deleteAccount(userId) {
     if (!confirm(translate('delete_account_confirmation'))) {
         return;

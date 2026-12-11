@@ -145,16 +145,7 @@ if ($oidcEnabled) {
     $state = bin2hex(random_bytes(16));
     $_SESSION['oidc_state'] = $state;
 
-    // Build the OIDC authorization URL
-    $params = http_build_query([
-        'response_type' => 'code',
-        'client_id' => $oidcSettings['client_id'],
-        'redirect_uri' => $oidcSettings['redirect_url'],
-        'scope' => $oidcSettings['scopes'],
-        'state' => $state,
-    ]);
-
-    $oidc_auth_url = rtrim($oidcSettings['authorization_url'], '?') . '?' . $params;
+    $oidc_auth_url = wallos_oidc_authorization_url($oidcSettings, $state);
 }
 
 $loginFailed = false;

@@ -357,6 +357,13 @@ $i18n = [
     "export_subscriptions" => "Exportar assinaturas",
     "export_as_json" => "Exportar como JSON",
     "export_as_csv" => "Exportar como CSV",
+    "data_transfer" => "Seus dados",
+    "export_data" => "Exportar dados",
+    "import_data" => "Importar dados",
+    "data_transfer_info" => "O arquivo contém suas assinaturas, categorias, moedas, formas de pagamento, membros da casa, pastas, orçamentos e logotipos. A importação substitui tudo isso: o que você tem agora é excluído.",
+    "import_data_confirm" => "A importação SUBSTITUI seus dados. Suas assinaturas, categorias, moedas, formas de pagamento, membros da casa, pastas e orçamentos atuais serão excluídos permanentemente e substituídos pelo conteúdo deste arquivo. Continuar?",
+    "import_data_success" => "Importação concluída. Seus dados foram substituídos. Assinaturas importadas: {added}.",
+    "import_data_failed" => "Nada foi importado.",
     "danger_zone" => "Zona de perigo",
     "delete_account" => "Excluir conta",
     "delete_account_info" => "Excluir sua conta também excluirá todas as assinaturas e configurações.",
@@ -620,6 +627,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Assinatura excluída com sucesso",
     "cannot_open_zip" => "Não foi possível criar o arquivo de backup",
+    "app_sign_in_question" => "Permitir que o aplicativo Wallos neste dispositivo use a conta {name}?",
+    "app_sign_in_warning" => "Permita somente se você acabou de iniciar o login pelo aplicativo.",
+    "app_sign_in_allow" => "Permitir",
 ];
 
 

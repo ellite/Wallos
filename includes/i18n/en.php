@@ -416,6 +416,13 @@ $i18n = [
     "export_subscriptions" => "Export Subscriptions",
     "export_as_json" => "Export as JSON",
     "export_as_csv" => "Export as CSV",
+    "data_transfer" => "Your data",
+    "export_data" => "Export data",
+    "import_data" => "Import data",
+    "data_transfer_info" => "The file holds your subscriptions, categories, currencies, payment methods, household, folders, budgets and logos. Importing replaces all of these: what you have now is deleted.",
+    "import_data_confirm" => "Importing REPLACES your data. Your current subscriptions, categories, currencies, payment methods, household, folders and budgets will be permanently deleted and replaced with the contents of this file. Continue?",
+    "import_data_success" => "Import finished. Your data was replaced. Subscriptions imported: {added}.",
+    "import_data_failed" => "Nothing was imported.",
     "danger_zone" => "Danger Zone",
     "delete_account" => "Delete Account",
     "delete_account_info" => "Deleting your account will also delete all your subscriptions and settings.",
@@ -618,6 +625,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Subscription deleted successfully",
     "cannot_open_zip" => "Could not create the backup file",
+    "app_sign_in_question" => "Let the Wallos app on this device use the account {name}?",
+    "app_sign_in_warning" => "Allow only if you just started signing in from the app.",
+    "app_sign_in_allow" => "Allow",
 ];
 
 

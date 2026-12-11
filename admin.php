@@ -223,7 +223,7 @@ $loginDisabledAllowed = $userCount == 1 && $settings['registrations_open'] == 0;
             </div>
             <div class="form-group">
                 <input type="text" id="oidcClientSecret" placeholder="Client Secret" autocomplete="off"
-                    value="<?= htmlspecialchars($oidcSettings['client_secret']) ?>" <?= oidc_input_attrs('client_secret', $oidcManagedFields) ?> />
+                    value="<?= isset($oidcManagedFields['client_secret']) ? '' : htmlspecialchars($oidcSettings['client_secret']) ?>" <?= oidc_input_attrs('client_secret', $oidcManagedFields) ?> />
             </div>
             <div class="form-group">
                 <input type="text" id="oidcAuthUrl" placeholder="Auth URL" autocomplete="off"
@@ -578,56 +578,8 @@ $loginDisabledAllowed = $userCount == 1 && $settings['registrations_open'] == 0;
     }
 
     // find unused upload logos
-
-    // Get all logos in the subscriptions table
-    $query = 'SELECT logo, logo_variant FROM subscriptions';
-    $stmt = $db->prepare($query);
-    $result = $stmt->execute();
-
-    $logosOnDisk = [];
-    $logosOnDB = [];
-    while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
-        $logosOnDB[] = $row['logo'];
-        $logosOnDB[] = $row['logo_variant'];
-    }
-
-    // Get all logos in the payment_methods table
-    $query = 'SELECT icon FROM payment_methods';
-    $stmt = $db->prepare($query);
-    $result = $stmt->execute();
-
-    while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
-        if (!strstr($row['icon'], "images/uploads/icons/")) {
-            $logosOnDB[] = $row['icon'];
-        }
-    }
-
-    $logosOnDB = array_unique($logosOnDB);
-
-    // Get all logos in the uploads folder
-    $uploadDir = 'images/uploads/logos/';
-    $uploadFiles = scandir($uploadDir);
-
-    foreach ($uploadFiles as $file) {
-        if ($file != '.' && $file != '..' && $file != 'avatars') {
-            $logosOnDisk[] = ['logo' => $file];
-        }
-    }
-
-    // Find unused logos
-    $unusedLogos = [];
-    foreach ($logosOnDisk as $disk) {
-        $found = false;
-        foreach ($logosOnDB as $dbLogo) {
-            if ($disk['logo'] == $dbLogo) {
-                $found = true;
-                break;
-            }
-        }
-        if (!$found) {
-            $unusedLogos[] = $disk;
-        }
-    }
+    require_once 'includes/unused_logos.php';
+    $unusedLogos = wallos_unused_logos($db, 'images/uploads/logos/');
 
     $logosToDelete = count($unusedLogos);
 

@@ -27,7 +27,7 @@ wallos_test('payment catch-up terminates and manual renewal advances future date
 
 wallos_test('payment cron isolates poisoned rows and records completion', function () {
     $db = new SQLite3(':memory:');
-    $db->exec('CREATE TABLE subscriptions (id INTEGER PRIMARY KEY, next_payment TEXT, frequency INTEGER, cycle INTEGER, auto_renew INTEGER DEFAULT 1, inactive INTEGER DEFAULT 0)');
+    $db->exec('CREATE TABLE subscriptions (id INTEGER PRIMARY KEY, next_payment TEXT, frequency INTEGER, cycle INTEGER, auto_renew INTEGER DEFAULT 1, inactive INTEGER DEFAULT 0, anchor_date TEXT)');
     $db->exec('CREATE TABLE last_update_next_payment_date (date TEXT)');
     $db->exec("INSERT INTO subscriptions (id,next_payment,frequency,cycle) VALUES (1,'2026-11-01',1,1),(2,'2026-11-01',0,1),(3,'2026-11-01',-1,1),(4,'2026-11-01',1,5),(5,'0000-invalid',1,1),(6,'2026-11-01',1,1)");
     $source = file_get_contents(WALLOS_ROOT . '/endpoints/cronjobs/updatenextpayment.php');
@@ -121,7 +121,7 @@ wallos_test('API add and edit validate raw frequencies before integer coercion',
 });
 
 wallos_test('clone clamps corrupt schedules and disables one-time renewal', function () {
-    $source = file_get_contents(WALLOS_ROOT . '/endpoints/subscription/clone.php');
+    $source = file_get_contents(WALLOS_ROOT . '/includes/subscription_actions.php');
     $start = strpos($source, "$" . "subscriptionToClone['cycle'] =");
     $end = strpos($source, '$query = "INSERT', $start);
     foreach ([[0,1,1],[999,1,366],[4,5,1]] as [$frequency,$cycle,$expected]) {

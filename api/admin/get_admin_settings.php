@@ -7,7 +7,12 @@ It receives the following parameters:
 It returns a JSON object with the following properties:
 - success: whether the request was successful (boolean).
 - title: the title of the response (string).
-- admin_settings: an object containing the admin settings.
+- admin_settings: the settings in use, environment variables applied. Secrets
+  that are set read as "********".
+- managed_fields: settings owned by environment variables, each with the
+  variable's name. They cannot be changed through the API.
+- current_version: the version running (string).
+- unused_logos: how many uploaded logos nothing uses (integer).
 - notes: warning messages or additional information (array).
 
 Example response:
@@ -37,6 +42,10 @@ Example response:
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/instance_config.php';
+require_once '../../includes/ssrf_helper.php';
+require_once '../../includes/unused_logos.php';
+require '../../includes/version.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -83,17 +92,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         exit;
     }
 
-    $sql = "SELECT * FROM 'admin'";
-    $stmt = $db->prepare($sql);
-    $stmt->bindValue(':userId', $userId);
-    $result = $stmt->execute();
-    $admin_settings = $result->fetchArray(SQLITE3_ASSOC);
+    $configuration = wallos_get_effective_admin_configuration($db);
+    $admin_settings = $configuration['settings'];
+    $managedFields = $configuration['managed_fields'];
 
-    if ($admin_settings) {
-        unset($admin_settings['id']);
-        // if the smtp_password is set, hide it
-        if (isset($admin_settings['smtp_password'])) {
-            $admin_settings['smtp_password'] = "********";
+    $allowlist = wallos_get_effective_ssrf_allowlist($db);
+    if ($allowlist['is_managed']) {
+        $admin_settings['local_webhook_notifications_allowlist'] = $allowlist['raw'];
+        $managedFields['local_webhook_notifications_allowlist'] = 'SSRF_ALLOWLIST';
+    }
+
+    unset($admin_settings['id']);
+    foreach (wallos_instance_config_secrets() as $secret) {
+        if (!empty($admin_settings[$secret])) {
+            $admin_settings[$secret] = "********";
         }
     }
 
@@ -101,7 +113,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         "success" => true,
         "title" => "admin_settings",
         "admin_settings" => $admin_settings,
-        "notes" => []
+        "managed_fields" => (object) $managedFields,
+        "current_version" => $version,
+        "unused_logos" => count(wallos_unused_logos($db, '../../images/uploads/logos/')),
+        "notes" => $configuration['notes']
     ];
 
     echo json_encode($response);

@@ -66,7 +66,7 @@ if (empty($username) || empty($password) || empty($email)) {
 }
 
 $stmt = $db->prepare('SELECT COUNT(*) FROM user WHERE username = :username OR email = :email');
-$stmt->bindValue(':username', $username, SQLITE3_INTEGER);
+$stmt->bindValue(':username', $username, SQLITE3_TEXT);
 $stmt->bindValue(':email', $email, SQLITE3_TEXT);
 $result = $stmt->execute();
 $row = $result->fetchArray();
@@ -170,7 +170,7 @@ if ($result) {
 
         // Add settings for that user
         $query = "INSERT INTO settings (dark_theme, monthly_price, convert_currency, remove_background, color_theme, hide_disabled, user_id, disabled_to_bottom, show_original_price, mobile_nav, week_starts_sunday) 
-                VALUES (2, 0, 0, 0, 'blue', 0, :user_id, 0, 0, 0, 0)";
+                VALUES (2, 0, 0, 1, 'blue', 0, :user_id, 0, 0, 0, 0)";
         $stmt = $db->prepare($query);
         $stmt->bindValue(':user_id', $newUserId, SQLITE3_INTEGER);
         $stmt->execute();

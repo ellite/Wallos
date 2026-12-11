@@ -358,6 +358,13 @@ $i18n = [
     "export_subscriptions" => "Előfizetések exportálása", 
     "export_as_json" => "Exportálás JSON formátumban", 
     "export_as_csv" => "Exportálás CSV formátumban", 
+    "data_transfer" => "Az adataid",
+    "export_data" => "Adatok exportálása",
+    "import_data" => "Adatok importálása",
+    "data_transfer_info" => "A fájl tartalmazza az előfizetéseit, kategóriáit, pénznemeit, fizetési módjait, háztartásának tagjait, mappáit, költségkereteit és logóit. Az importálás mindezt lecseréli: a jelenlegi adatok törlődnek.",
+    "import_data_confirm" => "Az importálás LECSERÉLI az adatait. A jelenlegi előfizetések, kategóriák, pénznemek, fizetési módok, háztartástagok, mappák és költségkeretek véglegesen törlődnek, és helyükre a fájl tartalma kerül. Folytatja?",
+    "import_data_success" => "Az importálás befejeződött. Az adatai le lettek cserélve. Importált előfizetések: {added}.",
+    "import_data_failed" => "Semmi sem lett importálva.",
     "danger_zone" => "Veszélyzóna", 
     "delete_account" => "Fiók törlése", 
     "delete_account_info" => "A fiók törlése törli az összes előfizetését és beállítását is.", 
@@ -621,6 +628,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Az előfizetés sikeresen törölve",
     "cannot_open_zip" => "A biztonsági mentés fájlja nem hozható létre",
+    "app_sign_in_question" => "Engedélyezi, hogy az eszközön lévő Wallos alkalmazás a(z) {name} fiókot használja?",
+    "app_sign_in_warning" => "Csak akkor engedélyezze, ha éppen most kezdte a bejelentkezést az alkalmazásból.",
+    "app_sign_in_allow" => "Engedélyezés",
 ]; 
  
  

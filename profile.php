@@ -297,6 +297,25 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                         class="secondary-button thin mobile-grow" id="export-csv" <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
                 </div>
             </div>
+            <div>
+                <h3><?= translate('data_transfer', $i18n) ?></h3>
+                <div class="form-group-inline wrap">
+                    <input type="button" value="<?= translate('export_data', $i18n) ?>" onClick="exportUserData()"
+                        class="secondary-button thin mobile-grow" id="export-data" <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
+                    <input type="button" value="<?= translate('import_data', $i18n) ?>"
+                        onClick="document.getElementById('import-data-file').click()"
+                        class="secondary-button thin mobile-grow" id="import-data" <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
+                    <input type="file" id="import-data-file" accept=".json,application/json" style="display: none;"
+                        onChange="importUserData(this)"
+                        data-confirm="<?= htmlspecialchars(translate('import_data_confirm', $i18n), ENT_QUOTES, 'UTF-8') ?>">
+                </div>
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-circle-info"></i>
+                        <?= translate('data_transfer_info', $i18n) ?>
+                    </p>
+                </div>
+            </div>
         </div>
         <div>
             <?php

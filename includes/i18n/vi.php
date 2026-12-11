@@ -358,6 +358,13 @@ $i18n = [
     "export_subscriptions" => "Xuất đăng ký",
     "export_as_json" => "Xuất dưới dạng JSON",
     "export_as_csv" => "Xuất dưới dạng CSV",
+    "data_transfer" => "Dữ liệu của bạn",
+    "export_data" => "Xuất dữ liệu",
+    "import_data" => "Nhập dữ liệu",
+    "data_transfer_info" => "Tệp chứa các đăng ký, danh mục, loại tiền, phương thức thanh toán, thành viên hộ gia đình, thư mục, ngân sách và logo của bạn. Nhập dữ liệu sẽ thay thế tất cả: dữ liệu hiện có sẽ bị xóa.",
+    "import_data_confirm" => "Việc nhập sẽ THAY THẾ dữ liệu của bạn. Các đăng ký, danh mục, loại tiền, phương thức thanh toán, thành viên hộ gia đình, thư mục và ngân sách hiện tại sẽ bị xóa vĩnh viễn và thay bằng nội dung tệp này. Tiếp tục?",
+    "import_data_success" => "Đã nhập xong. Dữ liệu của bạn đã được thay thế. Số đăng ký đã nhập: {added}.",
+    "import_data_failed" => "Không có gì được nhập.",
     "danger_zone" => "Vùng nguy hiểm",
     "delete_account" => "Xóa tài khoản",
     "delete_account_info" => "Xóa tài khoản của bạn sẽ xóa tất cả các đăng ký và cài đặt của bạn.",
@@ -619,6 +626,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Đã xóa gói đăng ký thành công",
     "cannot_open_zip" => "Không thể tạo tệp sao lưu",
+    "app_sign_in_question" => "Cho phép ứng dụng Wallos trên thiết bị này dùng tài khoản {name}?",
+    "app_sign_in_warning" => "Chỉ cho phép nếu bạn vừa bắt đầu đăng nhập từ ứng dụng.",
+    "app_sign_in_allow" => "Cho phép",
 ];
 
 ?>

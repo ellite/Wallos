@@ -357,6 +357,13 @@ $i18n = [
     "export_subscriptions" => "Exporter les abonnements",
     "export_as_json" => "Exporter en JSON",
     "export_as_csv" => "Exporter en CSV",
+    "data_transfer" => "Vos données",
+    "export_data" => "Exporter les données",
+    "import_data" => "Importer des données",
+    "data_transfer_info" => "Le fichier contient vos abonnements, catégories, devises, moyens de paiement, membres du foyer, dossiers, budgets et logos. L'importation remplace tout cela : ce que vous avez actuellement est supprimé.",
+    "import_data_confirm" => "L'importation REMPLACE vos données. Vos abonnements, catégories, devises, moyens de paiement, membres du foyer, dossiers et budgets actuels seront définitivement supprimés et remplacés par le contenu de ce fichier. Continuer ?",
+    "import_data_success" => "Importation terminée. Vos données ont été remplacées. Abonnements importés : {added}.",
+    "import_data_failed" => "Rien n'a été importé.",
     "danger_zone" => "Zone de danger",
     "delete_account" => "Supprimer le compte",
     "delete_account_info" => "La suppression de votre compte entraînera également la suppression de tous vos abonnements et paramètres.",
@@ -622,6 +629,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Abonnement supprimé avec succès",
     "cannot_open_zip" => "Impossible de créer le fichier de sauvegarde",
+    "app_sign_in_question" => "Autoriser l'application Wallos de cet appareil à utiliser le compte {name} ?",
+    "app_sign_in_warning" => "N'autorisez que si vous venez de lancer la connexion depuis l'application.",
+    "app_sign_in_allow" => "Autoriser",
 ];
 
 

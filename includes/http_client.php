@@ -22,6 +22,13 @@ function wallos_configure_proxy($ch, $url)
     curl_setopt($ch, CURLOPT_NOPROXY, $proxy === '' ? '*' : (getenv('no_proxy') ?: ''));
 }
 
+// For calls where the URL is already set on the handle (curl_init($url) or
+// CURLOPT_URL): applies the same proxy rules without repeating the URL.
+function wallos_configure_proxy_for($ch)
+{
+    wallos_configure_proxy($ch, (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL));
+}
+
 // For application-selected HTTP endpoints, not unvalidated user-supplied URLs.
 // Return headers as well as the body so provider quota/error handling survives.
 function wallos_http_get($url, $context = null)

@@ -87,3 +87,20 @@ wallos_test('AI provider collection validates selection, credentials and schedul
     }
     $db->close();
 });
+
+wallos_test('AI provider saves keep a stored key that is left out, but never send it elsewhere', function () {
+    $db = wallos_test_open_database();
+    $local = ['id' => 0, 'ai_type' => 'openai-compatible', 'api_key' => 'local-key', 'model' => 'm', 'ollama_host' => 'https://one.example.com'];
+    $ids = ai_store_providers($db, 1, [ai_test_provider(), $local], 0, true, 'manual');
+    assert_same('test-key', ai_stored_key($db, 1, $ids[0], 'chatgpt', ''), 'same cloud provider');
+    assert_same('', ai_stored_key($db, 1, $ids[0], 'gemini', ''), 'not for another provider');
+    assert_same('', ai_stored_key($db, 2, $ids[0], 'chatgpt', ''), 'not for another user');
+    assert_same('local-key', ai_stored_key($db, 1, $ids[1], 'openai-compatible', 'https://one.example.com'), 'same host');
+    assert_same('', ai_stored_key($db, 1, $ids[1], 'openai-compatible', 'https://two.example.com'), 'not for another host');
+
+    $kept = ai_test_provider($ids[0]);
+    unset($kept['api_key']);
+    $checked = ai_validate_providers(['providers' => [$kept], 'active_provider' => 0], $db, [], 1);
+    assert_same('test-key', $checked[0]['api_key'], 'validation fills it in');
+    $db->close();
+});

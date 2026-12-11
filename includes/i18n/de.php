@@ -373,6 +373,13 @@ $i18n = [
     "export_subscriptions" => "Abonnements exportieren",
     "export_as_json" => "Als JSON exportieren",
     "export_as_csv" => "Als CSV exportieren",
+    "data_transfer" => "Deine Daten",
+    "export_data" => "Daten exportieren",
+    "import_data" => "Daten importieren",
+    "data_transfer_info" => "Die Datei enthält deine Abonnements, Kategorien, Währungen, Zahlungsmethoden, Haushaltsmitglieder, Ordner, Budgets und Logos. Der Import ersetzt all das: Was du jetzt hast, wird gelöscht.",
+    "import_data_confirm" => "Der Import ERSETZT deine Daten. Deine aktuellen Abonnements, Kategorien, Währungen, Zahlungsmethoden, Haushaltsmitglieder, Ordner und Budgets werden endgültig gelöscht und durch den Inhalt dieser Datei ersetzt. Fortfahren?",
+    "import_data_success" => "Import abgeschlossen. Deine Daten wurden ersetzt. Importierte Abonnements: {added}.",
+    "import_data_failed" => "Es wurde nichts importiert.",
     "danger_zone" => "Gefahrenzone",
     "delete_account" => "Konto löschen",
     "delete_account_info" => "Mit dem Löschen Ihres Kontos werden auch alle Ihre Abonnements und Einstellungen gelöscht.",
@@ -617,6 +624,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Abonnement erfolgreich gelöscht",
     "cannot_open_zip" => "Die Sicherungsdatei konnte nicht erstellt werden",
+    "app_sign_in_question" => "Darf die Wallos-App auf diesem Gerät das Konto {name} verwenden?",
+    "app_sign_in_warning" => "Nur zulassen, wenn du die Anmeldung gerade in der App gestartet hast.",
+    "app_sign_in_allow" => "Zulassen",
 ];
 
 

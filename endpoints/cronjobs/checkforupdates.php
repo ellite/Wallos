@@ -3,17 +3,12 @@
 require_once 'validate.php';
 require_once __DIR__ . '/../../includes/connect_endpoint_crontabs.php';
 
-$options = [
-    'http' => [
-        'header' => "User-Agent: Wallos\r\n"
-    ]
-];
+require_once __DIR__ . '/../../includes/http_client.php';
 
 $repository = 'ellite/Wallos'; // Change this to your repository if you fork Wallos
 $url = "https://api.github.com/repos/$repository/releases/latest";
 
-$context = stream_context_create($options);
-$fetch = file_get_contents($url, false, $context);
+$fetch = wallos_http_get($url)['body'];
 
 if ($fetch === false) {
     die('Error fetching data from GitHub API');

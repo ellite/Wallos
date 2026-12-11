@@ -357,6 +357,13 @@ $i18n = [
     "export_subscriptions" => "Izvezi pretplate",
     "export_as_json" => "Izvezi kao JSON",
     "export_as_csv" => "Izvezi kao CSV",
+    "data_transfer" => "Vaši podaci",
+    "export_data" => "Izvezi podatke",
+    "import_data" => "Uvezi podatke",
+    "data_transfer_info" => "Datoteka sadrži vaše pretplate, kategorije, valute, načine plaćanja, članove domaćinstva, fascikle, budžete i logotipe. Uvoz sve to zamenjuje: ono što sada imate se briše.",
+    "import_data_confirm" => "Uvoz ZAMENJUJE vaše podatke. Trenutne pretplate, kategorije, valute, načini plaćanja, članovi domaćinstva, fascikle i budžeti biće trajno obrisani i zamenjeni sadržajem ove datoteke. Nastaviti?",
+    "import_data_success" => "Uvoz je završen. Vaši podaci su zamenjeni. Uvezene pretplate: {added}.",
+    "import_data_failed" => "Ništa nije uvezeno.",
     "danger_zone" => "Opasna zona",
     "delete_account" => "Izbriši nalog",
     "delete_account_info" => "Brisanjem naloga izbrisaćete sve podatke, uključujući pretplate, podešavanja, članove domaćinstva i načine plaćanja.",
@@ -620,6 +627,9 @@ $i18n = [
     // Messages used by the delete and backup endpoints
     "subscription_deleted" => "Pretplata je uspešno obrisana",
     "cannot_open_zip" => "Nije moguće kreirati datoteku rezervne kopije",
+    "app_sign_in_question" => "Dozvoliti aplikaciji Wallos na ovom uređaju da koristi nalog {name}?",
+    "app_sign_in_warning" => "Dozvolite samo ako ste upravo započeli prijavu iz aplikacije.",
+    "app_sign_in_allow" => "Dozvoli",
 ];
 
 

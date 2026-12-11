@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/http_client.php';
+
 /**
  * Resolves the ServerChan API endpoint URL for a given SendKey.
  *
@@ -80,6 +82,7 @@ function serverchan_http_post($url, array $headers, $postdata)
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
     curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+    wallos_configure_proxy($ch, $url);
 
     $body = curl_exec($ch);
     $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
