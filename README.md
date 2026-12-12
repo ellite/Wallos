@@ -187,6 +187,12 @@ services:
       test: ["NONE"]
 ```
 
+## Managed hosting
+
+Don't want to run it yourself? [CoreHost](https://corehost.io/p/wallos?utm_source=github&utm_medium=readme) runs Wallos for you as a managed app, with automatic updates and nightly backups, in Australia, the US and Poland.
+
+<a href="https://corehost.io/p/wallos?utm_source=github&utm_medium=readme"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.corehost.io/public/v1/apps/wallos/badge/price?theme=dark"><img alt="Wallos on CoreHost: from US$1.50/mo" src="https://api.corehost.io/public/v1/apps/wallos/badge/price?theme=light"></picture></a>
+
 ## Usage
 
 Just open the browser and open `ip:port` of the machine running wallos.  
