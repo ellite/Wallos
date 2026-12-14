@@ -242,14 +242,15 @@ function budget_period_run_stats($useCustomPeriod)
     $stmt->bindValue(':flag', $useCustomPeriod ? 1 : 0, SQLITE3_INTEGER);
     $stmt->execute();
 
-    // Due two days from now, so it lands inside the current period whichever
-    // day the suite runs on.
+    // Due today, so it is inside [today, period end] on every day of the month.
+    // A period anchored on the 15th ends on the 14th, and a due date two days
+    // ahead leaves that window on the 13th and the 14th.
     $stmt = $db->prepare("INSERT INTO subscriptions
         (name, price, currency_id, next_payment, cycle, frequency, inactive, auto_renew,
          user_id, category_id, payer_user_id, payment_method_id, start_date)
         VALUES ('Rent', 800, :currency, :nextPayment, 3, 1, 0, 1, 1, 1, 1, 1, '2020-01-15')");
     $stmt->bindValue(':currency', $currencyId, SQLITE3_INTEGER);
-    $stmt->bindValue(':nextPayment', (new DateTime('+2 day'))->format('Y-m-d'), SQLITE3_TEXT);
+    $stmt->bindValue(':nextPayment', (new DateTime('today'))->format('Y-m-d'), SQLITE3_TEXT);
     $stmt->execute();
     $db->close();
 
@@ -294,7 +295,7 @@ wallos_test('the statistics follow the calendar month until the period is switch
         'opting in hands the statistics to the period');
 
     // Both numbers are always computed; the opt-in only decides which the
-    // pages show. The payment two days out falls in the period either way.
+    // pages show. The payment due today falls in the period either way.
     assert_equals(800.0, $on['amountNeededThisPeriod'],
         'the period amount picks up the payment due inside the window');
 });
