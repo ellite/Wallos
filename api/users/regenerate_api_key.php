@@ -7,6 +7,8 @@ Returns: success, message and apiKey, the new one.
 */
 
 require_once '../../includes/api_bridge.php';
+require_once '../../includes/demo_mode.php';
+wallos_api_refuse_in_demo_mode();
 
 wallos_api_require_post();
 

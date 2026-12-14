@@ -1,10 +1,14 @@
 <?php
-/** Starts the application from a throwaway copy with a fresh database. One server per run. */
-function wallos_http_app()
+/**
+ * Starts the application from a throwaway copy with a fresh database. One server
+ * per run, and one more for each set of environment variables asked for.
+ */
+function wallos_http_app(array $env = [])
 {
-    static $app = null;
-    if ($app !== null) {
-        return $app;
+    static $apps = [];
+    $kind = json_encode($env);
+    if (isset($apps[$kind])) {
+        return $apps[$kind];
     }
 
     $root = WALLOS_TEST_TMP . '/http-' . uniqid('', true);
@@ -40,19 +44,19 @@ function wallos_http_app()
     $socket = stream_socket_server('tcp://127.0.0.1:0');
     $address = stream_socket_get_name($socket, false);
     fclose($socket);
-    $process = proc_open([PHP_BINARY, '-S', $address, '-t', $root], [1 => ['file', "$root/server.log", 'a'], 2 => ['file', "$root/server.log", 'a']], $pipes);
+    $process = proc_open([PHP_BINARY, '-S', $address, '-t', $root], [1 => ['file', "$root/server.log", 'a'], 2 => ['file', "$root/server.log", 'a']], $pipes, null, $env ? $env + getenv() : null);
     register_shutdown_function(fn() => proc_terminate($process));
     for ($i = 0; $i < 100 && !@fsockopen(...explode(':', $address)); $i++) {
         usleep(50000);
     }
 
-    return $app = ['url' => "http://$address/", 'db' => $db, 'root' => $root];
+    return $apps[$kind] = ['url' => "http://$address/", 'db' => $db, 'root' => $root];
 }
 
 /** @return array [decoded body, raw headers, status] */
 function wallos_http_call($path, array $options = [])
 {
-    $app = wallos_http_app();
+    $app = wallos_http_app($options['env'] ?? []);
     $ch = curl_init($app['url'] . $path);
     $headers = $options['headers'] ?? [];
     if (isset($options['key'])) {

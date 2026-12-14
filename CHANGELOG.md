@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.1.1](https://github.com/ellite/Wallos/compare/v6.1.0...v6.1.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **api:** refuse in Demo Mode what the web pages refuse and what would lock out or wipe a public demo ([5f1a7b9](https://github.com/ellite/Wallos/commit/5f1a7b94a807767748fb627e9a49fd96df617b46))
+
 ## [6.1.0](https://github.com/ellite/Wallos/compare/v6.0.1...v6.1.0) (2026-12-09)
 
 
