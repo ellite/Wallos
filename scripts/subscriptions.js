@@ -243,6 +243,7 @@ function fillEditFormFields(subscription) {
   nextPament.value = subscription.next_payment;
   const cancellationDate = document.querySelector("#cancellation_date");
   cancellationDate.value = subscription.cancellation_date;
+  document.querySelector("#trial_end_date").value = subscription.trial_end_date ?? "";
 
   const notes = document.querySelector("#notes");
   notes.value = subscription.notes;
@@ -729,6 +730,9 @@ function renderSubscription(subscription, data) {
   const originalPrice = subscription.original_price
     ? `<span class="original_price">(${escapeHtml(subscription.original_price)})</span>`
     : "";
+  const trialBadge = subscription.trial_label
+    ? `<span class="trial-badge" title="${escapeHtml(subscription.trial_end)}">${escapeHtml(subscription.trial_label)}</span>`
+    : "";
   const paymentIcon = subscription.payment_method_icon
     ? `<img src="${escapeHtml(subscription.payment_method_icon)}" title="${escapeHtml(labels.payment_method)}: ${escapeHtml(subscription.payment_method_name)}" />`
     : "";
@@ -761,7 +765,7 @@ function renderSubscription(subscription, data) {
           <span class="name ${hasLogo ? "hideOnMobile" : ""}">${escapeHtml(subscription.name)}</span>
           <span class="cycle" title="${escapeHtml(subscription.cycle_title)}">${cycleIcon} ${escapeHtml(subscription.billing_cycle)}</span>
           <span class="next">${escapeHtml(subscription.next_payment)}</span>
-          <span class="price"><span class="value">${escapeHtml(subscription.price)} ${originalPrice}</span></span>
+          <span class="price"><span class="value">${escapeHtml(subscription.price)} ${originalPrice} ${trialBadge}</span></span>
           <span class="payment_method">${paymentIcon}</span>
           <button type="button" class="actions-expand ${expandClass}" onClick="expandActions(event, ${id})">
             <i class="fas fa-ellipsis-v"></i>
@@ -1022,6 +1026,8 @@ document.addEventListener('DOMContentLoaded', function () {
       if (freq) freq.value = 1;
       const cancellationDate = document.querySelector("#cancellation_date");
       if (cancellationDate) cancellationDate.value = "";
+      const trialEndDate = document.querySelector("#trial_end_date");
+      if (trialEndDate) trialEndDate.value = "";
       const notifyDays = document.querySelector("#notify_days_before");
       if (notifyDays) notifyDays.value = -1;
     }
@@ -1488,7 +1494,9 @@ function toggleOneTimeCycleUI(isOneTime) {
   const notificationsGroup = document.querySelector("#notifications-group");
   const notifyDaysCancellationGroup = document.querySelector("#notify-days-cancellation-group");
   const notificationsCheckbox = document.querySelector("#notifications");
+  const trialGroup = document.querySelector("#trial-group");
 
+  if (trialGroup) trialGroup.style.display = isOneTime ? 'none' : '';
   if (isOneTime) {
     if (frequencySelect) frequencySelect.style.display = 'none';
     if (autoRenewGroup) autoRenewGroup.style.display = 'none';
@@ -1564,6 +1572,16 @@ if (safetyCounter === maxIterations) {
 }
 
 nextPayment.value = toISOStringWithTimezone(nextDate).substring(0, 10);
+moveNextPaymentToTrialEnd();
+}
+
+/** The first payment is the day a free trial ends, or a later one. */
+function moveNextPaymentToTrialEnd() {
+  const trialEndDate = document.querySelector("#trial_end_date").value;
+  const nextPayment = document.querySelector("#next_payment");
+  if (trialEndDate && nextPayment.value < trialEndDate) {
+    nextPayment.value = trialEndDate;
+  }
 }
 
 function toISOStringWithTimezone(date) {

@@ -152,7 +152,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $safety = 0;
         // Calculate the monthly cost
         for ($date = $startDate; $date < $endOfMonth;) {
-            if (date('Y-m', $date) == $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT)) {
+            // Nothing is paid before a free trial ends.
+            if (date('Y-m', $date) == $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT)
+                && !wallos_in_trial($subscription, date('Y-m-d', $date))) {
                 $price = $subscription['price'];
                 if (
                     $userCurrencyId !== $subscription['currency_id']

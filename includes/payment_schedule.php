@@ -7,6 +7,44 @@ require_once __DIR__ . '/inputvalidation.php';
   and the following months go back to it: 31 Jan, 28 Feb, 31 Mar.
 */
 
+/*
+  Free trials. subscriptions.trial_end_date is the day the trial turns into a
+  paid subscription: nothing is paid before it, the normal price from it on. The
+  price is stored from the start, so nothing has to change on that day.
+
+  The next payment is never before the trial end, see wallos_valid_trial_end(),
+  so it is always a payment of the full price.
+*/
+
+/** Whether a subscription is still free on a date (YYYY-MM-DD), by default today. */
+function wallos_in_trial(array $subscription, $date = null)
+{
+    $trialEnd = $subscription['trial_end_date'] ?? null;
+
+    return wallos_valid_payment_date($trialEnd) && ($date ?? date('Y-m-d')) < $trialEnd;
+}
+
+/** A trial end has to be a date, and the first payment cannot come before it. */
+function wallos_valid_trial_end($trialEnd, $nextPayment)
+{
+    return wallos_valid_payment_date($trialEnd) && $trialEnd <= $nextPayment;
+}
+
+/**
+ * The date to remind about. Up to and including the day a trial ends that is the
+ * trial end, in place of the payment it leads to, so there is one reminder.
+ *
+ * @return array [date, whether it is the end of a trial]
+ */
+function wallos_reminder_date(array $subscription, $today)
+{
+    $trialEnd = $subscription['trial_end_date'] ?? null;
+
+    return wallos_valid_payment_date($trialEnd) && $today <= $trialEnd
+        ? [$trialEnd, true]
+        : [$subscription['next_payment'], false];
+}
+
 /** Moves a date by whole months onto the given day, clamped to the month's length. */
 function wallos_add_months(DateTimeInterface $date, $months, $day)
 {

@@ -30,6 +30,8 @@ For 'add' and 'edit' actions (all optional for 'edit'):
 - notify_days_before: how many days before to send notification (integer).
 - inactive: whether the subscription is inactive (1 or 0).
 - cancellation_date: the cancellation date (YYYY-MM-DD).
+- trial_end_date: the day a free trial turns into a paid subscription (YYYY-MM-DD). The subscription costs nothing before it.
+  next_payment, the first payment, must not be before it. Empty for no trial.
 - replacement_subscription_id: the ID of the replacement subscription (integer).
 
 It returns a JSON object with the following properties:
@@ -383,6 +385,7 @@ switch ($action) {
         if ($cancellationDate === '') {
             $cancellationDate = null;
         }
+        $trialEndDate = (int) $cycle === 5 ? null : (($_POST['trial_end_date'] ?? '') ?: null);
 
         $replacementSubscriptionId = $_POST['replacement_subscription_id'] ?? null;
         if ($replacementSubscriptionId === '0' || $replacementSubscriptionId === 0 || $replacementSubscriptionId === '' || $inactive === 0) {
@@ -442,6 +445,15 @@ switch ($action) {
             ]);
             exit;
         }
+        if ($trialEndDate !== null && !wallos_valid_trial_end($trialEndDate, $nextPayment)) {
+            echo json_encode([
+                'success' => false,
+                'title' => 'Invalid trial end date',
+                'message' => 'Parameter "trial_end_date" must be a valid date in YYYY-MM-DD format, not after "next_payment".'
+            ]);
+            exit;
+        }
+
         if ($cancellationDate && !validateDate($cancellationDate)) {
             echo json_encode([
                 'success' => false,
@@ -549,12 +561,12 @@ switch ($action) {
                             name, logo, price, currency_id, next_payment, cycle, frequency, notes,
                             payment_method_id, payer_user_id, category_id, notify, inactive, url,
                             notify_days_before, user_id, cancellation_date, replacement_subscription_id,
-                            auto_renew, start_date, logo_text_color, logo_variant, folder_id
+                            auto_renew, start_date, logo_text_color, logo_variant, folder_id, trial_end_date
                         ) VALUES (
                             :name, :logo, :price, :currencyId, :nextPayment, :cycle, :frequency, :notes,
                             :paymentMethodId, :payerUserId, :categoryId, :notify, :inactive, :url,
                             :notifyDaysBefore, :userId, :cancellationDate, :replacement_subscription_id,
-                            :autoRenew, :startDate, :logoTextColor, :logoVariant, :folderId
+                            :autoRenew, :startDate, :logoTextColor, :logoVariant, :folderId, :trialEndDate
                         )";
         $stmtInsert = $db->prepare($sqlInsert);
         $stmtInsert->bindParam(':name', $name, SQLITE3_TEXT);
@@ -576,6 +588,7 @@ switch ($action) {
         $stmtInsert->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_INTEGER);
         $stmtInsert->bindParam(':userId', $userId, SQLITE3_INTEGER);
         $stmtInsert->bindParam(':cancellationDate', $cancellationDate, SQLITE3_TEXT);
+        $stmtInsert->bindParam(':trialEndDate', $trialEndDate, SQLITE3_TEXT);
         $stmtInsert->bindParam(':replacement_subscription_id', $replacementSubscriptionId, SQLITE3_INTEGER);
         $stmtInsert->bindParam(':autoRenew', $autoRenew, SQLITE3_INTEGER);
         $stmtInsert->bindParam(':startDate', $startDate, SQLITE3_TEXT);
@@ -710,6 +723,7 @@ switch ($action) {
         if (isset($_POST['cancellation_date'])) {
             $cancellationDate = $_POST['cancellation_date'] === '' ? null : $_POST['cancellation_date'];
         }
+        $trialEndDate = (int) $cycle === 5 ? null : (($_POST['trial_end_date'] ?? $subscription['trial_end_date']) ?: null);
 
         $replacementSubscriptionId = $subscription['replacement_subscription_id'];
         if (isset($_POST['replacement_subscription_id'])) {
@@ -760,6 +774,15 @@ switch ($action) {
             ]);
             exit;
         }
+        if ($trialEndDate !== null && !wallos_valid_trial_end($trialEndDate, $nextPayment)) {
+            echo json_encode([
+                'success' => false,
+                'title' => 'Invalid trial end date',
+                'message' => 'Parameter "trial_end_date" must be a valid date in YYYY-MM-DD format, not after "next_payment".'
+            ]);
+            exit;
+        }
+
         if ($cancellationDate && !validateDate($cancellationDate)) {
             echo json_encode([
                 'success' => false,
@@ -898,6 +921,7 @@ switch ($action) {
                             url = :url,
                             notify_days_before = :notifyDaysBefore,
                             cancellation_date = :cancellationDate,
+                            trial_end_date = :trialEndDate,
                             replacement_subscription_id = :replacement_subscription_id,
                             folder_id = :folderId
                        WHERE id = :id AND user_id = :userId";
@@ -923,6 +947,7 @@ switch ($action) {
         $stmtUpdate->bindParam(':url', $url, SQLITE3_TEXT);
         $stmtUpdate->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_INTEGER);
         $stmtUpdate->bindParam(':cancellationDate', $cancellationDate, SQLITE3_TEXT);
+        $stmtUpdate->bindParam(':trialEndDate', $trialEndDate, SQLITE3_TEXT);
         $stmtUpdate->bindParam(':replacement_subscription_id', $replacementSubscriptionId, SQLITE3_INTEGER);
         $stmtUpdate->bindParam(':folderId', $folderId, SQLITE3_INTEGER);
         $stmtUpdate->bindParam(':id', $subscriptionId, SQLITE3_INTEGER);

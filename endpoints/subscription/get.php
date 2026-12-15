@@ -1,6 +1,7 @@
 <?php
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/markdown.php';
+require_once '../../includes/payment_schedule.php';
 require_once '../../includes/subscription_payers.php';
 require_once '../../includes/subscription_categories.php';
 
@@ -44,6 +45,8 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
             $subscriptionData['replacement_subscription_id'] = $row['replacement_subscription_id'];
             $subscriptionData['paid_at'] = $row['paid_at'];
             $subscriptionData['anchor_date'] = $row['anchor_date'];
+            $subscriptionData['trial_end_date'] = $row['trial_end_date'];
+            $subscriptionData['in_trial'] = wallos_in_trial($row);
 
             $subscriptionJson = json_encode($subscriptionData);
             header('Content-Type: application/json');

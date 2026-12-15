@@ -216,6 +216,16 @@ $potentialMonthlySavings = get_upcoming_cancellations_monthly_value($upcomingCan
         <span><?= $activeSubscriptions ?></span>
         <div class="title"><?= translate('active_subscriptions', $i18n) ?></div>
       </div>
+      <?php
+      if ($trialSubscriptions > 0) {
+        ?>
+        <div class="statistic">
+          <span><?= $trialSubscriptions ?></span>
+          <div class="title"><?= translate('free_trials', $i18n) ?></div>
+        </div>
+        <?php
+      }
+      ?>
       <div class="statistic">
         <span><?= CurrencyFormatter::format($totalCostPerMonth, $code) ?></span>
         <div class="title"><?= translate('monthly_cost', $i18n) ?></div>
