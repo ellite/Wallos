@@ -5,7 +5,8 @@ client how one can sign in here, which the login page shows to anyone as well.
 
 Returns: password_login (bool), sso_name: the single sign-on provider's name, or
 null without one, and whether the login page offers registration and
-password_reset (bools).
+password_reset (bools). no_users is true on a server nobody has registered on
+yet: the login page then sends everyone to registration.
 */
 
 ini_set('display_errors', '0');
@@ -35,5 +36,6 @@ wallos_api_respond(true, 'Login options', [
     'password_login' => $passwordLogin,
     'sso_name' => $sso ? (string) ($oidc['settings']['name'] ?? '') : null,
     'registration' => wallos_registration_offered($passwordLogin, (int) ($admin['registrations_open'] ?? 0) === 1, $userCount, $maxUsers),
+    'no_users' => $userCount === 0,
     'password_reset' => $passwordLogin && !empty($admin['smtp_address']) && !empty($admin['server_url']),
 ]);
