@@ -209,7 +209,7 @@ function calculateFolderStats($db, $userId, $folders, $mainCurrencyId)
         $stats[$folderId] = ['count' => 0, 'monthly_total' => 0];
     }
 
-    $stmt = $db->prepare("SELECT price, currency_id, cycle, frequency, inactive, folder_id FROM subscriptions WHERE user_id = :userId AND folder_id IS NOT NULL");
+    $stmt = $db->prepare("SELECT price, currency_id, cycle, frequency, inactive, folder_id, trial_end_date FROM subscriptions WHERE user_id = :userId AND folder_id IS NOT NULL");
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
     while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
@@ -218,7 +218,7 @@ function calculateFolderStats($db, $userId, $folders, $mainCurrencyId)
             continue;
         }
         $stats[$folderId]['count']++;
-        if (!$row['inactive']) {
+        if (!$row['inactive'] && !wallos_in_trial($row)) {
             $price = floatval($row['price']);
             if ($row['currency_id'] != $mainCurrencyId) {
                 $price = getPriceConverted($price, $row['currency_id'], $db);
@@ -278,6 +278,9 @@ function buildSubscriptionsPayload($subscriptions, $sort, $categories, $folders,
             'original_price' => $hasOriginal
                 ? formatPrice($subscription['original_price'], $subscription['original_currency_code'], $currencies)
                 : null,
+            'trial_label' => empty($subscription['trial_end_date']) ? null : htmlToText(translate('free_trial', $i18n)),
+            'trial_end' => empty($subscription['trial_end_date']) ? null
+                : htmlToText(translate('trial_end_date', $i18n)) . ': ' . formatDate($subscription['trial_end_date'], $lang),
             'payment_method_icon' => $subscription['payment_method_icon'] !== "" ? $subscription['payment_method_icon'] : null,
             'payment_method_name' => htmlToText($subscription['payment_method_name']),
             'progress' => ($showSubscriptionProgress === 'true' && !$subscription['inactive'])
@@ -407,6 +410,12 @@ function printSubscriptions($subscriptions, $sort, $categories, $folders, $membe
                                 ?>
                                 <span
                                     class="original_price">(<?= formatPrice($subscription['original_price'], $subscription['original_currency_code'], $currencies) ?>)</span>
+                                <?php
+                            }
+                            if (!empty($subscription['trial_end_date'])) {
+                                ?>
+                                <span class="trial-badge"
+                                    title="<?= translate('trial_end_date', $i18n) ?>: <?= formatDate($subscription['trial_end_date'], $lang) ?>"><?= translate('free_trial', $i18n) ?></span>
                                 <?php
                             }
                             ?>

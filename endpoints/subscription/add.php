@@ -250,6 +250,12 @@ $notify = isset($_POST['notifications']) ? true : false;
 $notifyDaysBefore = $_POST['notify_days_before'];
 $inactive = isset($_POST['inactive']) ? true : false;
 $cancellationDate = $_POST['cancellation_date'] ?? null;
+// A one-time purchase does not convert from a trial.
+$trialEndDate = $cycle === 5 ? null : (($_POST['trial_end_date'] ?? '') ?: null);
+if ($trialEndDate !== null && !wallos_valid_trial_end($trialEndDate, $nextPayment)) {
+    header('Content-Type: application/json');
+    die(json_encode(['status' => 'Error', 'message' => translate('trial_end_invalid', $i18n)]));
+}
 $replacementSubscriptionId = $_POST['replacement_subscription_id'];
 
 if ($replacementSubscriptionId == 0 || $inactive == 0) {
@@ -381,12 +387,12 @@ if (!$isEdit) {
                         name, logo, price, currency_id, next_payment, cycle, frequency, notes,
                         payment_method_id, payer_user_id, category_id, folder_id, notify, inactive, url,
                         notify_days_before, user_id, cancellation_date, replacement_subscription_id,
-                        auto_renew, start_date, logo_text_color, logo_variant
+                        auto_renew, start_date, logo_text_color, logo_variant, trial_end_date
                     ) VALUES (
                         :name, :logo, :price, :currencyId, :nextPayment, :cycle, :frequency, :notes,
                         :paymentMethodId, :payerUserId, :categoryId, :folderId, :notify, :inactive, :url,
                         :notifyDaysBefore, :userId, :cancellationDate, :replacement_subscription_id,
-                        :autoRenew, :startDate, :logoTextColor, :logoVariant
+                        :autoRenew, :startDate, :logoTextColor, :logoVariant, :trialEndDate
                     )";
 } else {
     $id = $_POST['id'];
@@ -425,6 +431,7 @@ if (!$isEdit) {
                         url = :url, 
                         notify_days_before = :notifyDaysBefore, 
                         cancellation_date = :cancellationDate, 
+                        trial_end_date = :trialEndDate,
                         replacement_subscription_id = :replacement_subscription_id";
 
     if ($logo != "") {
@@ -458,6 +465,7 @@ $stmt->bindParam(':inactive', $inactive, SQLITE3_INTEGER);
 $stmt->bindParam(':url', $url, SQLITE3_TEXT);
 $stmt->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_INTEGER);
 $stmt->bindParam(':cancellationDate', $cancellationDate, SQLITE3_TEXT);
+$stmt->bindParam(':trialEndDate', $trialEndDate, SQLITE3_TEXT);
 if ($isEdit) {
     $stmt->bindParam(':id', $id, SQLITE3_INTEGER);
 }

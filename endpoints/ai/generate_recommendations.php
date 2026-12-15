@@ -8,6 +8,7 @@ require_once '../../includes/validate_endpoint.php';
 session_write_close();
 require_once '../../includes/ssrf_helper.php';
 require_once '../../includes/ai_client.php';
+require_once '../../includes/payment_schedule.php';
 
 function getPricePerMonth($cycle, $frequency, $price)
 {
@@ -110,6 +111,9 @@ foreach ($subscriptions as $row) {
     $price = round($row['price'], 2);
     $currencyCode = $currencies[$row['currency_id']]['code'] ?? '';
     $priceFormatted = $currencyCode ? "$price $currencyCode" : "$price";
+    if (wallos_in_trial($row)) {
+        $priceFormatted .= " (free trial until {$row['trial_end_date']})";
+    }
 
     $payerName = $members[$row['payer_user_id']]['name'] ?? 'Unknown';
 
