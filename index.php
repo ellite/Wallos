@@ -101,6 +101,8 @@ $hasUpcomingCancellations = !empty($upcomingCancellations);
 
 require_once 'includes/stats_calculations.php';
 
+$monthEndRenewals = get_calendar_month_renewal_total($subscriptions, $today, $db, $userId);
+
 // Get AI Recommendations for user
 $stmt = $db->prepare("SELECT * FROM ai_recommendations WHERE user_id = :userId");
 $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
@@ -325,6 +327,14 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                             <div class="subscription-item-info">
                                 <p class="subscription-item-value">
                                     <?= CurrencyFormatter::format($totalCostPerMonth, $currencies[$userData['main_currency']]['code']) ?>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="subscription-item thin">
+                            <p class="subscription-item-title"><?= translate('amount_due', $i18n) ?></p>
+                            <div class="subscription-item-info">
+                                <p class="subscription-item-value">
+                                    <?= CurrencyFormatter::format($monthEndRenewals, $currencies[$userData['main_currency']]['code']) ?>
                                 </p>
                             </div>
                         </div>
