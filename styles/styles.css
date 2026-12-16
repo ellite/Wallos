@@ -834,6 +834,10 @@ body.light img.logo-theme-variant[data-native-theme="dark"] {
   align-items: center;
 }
 
+.subscriptions:not(.grid-view) .subscription .payment_method {
+  min-width: 44px;
+}
+
 .subscription .payment_method img {
   width: 44px;
   height: 30px;
