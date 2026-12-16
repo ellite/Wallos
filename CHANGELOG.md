@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.2.0](https://github.com/ellite/Wallos/compare/v6.1.1...v6.2.0) (2026-12-16)
+
+
+### Features
+
+* api/users/register.php, no_users in login options, and registration shared by the page and the endpoint ([0f40dbc](https://github.com/ellite/Wallos/commit/0f40dbc3d04bb63aea56cdd5d7044c7e526324fc))
+
+
+### Bug Fixes
+
+* **ui:** keep list view columns aligned when a subscription has no payment method ([0db9201](https://github.com/ellite/Wallos/commit/0db9201918d103550aa3e81b13389a25d2741578))
+
 ## [6.1.1](https://github.com/ellite/Wallos/compare/v6.1.0...v6.1.1) (2026-12-13)
 
 

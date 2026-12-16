@@ -55,6 +55,7 @@ Wallos is a powerful, open-source, and self-hostable web application designed to
 - Sorting Options: Allowing you to view your subscriptions from different perspectives.
 - Logo Search: Wallos can search the web for the logo of your subscriptions if you don't have them available for upload.
 - Mobile view: Wallos on the go.
+- Android app: use Wallos on your phone, on its own or connected to your server. [Get it on Google Play](https://play.google.com/store/apps/details?id=com.wallosapp.android).
 - Statistics: Another perspective into your spendings.
 - Notifications:  Wallos supports multiple notification methods (email, discord, pushover, telegram, gotify and webhooks). Get notified about your upcoming payments.
 - Multi Language support.
@@ -316,4 +317,5 @@ I strongly believe in the importance of open source software and the collaborati
 
 - The author: [henrique.pt](https://henrique.pt)
 - Wallos Landingpage: [wallosapp.com](https://wallosapp.com)
+- Wallos for Android: [Google Play](https://play.google.com/store/apps/details?id=com.wallosapp.android)
 - Join the conversation: [Discord Server](https://discord.gg/anex9GUrPW)
