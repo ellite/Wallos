@@ -325,6 +325,16 @@ function renderSubscriptionDetails(subscription) {
   document.body.classList.add('details-open');
 }
 
+function editFromDetails(event) {
+  const id = currentDetailsId;
+  if (typeof openEditSubscription === 'function') {
+    closeSubscriptionDetails();
+    openEditSubscription(event, id);
+  } else {
+    window.location.href = `subscriptions.php#edit-${id}`;
+  }
+}
+
 function closeSubscriptionDetails() {
   currentDetailsId = null;
   document.querySelector('#subscription-details').classList.remove('is-open');
@@ -332,7 +342,13 @@ function closeSubscriptionDetails() {
   document.body.classList.remove('details-open');
 }
 
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', function (event) {
+  const edit = /^#edit-([1-9][0-9]*)$/.exec(window.location.hash);
+  if (edit && typeof openEditSubscription === 'function') {
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    openEditSubscription(event, Number(edit[1]));
+  }
+
   const detailsModal = document.querySelector('#subscription-details');
   if (!detailsModal) {
     return;
