@@ -30,6 +30,11 @@ require_once __DIR__ . '/getdbkeys.php';
       aria-label="<?= translate('export_icalendar', $i18n) ?>">
       <i class="fa-solid fa-calendar-plus"></i>
     </button>
+    <button type="button" class="button secondary-button details-action-button" id="details-edit-button"
+      onClick="editFromDetails(event)" title="<?= translate('edit_subscription', $i18n) ?>"
+      aria-label="<?= translate('edit_subscription', $i18n) ?>">
+      <i class="fa-solid fa-pen-to-square"></i>
+    </button>
     <a class="button secondary-button details-action-button hide" id="details-url-button" href="#" target="_blank"
       rel="noreferrer" title="<?= translate('external_url', $i18n) ?>"
       aria-label="<?= translate('external_url', $i18n) ?>">
