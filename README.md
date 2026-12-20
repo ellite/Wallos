@@ -19,6 +19,7 @@
 
 - [Introduction](#introduction)
 - [Features](#features)
+- [Android App](#android-app)
 - [Demo](#demo)
 - [Getting Started](#getting-started)
   - [Prerequisites](#prerequisites)
@@ -55,12 +56,20 @@ Wallos is a powerful, open-source, and self-hostable web application designed to
 - Sorting Options: Allowing you to view your subscriptions from different perspectives.
 - Logo Search: Wallos can search the web for the logo of your subscriptions if you don't have them available for upload.
 - Mobile view: Wallos on the go.
-- Android app: use Wallos on your phone, on its own or connected to your server. [Get it on Google Play](https://play.google.com/store/apps/details?id=com.wallosapp.android).
+- Android app: use Wallos on your phone, on its own or connected to your server. See [Android App](#android-app).
 - Statistics: Another perspective into your spendings.
 - Notifications:  Wallos supports multiple notification methods (email, discord, pushover, telegram, gotify and webhooks). Get notified about your upcoming payments.
 - Multi Language support.
 - OIDC with OAuth
 - AI Recommendations with ChatGPT, Gemini, OpenRouter, a local Ollama or any OpenAI-compatible API
+
+## Android App
+
+Wallos for Android is a native app, not a wrapper around the website. Connect it to your own Wallos server with its address and the API key from your profile page to have your subscriptions on your phone, or use it standalone, with everything stored on the device and no server needed. Connecting to a server needs Wallos 6.2.0 or newer.
+
+<a href="https://play.google.com/store/apps/details?id=com.wallosapp.android"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
+
+<sub>Google Play and the Google Play logo are trademarks of Google LLC.</sub>
 
 ## Demo
 
