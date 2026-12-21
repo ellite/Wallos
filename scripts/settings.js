@@ -38,15 +38,70 @@ function saveMonthlyBudget() {
     });
 }
 
+// A monthly period anchored on the 1st runs from the 1st to the end of the
+// month, which is the calendar month the statistics already use, so turning it
+// on would change nothing. A semi-monthly period does the same when both
+// paydays are the 1st, because the two collapse to a single start per month.
+// Weekly and fortnightly periods never line up with a month.
+//
+// settings.php decides the same thing on load by asking getActiveBudgetPeriod();
+// this keeps the note honest while the controls are being changed, before
+// anything has been saved.
+function updateSecondPaydayField() {
+  const field = document.getElementById("secondPaydayField");
+  if (!field) {
+    return;
+  }
+
+  field.hidden = document.getElementById("budget_period_type").value !== "semimonthly";
+}
+
+function updateCustomPeriodWarning() {
+  const warning = document.getElementById("customPeriodWarning");
+  if (!warning) {
+    return;
+  }
+
+  const enabled = document.getElementById("use_custom_period").checked;
+  const periodType = document.getElementById("budget_period_type").value;
+  const anchorDate = document.getElementById("budget_period_anchor_date").value;
+  const anchorDay = Number(anchorDate.split("-")[2]);
+  const secondDay = Number(document.getElementById("budget_period_second_day").value);
+
+  const isCalendarMonth = (periodType === "monthly" && anchorDay === 1)
+    || (periodType === "semimonthly" && anchorDay === 1 && secondDay === 1);
+
+  // The two notes contradict each other, so only one is ever shown: saying the
+  // period now drives everything is wrong when the period is a calendar month.
+  warning.hidden = !(enabled && isCalendarMonth);
+
+  const activeNote = document.getElementById("customPeriodActiveWarning");
+  if (activeNote) {
+    activeNote.hidden = !(enabled && !isCalendarMonth);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  ["use_custom_period", "budget_period_type", "budget_period_anchor_date"].forEach((id) => {
+    const control = document.getElementById(id);
+    if (control) {
+      control.addEventListener("change", updateCustomPeriodWarning);
+      control.addEventListener("change", updateSecondPaydayField);
+    }
+  });
+});
+
 function savePeriodBudget() {
   const button = document.getElementById("savePeriodBudget");
   button.disabled = true;
 
   const budget = Number(document.getElementById("period_budget").value || 0);
+  const useCustomPeriod = document.getElementById("use_custom_period").checked;
   const budgetPeriodType = document.getElementById("budget_period_type").value;
   const budgetPeriodAnchorDateInput = document.getElementById("budget_period_anchor_date");
   let budgetPeriodAnchorDate = budgetPeriodAnchorDateInput.value;
-  const validPeriodTypes = ["weekly", "fortnightly", "monthly"];
+  const secondDay = Number(document.getElementById("budget_period_second_day").value);
+  const validPeriodTypes = ["weekly", "fortnightly", "semimonthly", "monthly"];
 
   if (!budgetPeriodAnchorDate || budgetPeriodAnchorDate === "1970-01-01") {
     const today = new Date();
@@ -82,14 +137,17 @@ function savePeriodBudget() {
     },
     body: JSON.stringify({
       period_budget: budget,
+      use_custom_period: useCustomPeriod,
       budget_period_type: budgetPeriodType,
       budget_period_anchor_date: budgetPeriodAnchorDate,
+      budget_period_second_day: secondDay,
     }),
   })
     .then(response => response.json())
     .then(data => {
       if (data.success) {
         showSuccessMessage(data.message);
+        updateCustomPeriodWarning();
       } else {
         showErrorMessage(data.message || translate('unknown_error'));
       }
@@ -414,6 +472,175 @@ function editCategory(categoryId) {
     .catch(error => {
       console.error(error);
       showErrorMessage(translate('failed_save_category'));
+      saveButton.classList.remove("disabled");
+      saveButton.disabled = false;
+    });
+}
+
+
+function addFolderButton() {
+  const addButton = document.getElementById("addFolder");
+  addButton.disabled = true;
+
+  fetch('endpoints/folders/folder.php', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'X-CSRF-Token': window.csrfToken,
+    },
+    body: new URLSearchParams({action: 'add'}),
+  })
+    .then(response => {
+      if (!response.ok) {
+        showErrorMessage(translate('failed_add_folder'));
+        throw new Error(translate('network_response_error'));
+      }
+      return response.json();
+    })
+    .then(responseData => {
+      if (responseData.success) {
+        const newFolderId = responseData.folderId;
+        const container = document.getElementById("folders");
+
+        const row = document.createElement("div");
+        row.className = "form-group-inline";
+        row.dataset.folderid = newFolderId;
+
+        const dragIcon = document.createElement("div");
+        dragIcon.className = "drag-icon";
+        dragIcon.innerHTML = '<i class="fa-solid fa-grip-vertical"></i>';
+
+        const colorInput = document.createElement("input");
+        colorInput.type = "color";
+        colorInput.name = "folder-color";
+        colorInput.className = "folder-color-picker";
+        colorInput.value = responseData.color;
+        colorInput.title = translate('folder_color');
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.placeholder = translate('folder');
+        input.name = "folder";
+        input.value = translate('folder');
+
+        const editLink = document.createElement("button");
+        editLink.className = "image-button medium";
+        editLink.name = "save";
+        editLink.onclick = function () {
+          editFolder(newFolderId);
+        };
+        editLink.innerHTML = saveIconContent;
+        editLink.title = translate('save_folder');
+
+        const deleteLink = document.createElement("button");
+        deleteLink.className = "image-button medium";
+        deleteLink.name = "delete";
+        deleteLink.onclick = function () {
+          removeFolder(newFolderId);
+        };
+        deleteLink.innerHTML = deleteIconContent;
+        deleteLink.title = translate('delete_folder');
+
+        row.appendChild(dragIcon);
+        row.appendChild(colorInput);
+        row.appendChild(input);
+        row.appendChild(editLink);
+        row.appendChild(deleteLink);
+        container.appendChild(row);
+      } else {
+        showErrorMessage(responseData.message);
+      }
+    })
+    .catch(error => {
+      console.error(error);
+      showErrorMessage(translate('failed_add_folder'));
+    })
+    .finally(() => {
+      addButton.disabled = false;
+    });
+}
+
+
+function removeFolder(folderId) {
+  fetch('endpoints/folders/folder.php', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'X-CSRF-Token': window.csrfToken,
+    },
+    body: new URLSearchParams({
+      action: 'delete',
+      folderId: folderId,
+    }),
+  })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(translate('network_response_error'));
+      }
+      return response.json();
+    })
+    .then(responseData => {
+      if (responseData.success) {
+        const divToRemove = document.querySelector(`[data-folderid="${folderId}"]`);
+        if (divToRemove) divToRemove.remove();
+        showSuccessMessage(responseData.message);
+      } else {
+        showErrorMessage(responseData.message || translate('failed_remove_folder'));
+      }
+    })
+    .catch(error => {
+      console.error(error);
+      showErrorMessage(translate('failed_remove_folder'));
+    });
+}
+
+
+function editFolder(folderId) {
+  const saveButton = document.querySelector(`div[data-folderid="${folderId}"] button[name="save"]`);
+  const inputElement = document.querySelector(`div[data-folderid="${folderId}"] input[name="folder"]`);
+  const colorElement = document.querySelector(`div[data-folderid="${folderId}"] input[name="folder-color"]`);
+
+  if (!inputElement) return;
+
+  saveButton.classList.add("disabled");
+  saveButton.disabled = true;
+
+  const folderName = inputElement.value;
+  const folderColor = colorElement ? colorElement.value : "";
+
+  fetch('endpoints/folders/folder.php', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'X-CSRF-Token': window.csrfToken,
+    },
+    body: new URLSearchParams({
+      action: 'edit',
+      folderId: folderId,
+      name: folderName,
+      color: folderColor,
+    }),
+  })
+    .then(response => {
+      saveButton.classList.remove("disabled");
+      saveButton.disabled = false;
+
+      if (!response.ok) {
+        showErrorMessage(translate('failed_save_folder'));
+        throw new Error(translate('network_response_error'));
+      }
+      return response.json();
+    })
+    .then(responseData => {
+      if (responseData.success) {
+        showSuccessMessage(responseData.message);
+      } else {
+        showErrorMessage(responseData.message || translate('failed_save_folder'));
+      }
+    })
+    .catch(error => {
+      console.error(error);
+      showErrorMessage(translate('failed_save_folder'));
       saveButton.classList.remove("disabled");
       saveButton.disabled = false;
     });
@@ -825,14 +1052,42 @@ function resetFormIcon() {
   iconPreview.style.display = 'none';
 }
 
+// Same markup settings.php prints on first load; click, rename and drag are
+// handled by the delegated listeners and by Sortable on #payments-list.
+function renderPaymentMethods(data) {
+  return data.payments.map(payment => `
+    <div class="payments-payment" data-enabled="${Number(payment.enabled)}" data-in-use="${payment.in_use ? "yes" : "no"}" data-paymentid="${Number(payment.id)}" title="${escapeHtml(payment.title)}">
+      <div class="drag-icon" title="">
+        <i class="fa-solid fa-grip-vertical"></i>
+      </div>
+      <img src="${escapeHtml(payment.icon)}" alt="Logo" />
+      <span class="payment-name" contenteditable="true" title="${escapeHtml(data.labels.rename_payment_method)}">${escapeHtml(payment.name)}</span>
+      ${payment.in_use ? "" : `<div class="delete-payment-method" title="${escapeHtml(data.labels.delete)}" data-paymentid="${Number(payment.id)}">x</div>`}
+    </div>`).join("");
+}
+
 function reloadPaymentMethods() {
   const paymentsContainer = document.querySelector("#payments-list");
   const paymentMethodsEndpoint = "endpoints/payments/get.php";
 
   fetch(paymentMethodsEndpoint)
-    .then(response => response.text())
+    .then(response => response.json())
     .then(data => {
-      paymentsContainer.innerHTML = data;
+      if (!data.payments) {
+        throw new Error(data.message || translate("unknown_error"));
+      }
+      paymentsContainer.innerHTML = renderPaymentMethods(data);
+      paymentsContainer.querySelectorAll(".delete-payment-method").forEach(button => {
+        button.addEventListener("click", function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          deletePaymentMethod(button.dataset.paymentid);
+        });
+      });
+    })
+    .catch(error => {
+      console.error(error);
+      showErrorMessage(translate("unknown_error"));
     });
 }
 
@@ -960,9 +1215,7 @@ document.addEventListener('DOMContentLoaded', function () {
   loadGoogleSearchUsage();
   loadFixerUsage();
 
-  if (document.getElementById("ai_type")) {
-    toggleAiInputs();
-  }
+  document.querySelectorAll("#aiProviders > .ai-provider").forEach(toggleAiInputs);
 
 });
 
@@ -1217,12 +1470,53 @@ var sortable = Sortable.create(el, {
   },
 });
 
-function fetch_ai_models() {
+function saveFolderSorting() {
+  const folders = document.getElementById("folders");
+  const folderIds = Array.from(folders.children).map(f => f.dataset.folderid);
+
+  const formData = new FormData();
+  folderIds.forEach(folderId => formData.append("folderIds[]", folderId));
+  formData.append("action", "sort");
+
+  fetch("endpoints/folders/folder.php", {
+    method: "POST",
+    headers: {"X-CSRF-Token": window.csrfToken},
+    body: formData,
+  })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        showSuccessMessage(data.message);
+      } else {
+        showErrorMessage(data.message);
+      }
+    })
+    .catch(error => {
+      console.error(error);
+      showErrorMessage(translate("unknown_error"));
+    });
+}
+
+var foldersEl = document.getElementById('folders');
+if (foldersEl) {
+  Sortable.create(foldersEl, {
+    handle: '.drag-icon',
+    ghostClass: 'sortable-ghost',
+    delay: 500,
+    delayOnTouchOnly: true,
+    touchStartThreshold: 5,
+    onEnd: function (evt) {
+      saveFolderSorting();
+    },
+  });
+}
+
+function fetch_ai_models(row) {
   const endpoint = 'endpoints/ai/fetch_models.php';
-  const type = document.querySelector("#ai_type").value;
-  const api_key = document.querySelector("#ai_api_key").value.trim();
-  const ollama_host = document.querySelector("#ai_ollama_host").value.trim();
-  const modelSelect = document.querySelector("#ai_model");
+  const type = row.querySelector('[data-field="ai_type"]').value;
+  const api_key = row.querySelector('[data-field="ai_api_key"]').value.trim();
+  const ollama_host = row.querySelector('[data-field="ai_ollama_host"]').value.trim();
+  const modelSelect = row.querySelector('[data-field="ai_model"]');
 
   fetch(endpoint, {
     method: 'POST',
@@ -1235,13 +1529,16 @@ function fetch_ai_models() {
     .then(response => response.json())
     .then(data => {
       if (data.success) {
+        const previousModel = modelSelect.value;
         modelSelect.innerHTML = '';
         data.models.forEach(model => {
           const option = document.createElement('option');
           option.value = model.id;
           option.textContent = model.name;
           modelSelect.appendChild(option);
+          if (model.id === previousModel) option.selected = true;
         });
+        refreshAiProviderSelect();
       } else {
         showErrorMessage(data.message);
       }
@@ -1251,14 +1548,16 @@ function fetch_ai_models() {
     });
 }
 
-function toggleAiInputs() {
-  const type = document.getElementById("ai_type").value;
-  const apiKeyInput = document.getElementById("ai_api_key");
+function toggleAiInputs(row) {
+  const type = row.querySelector('[data-field="ai_type"]').value;
+  const apiKeyInput = row.querySelector('[data-field="ai_api_key"]');
   const apiKeyToggleIcon = apiKeyInput.closest(".password-field")?.querySelector(".password-toggle i");
-  const urlGroup = document.getElementById("ai_url_group");
-  const urlInput = document.getElementById("ai_ollama_host");
-  const testButtonUrl = document.getElementById("fetchModelsButton2");
-  const testButtonKey = document.getElementById("fetchModelsButton");
+  const urlGroup = row.querySelector('[data-field="ai_url_group"]');
+  const urlInput = row.querySelector('[data-field="ai_ollama_host"]');
+  const testButtonUrl = row.querySelector('[data-field="fetchModelsButton2"]');
+  const testButtonKey = row.querySelector('[data-field="fetchModelsButton"]');
+
+  apiKeyInput.closest(".password-field")?.classList.toggle("hidden", type === "ollama");
 
   // Reset key visibility
   apiKeyInput.type = "password";
@@ -1282,41 +1581,93 @@ function toggleAiInputs() {
     urlGroup.style.display = "none";
     testButtonUrl.classList.add("hidden");      // hidden anyway (group hidden)
   }
+  refreshAiProviderSelect();
 }
 
-function saveAiSettingsButton() {
-  const aiEnabled = document.querySelector("#ai_enabled").checked;
-  const aiType = document.querySelector("#ai_type").value;
-  const aiApiKey = document.querySelector("#ai_api_key").value.trim();
-  const aiOllamaHost = document.querySelector("#ai_ollama_host").value.trim();
-  const aiModel = document.querySelector("#ai_model").value;
-  const aiRunSchedule = document.querySelector("#ai_run_schedule").value;
+// Option values identify rows independently of their current position or database ID.
+function refreshAiProviderSelect() {
+  const select = document.getElementById('ai_active_provider');
+  const selectedKey = select.value;
+  const rows = Array.from(document.querySelectorAll('#aiProviders > .ai-provider'));
+  select.replaceChildren();
+  rows.forEach(row => {
+    const type = row.querySelector('[data-field="ai_type"]');
+    const model = row.querySelector('[data-field="ai_model"]').value;
+    const title = type.selectedOptions[0].textContent + (model ? ` · ${model}` : '');
+    row.querySelector('.ai-provider-title').textContent = title;
+    select.add(new Option(title, row.dataset.providerKey));
+  });
+  select.disabled = rows.length === 0;
+  if (rows.some(row => row.dataset.providerKey === selectedKey)) select.value = selectedKey;
+}
 
-  fetch('endpoints/ai/save_settings.php', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRF-Token': window.csrfToken,
-    },
-    body: JSON.stringify({ ai_enabled: aiEnabled, ai_type: aiType, api_key: aiApiKey, ollama_host: aiOllamaHost, model: aiModel, ai_run_schedule: aiRunSchedule })
-  })
-    .then(response => response.json())
-    .then(data => {
-      if (data.success) {
-        showSuccessMessage(data.message);
-        const runAiActionButton = document.querySelector("#runAiRecommendations");
-        if (data.enabled) {
-          runAiActionButton.classList.remove("hidden");
-        } else {
-          runAiActionButton.classList.add("hidden");
-        }
-      } else {
-        showErrorMessage(data.message);
-      }
-    })
-    .catch(error => {
-      showErrorMessage(translate('unknown_error'));
+let aiProviderCounter = 0;
+
+function addAiProvider() {
+  const template = document.getElementById('aiProviderTemplate');
+  const fragment = template.content.cloneNode(true);
+  const row = fragment.querySelector('.ai-provider');
+  const suffix = `new_${++aiProviderCounter}`;
+  row.querySelectorAll('[id]').forEach(input => {
+    const label = row.querySelector(`label[for="${input.id}"]`);
+    input.id = `${input.dataset.field}_${suffix}`;
+    if (label) label.htmlFor = input.id;
+  });
+  row.querySelector('details').open = true;
+  row.dataset.providerKey = suffix;
+  document.getElementById('aiProviders').appendChild(row);
+  toggleAiInputs(row);
+  refreshAiProviderSelect();
+}
+
+function removeAiProvider(button) {
+  const row = button.closest('.ai-provider');
+  row.remove();
+  refreshAiProviderSelect();
+  if (!document.querySelector('#aiProviders > .ai-provider')) {
+    document.getElementById('ai_enabled').checked = false;
+  }
+}
+
+async function saveAiSettingsButton() {
+  const button = document.getElementById('saveAiSettings');
+  const rows = Array.from(document.querySelectorAll('#aiProviders > .ai-provider'));
+  const providers = rows.map(row => {
+    const value = field => row.querySelector(`[data-field="${field}"]`).value.trim();
+    return { id: Number(row.dataset.providerId), ai_type: value('ai_type'),
+      api_key: value('ai_api_key'), ollama_host: value('ai_ollama_host'), model: value('ai_model') };
+  });
+  const activeKey = document.getElementById('ai_active_provider').value;
+  const activeIndex = rows.findIndex(row => row.dataset.providerKey === activeKey);
+  button.disabled = true;
+  try {
+    const response = await fetch('endpoints/ai/save_settings.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.csrfToken },
+      body: JSON.stringify({ providers, active_provider: activeIndex < 0 ? null : activeIndex,
+        ai_enabled: document.getElementById('ai_enabled').checked,
+        ai_run_schedule: document.getElementById('ai_run_schedule').value })
     });
+    const data = await response.json();
+    if (!data.success) {
+      showErrorMessage(data.message);
+      return;
+    }
+    rows.forEach((row, index) => {
+      row.dataset.providerId = data.provider_ids[index];
+      const type = row.querySelector('[data-field="ai_type"]');
+      row.querySelector('.ai-provider-title').textContent = `${type.selectedOptions[0].textContent} · ${providers[index].model}`;
+      row.querySelector('details').open = false;
+    });
+    document.getElementById('runAiRecommendations').classList.toggle('hidden', !data.enabled);
+    const translateButton = document.getElementById('translateCategories');
+    if (translateButton) translateButton.classList.toggle('hidden', !data.enabled);
+    showSuccessMessage(data.message);
+  } catch (error) {
+    showErrorMessage(translate('unknown_error'));
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function translateCategories() {

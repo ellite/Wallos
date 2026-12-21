@@ -19,6 +19,8 @@ Example response:
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/demo_mode.php';
+wallos_api_refuse_in_demo_mode();
 require_once '../../includes/oidc_settings.php';
 
 header('Content-Type: application/json; charset=UTF-8');

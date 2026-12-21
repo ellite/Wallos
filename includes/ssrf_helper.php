@@ -140,6 +140,22 @@ function wallos_ip_is_private_or_reserved($ip) {
     return false;
 }
 
+/**
+ * Discord webhooks go to Discord's own hosts. When Wallos is told to use an
+ * outbound proxy, the proxy resolves the name (socks5h), so a host without
+ * local DNS (an isolated Docker network) must not be rejected for failing to
+ * resolve here. The pin below is a placeholder from the TEST-NET-1 range:
+ * curl does not resolve the target itself when it goes through a proxy.
+ */
+function wallos_discord_via_proxy($url)
+{
+    require_once __DIR__ . '/http_client.php';
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    $isDiscord = $host === 'discord.com' || $host === 'discordapp.com'
+        || substr($host, -12) === '.discord.com' || substr($host, -15) === '.discordapp.com';
+    return $isDiscord && wallos_proxy_for_url($url) !== '';
+}
+
 /**
  * Validates a webhook URL against SSRF attacks and checks the admin allowlist.
  * If validation fails, it kills the script and outputs a JSON error response.
@@ -164,6 +180,13 @@ function validate_webhook_url_for_ssrf($url, $db, $i18n, $userId = null) {
     $ip = gethostbyname($urlHost);
 
     // CATCH DNS FAILURES
+    if ($ip === $urlHost && filter_var($urlHost, FILTER_VALIDATE_IP) === false && wallos_discord_via_proxy($url)) {
+        return [
+            'host' => $urlHost,
+            'ip'   => '192.0.2.1',
+            'port' => $port ?: (strtolower($parsedUrl['scheme'] ?? 'https') === 'https' ? 443 : 80),
+        ];
+    }
     if ($ip === $urlHost && filter_var($urlHost, FILTER_VALIDATE_IP) === false) {
         die(json_encode([
             "success" => false,
@@ -346,7 +369,10 @@ function is_url_safe_for_ssrf($url, $db, $userId = null) {
     $ip      = gethostbyname($urlHost);
 
     // DNS failure
-    if ($ip === $urlHost && filter_var($urlHost, FILTER_VALIDATE_IP) === false) return false;
+    if ($ip === $urlHost && filter_var($urlHost, FILTER_VALIDATE_IP) === false) {
+        if (!wallos_discord_via_proxy($url)) return false;
+        return ['host' => $urlHost, 'ip' => '192.0.2.1', 'port' => $port ?: ($scheme === 'https' ? 443 : 80)];
+    }
 
     $hostWithPort = $port ? $urlHost . ':' . $port : $urlHost;
     $ipWithPort   = $port ? $ip . ':' . $port : $ip;

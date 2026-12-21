@@ -2,6 +2,13 @@
 require_once 'connect.php';
 require_once 'checkuser.php';
 require_once 'checksession.php';
+require_once __DIR__ . '/app_sign_in.php';
+// Every kind of sign-in lands on a page; one the app is waiting for goes on from here.
+if (wallos_app_sign_in_pending()) {
+  $db->close();
+  header('Location: app_login.php');
+  exit();
+}
 require_once 'checkredirect.php';
 require_once 'currency_formatter.php';
 
@@ -176,7 +183,7 @@ $mobileNavigation = $settings['mobile_nav'] ? "mobile-navigation" : "";
         <div class="dropdown">
           <button class="dropbtn" onClick="toggleDropdown()">
             <img src="<?= htmlspecialchars($userData['avatar'], ENT_QUOTES, 'UTF-8') ?>" alt="me" id="avatar">
-            <span id="user" class="mobileNavigationHideOnMobile"><?= $userData['username'] ?></span>
+            <span id="user" class="mobileNavigationHideOnMobile"><?= htmlspecialchars((string) $userData['username'], ENT_QUOTES, 'UTF-8', false) ?></span>
           </button>
           <div class="dropdown-content">
             <a href="." class="mobileNavigationHideOnMobile">

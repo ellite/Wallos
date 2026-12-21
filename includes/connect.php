@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/session_identity.php';
 
 $databaseFile = 'db/wallos.db';
 

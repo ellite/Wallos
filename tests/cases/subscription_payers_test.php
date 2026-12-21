@@ -207,7 +207,7 @@ wallos_test('the statistics split a price evenly between its categories, so they
 /* Bulk actions (endpoints/subscriptions/bulkedit.php) have to keep the junction tables in step. */
 
 wallos_test('bulk delete removes the payer and category rows too, and bulk set-category replaces the category list', function () {
-    $source = file_get_contents(WALLOS_ROOT . '/endpoints/subscriptions/bulkedit.php');
+    $source = file_get_contents(WALLOS_ROOT . '/includes/subscription_actions.php');
     assert_contains("foreach (['subscription_payers', 'subscription_categories'] as \$table)", $source,
         'a deleted subscription leaves no payer or category rows behind for a reused id');
     assert_true(strpos($source, "DELETE FROM \$table") < strpos($source, 'DELETE FROM subscriptions WHERE id IN'),

@@ -1,13 +1,19 @@
 <?php
-set_time_limit(300);
+set_time_limit(330);
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
+
+// Authentication and CSRF validation are complete. Do not block other requests
+// from this browser while a local model loads or generates its response.
+session_write_close();
 require_once '../../includes/ssrf_helper.php';
 require_once '../../includes/ai_client.php';
 
 function getPricePerMonth($cycle, $frequency, $price)
 {
+    $frequency = max(1, (int)$frequency);
     switch ($cycle) {
+    case 5: return 0;
         case 1:  return $price * (30 / $frequency);   // daily
         case 2:  return $price * (4.35 / $frequency); // weekly
         case 3:  return $price / $frequency;          // monthly

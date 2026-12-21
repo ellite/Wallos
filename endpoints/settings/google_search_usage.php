@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 require_once '../../includes/connect_endpoint.php';
 
 header('Content-Type: application/json');
@@ -26,6 +27,7 @@ curl_setopt($ch, CURLOPT_URL, 'https://serpapi.com/account?api_key=' . urlencode
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_TIMEOUT, 15);
 curl_setopt($ch, CURLOPT_USERAGENT, 'Wallos');
+wallos_configure_proxy_for($ch);
 $response = curl_exec($ch);
 $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 unset($ch);

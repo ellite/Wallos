@@ -209,6 +209,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $notification_settings['webhook_notifications'] = $webhook_notifications;
     }
 
+    foreach (['mattermost_notifications' => 'webhook_url', 'pushplus_notifications' => 'token', 'push_notifications' => null] as $table => $secret) {
+        $stmt = $db->prepare("SELECT * FROM $table WHERE user_id = :userId");
+        $stmt->bindValue(':userId', $userId);
+        $row = $stmt->execute()->fetchArray(SQLITE3_ASSOC);
+        if ($row) {
+            unset($row['user_id']);
+            if ($secret !== null && !empty($row[$secret])) {
+                $row[$secret] = "********";
+            }
+            $notification_settings[$table] = $row;
+        }
+    }
+
     // Serverchan notifications
     $query = "SELECT * FROM serverchan_notifications WHERE user_id = :userId";
     $stmt = $db->prepare($query);

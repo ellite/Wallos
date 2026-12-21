@@ -34,9 +34,14 @@ function getMultiSelection(wrapperId) {
 function setMultiSelection(wrapperId, ids) {
   const { wrapper, list, input } = multiSelectElements(wrapperId);
   const options = list.querySelectorAll("li[role='option']");
-  const wanted = ids.map(String).filter(id => list.querySelector(`li[data-value="${id}"]`));
+  let wanted = ids.map(String).filter(id => list.querySelector(`li[data-value="${id}"]`));
+  // The "none" option, where a list has one, never goes with another.
+  const none = list.querySelector("li[data-none]");
+  if (none && wanted.length > 1) {
+    wanted = wanted.filter(id => id !== none.dataset.value);
+  }
   if (wanted.length === 0 && options.length > 0) {
-    wanted.push(options[0].dataset.value);
+    wanted.push((none || options[0]).dataset.value);
   }
   options.forEach(option => {
     option.setAttribute("aria-selected", wanted.includes(option.dataset.value) ? "true" : "false");
@@ -49,8 +54,11 @@ function setMultiSelection(wrapperId, ids) {
 function toggleMultiOption(wrapperId, option) {
   const current = getMultiSelection(wrapperId);
   const id = option.dataset.value;
-  if (current.includes(id)) {
-    if (current.length === 1) {
+  if (option.hasAttribute("data-none")) {
+    setMultiSelection(wrapperId, [id]);
+  } else if (current.includes(id)) {
+    // Removing the last one falls back to "none"; without such an option it stays.
+    if (current.length === 1 && !option.parentElement.querySelector("li[data-none]")) {
       return;
     }
     setMultiSelection(wrapperId, current.filter(value => value !== id));
@@ -163,6 +171,7 @@ function resetForm() {
   const notifyDaysBefore = document.querySelector("#notify_days_before");
   notifyDaysBefore.disabled = true;
   const replacementSubscriptionIdSelect = document.querySelector("#replacement_subscription_id");
+  excludeFromReplacements(null);
   replacementSubscriptionIdSelect.value = "0";
   const replacementSubscription = document.querySelector(`#replacement_subscritpion`);
   replacementSubscription.classList.add("hide");
@@ -229,6 +238,10 @@ function fillEditFormFields(subscription) {
   setMultiSelection("payer_user_select", subscription.payer_user_ids && subscription.payer_user_ids.length > 0
     ? subscription.payer_user_ids
     : [subscription.payer_user_id]);
+  const folderSelect = document.querySelector("#folder");
+  if (folderSelect) {
+    folderSelect.value = subscription.folder_id ?? 0;
+  }
 
   const startDate = document.querySelector("#start_date");
   startDate.value = subscription.start_date;
@@ -261,7 +274,10 @@ function fillEditFormFields(subscription) {
   }
 
   const replacementSubscriptionIdSelect = document.querySelector("#replacement_subscription_id");
-  replacementSubscriptionIdSelect.value = subscription.replacement_subscription_id ?? 0;
+  excludeFromReplacements(subscription.id);
+  replacementSubscriptionIdSelect.value = subscription.replacement_subscription_id == subscription.id
+    ? 0
+    : subscription.replacement_subscription_id ?? 0;
 
   const replacementSubscription = document.querySelector(`#replacement_subscritpion`);
   if (subscription.inactive) {
@@ -688,12 +704,156 @@ function closeLogoSearch() {
   logoResults.innerHTML = "";
 }
 
+function renderSubscriptionLogo(subscription) {
+  if (!subscription.logo) {
+    return "";
+  }
+  if (!subscription.logo_text_color || !subscription.logo_variant) {
+    return `<img src="${escapeHtml(subscription.logo)}" class="">`;
+  }
+  // The theme the original file already reads well on; styles.css shows the matching image.
+  const nativeTheme = subscription.logo_text_color === "dark" ? "light" : "dark";
+  return `<img src="${escapeHtml(subscription.logo)}" class="logo-theme-original" data-native-theme="${nativeTheme}">`
+    + `<img src="${escapeHtml(subscription.logo_variant)}" class="logo-theme-variant" data-native-theme="${nativeTheme}">`;
+}
+
+function renderSubscription(subscription, data) {
+  const id = subscription.id;
+  const labels = data.labels;
+  const icons = data.icons;
+  const hasLogo = !!subscription.logo;
+  const extraClasses = (subscription.inactive ? " inactive" : "") + (subscription.auto_renew ? "" : " manual") + (subscription.folder_color ? " in-folder" : "") + (subscription.paid_this_cycle ? " paid" : "");
+  const folderAttrs = subscription.folder_color
+    ? ` style="--folder-color: ${escapeHtml(subscription.folder_color)}" title="${escapeHtml(subscription.folder_name)}"`
+    : "";
+
+  const canMarkPaid = subscription.can_toggle_paid && !subscription.paid_this_cycle;
+
+  let mobileActions = "";
+  if (data.mobile_navigation) {
+    mobileActions = `
+      <div class="mobile-actions" data-id="${id}">
+        <button class="mobile-action-clone"></button>
+        <button class="mobile-action-clone" onClick="cloneSubscription(event, ${id})">${icons.clone} Clone</button>
+        <button class="mobile-action-delete" onClick="deleteSubscription(event, ${id})">${icons.delete} Delete</button>
+        ${subscription.can_renew ? `<button class="mobile-action-renew" onClick="renewSubscription(event, ${id})">${icons.renew} Renew</button>` : ""}
+        ${canMarkPaid ? `<button class="mobile-action-paid" onClick="markAsPaid(event, ${id})">${icons.paid} ${escapeHtml(labels.paid)}</button>` : ""}
+        <button class="mobile-action-edit" onClick="openEditSubscription(event, ${id})">${icons.edit} Edit</button>
+      </div>`;
+  }
+
+  const cycleIcon = subscription.one_time ? "" : (subscription.auto_renew ? icons.automatic : icons.manual);
+  const originalPrice = subscription.original_price
+    ? `<span class="original_price">(${escapeHtml(subscription.original_price)})</span>`
+    : "";
+  const paymentIcon = subscription.payment_method_icon
+    ? `<img src="${escapeHtml(subscription.payment_method_icon)}" title="${escapeHtml(labels.payment_method)}: ${escapeHtml(subscription.payment_method_name)}" />`
+    : "";
+  const expandClass = data.mobile_navigation ? "mobileNavigationHideOnMobile" : "";
+  const renewItem = subscription.can_renew
+    ? `<li class="renew" title="${escapeHtml(labels.renew)}" onClick="renewSubscription(event, ${id})"><i class="fa-solid fa-rotate-right"></i> ${escapeHtml(labels.renew)}</li>`
+    : "";
+  const renewBackAction = subscription.can_renew
+    ? `<button type="button" class="back-action" onClick="unflipCard(${id}); renewSubscription(event, ${id})"><i class="fa-solid fa-rotate-right"></i> ${escapeHtml(labels.renew)}</button>`
+    : "";
+  let paidItem = "";
+  if (subscription.can_toggle_paid) {
+    paidItem = subscription.paid_this_cycle
+      ? `<li class="mark-paid" title="${escapeHtml(labels.mark_as_unpaid)}" onClick="unmarkPaid(event, ${id})"><i class="fa-regular fa-circle-xmark"></i> ${escapeHtml(labels.mark_as_unpaid)}</li>`
+      : `<li class="mark-paid" title="${escapeHtml(labels.mark_as_paid)}" onClick="markAsPaid(event, ${id})"><i class="fa-solid fa-circle-check"></i> ${escapeHtml(labels.mark_as_paid)}</li>`;
+  }
+  const progress = subscription.progress !== null
+    ? `<div class="subscription-progress-container"><span class="subscription-progress" style="width: ${Number(subscription.progress)}%;"></span></div>`
+    : "";
+
+  return `
+    <div class="subscription-container">
+      ${mobileActions}
+      <label class="bulk-select">
+        <input type="checkbox" class="bulk-select-checkbox" value="${id}" onChange="updateBulkSelection()">
+      </label>
+      <div class="subscription${extraClasses}"${folderAttrs} onClick="showSubscriptionDetails(event, ${id})" data-id="${id}" data-name="${escapeHtml(subscription.name)}">
+        <div class="subscription-main">
+          <span class="logo ${hasLogo ? "" : "hideOnMobile"}">${hasLogo ? renderSubscriptionLogo(subscription) : icons.logo}</span>
+          <span class="name ${hasLogo ? "hideOnMobile" : ""}">${escapeHtml(subscription.name)}</span>
+          <span class="cycle" title="${escapeHtml(subscription.cycle_title)}">${cycleIcon} ${escapeHtml(subscription.billing_cycle)}</span>
+          <span class="next">${escapeHtml(subscription.next_payment)}</span>
+          <span class="price"><span class="value">${escapeHtml(subscription.price)} ${originalPrice}</span></span>
+          <span class="payment_method">${paymentIcon}</span>
+          <button type="button" class="actions-expand ${expandClass}" onClick="expandActions(event, ${id})">
+            <i class="fas fa-ellipsis-v"></i>
+          </button>
+          <ul class="actions">
+            <li class="edit" title="${escapeHtml(labels.edit_subscription)}" onClick="openEditSubscription(event, ${id})"><i class="fa-solid fa-pen-to-square"></i> ${escapeHtml(labels.edit_subscription)}</li>
+            <li class="delete" title="${escapeHtml(labels.delete)}" onClick="deleteSubscription(event, ${id})"><i class="fa-solid fa-trash-can"></i> ${escapeHtml(labels.delete)}</li>
+            <li class="clone" title="${escapeHtml(labels.clone)}" onClick="cloneSubscription(event, ${id})"><i class="fa-solid fa-copy"></i> ${escapeHtml(labels.clone)}</li>
+            ${renewItem}
+            ${paidItem}
+          </ul>
+        </div>
+        <div class="subscription-back" inert>
+          <div class="subscription-back-header">
+            <span class="subscription-back-title">${escapeHtml(subscription.name)}</span>
+            <button type="button" class="subscription-back-close" onClick="event.stopPropagation(); unflipCard(${id})" title="${escapeHtml(labels.cancel)}">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <button type="button" class="back-action" onClick="unflipCard(${id}); openEditSubscription(event, ${id})"><i class="fa-solid fa-pen-to-square"></i> ${escapeHtml(labels.edit)}</button>
+          <button type="button" class="back-action" onClick="unflipCard(${id}); cloneSubscription(event, ${id})"><i class="fa-solid fa-copy"></i> ${escapeHtml(labels.clone)}</button>
+          ${renewBackAction}
+          <button type="button" class="back-action delete" onClick="unflipCard(${id}); deleteSubscription(event, ${id})"><i class="fa-solid fa-trash-can"></i> ${escapeHtml(labels.delete)}</button>
+        </div>
+      </div>
+      ${progress}
+    </div>`;
+}
+
+function renderSubscriptions(data) {
+  if (data.subscriptions.length === 0 && data.total === 0) {
+    const messages = data.messages;
+    return `
+      <div class="no-matching-subscriptions">
+        <p>${escapeHtml(messages.no_matching_subscriptions)}</p>
+        <button class="button" onClick="clearFilters()">
+          <span class="fa-solid fa-minus-circle"></span> ${escapeHtml(messages.clear_filters)}
+        </button>
+        <img src="images/siteimages/empty.png" alt="${escapeHtml(messages.empty_page)}" />
+      </div>`;
+  }
+
+  return data.subscriptions.map(subscription => {
+    const headings = subscription.headings
+      .map(heading => `<div class="subscription-list-title">${escapeHtml(heading)}</div>`)
+      .join("");
+    return headings + renderSubscription(subscription, data);
+  }).join("");
+}
+
+// Keeps the folder cards above the list in step with the subscriptions: the
+// count and monthly total change when a subscription is added, edited or moved.
+function updateFolderCards(folders) {
+  if (!folders) return;
+  Object.keys(folders).forEach(folderId => {
+    const card = document.querySelector(`.folder-card[data-folderid="${folderId}"]`);
+    if (!card) return;
+    const meta = card.querySelector('.folder-card-meta');
+    if (meta) meta.textContent = folders[folderId].meta;
+    const total = card.querySelector('.folder-card-total');
+    if (total && total.firstChild && total.firstChild.nodeType === Node.TEXT_NODE) {
+      total.firstChild.nodeValue = ` ${folders[folderId].total} `;
+    }
+  });
+}
+
 function fetchSubscriptions(id, event, initiator) {
   const subscriptionsContainer = document.querySelector("#subscriptions");
   let getSubscriptions = "endpoints/subscriptions/get.php";
 
   if (activeFilters['categories'].length > 0) {
     getSubscriptions += `?categories=${activeFilters['categories']}`;
+  }
+  if (activeFilters['folders'].length > 0) {
+    getSubscriptions += getSubscriptions.includes("?") ? `&folders=${activeFilters['folders']}` : `?folders=${activeFilters['folders']}`;
   }
   if (activeFilters['members'].length > 0) {
     getSubscriptions += getSubscriptions.includes("?") ? `&members=${activeFilters['members']}` : `?members=${activeFilters['members']}`;
@@ -710,18 +870,25 @@ function fetchSubscriptions(id, event, initiator) {
   if (activeFilters['notifications'].length > 0) {
     getSubscriptions += getSubscriptions.includes("?") ? `&notifications=${activeFilters['notifications']}` : `?notifications=${activeFilters['notifications']}`;
   }
+  if (activeFilters['paidStatus'] !== "") {
+    getSubscriptions += getSubscriptions.includes("?") ? `&paidStatus=${activeFilters['paidStatus']}` : `?paidStatus=${activeFilters['paidStatus']}`;
+  }
 
   fetch(getSubscriptions)
-    .then(response => response.text())
-    .then(data => {
-      if (data) {
-        subscriptionsContainer.innerHTML = data;
+    .then(response => response.json().catch(() => null).then(data => ({ response, data })))
+    .then(({ response, data }) => {
+      if (!data) {
+        throw new Error(`Unexpected response (${response.status})`);
+      }
+      if (data.success) {
+        subscriptionsContainer.innerHTML = renderSubscriptions(data);
+        updateFolderCards(data.folders);
         const mainActions = document.querySelector("#main-actions");
-        if (data.includes("no-matching-subscriptions")) {
-          // mainActions.classList.add("hidden");
-        } else {
+        if (data.total > 0 || data.subscriptions.length > 0) {
           mainActions.classList.remove("hidden");
         }
+      } else {
+        subscriptionsContainer.innerHTML = `<p class="no-matching-subscriptions">${escapeHtml(data.message || "")}</p>`;
       }
 
       if (initiator == "clone" && id && event) {
@@ -970,7 +1137,10 @@ function setSwipeElements() {
       let currentX = 0;
       let currentY = 0;
       let translateX = 0;
-      const maxTranslateX = element.classList.contains('manual') ? -240 : -180;
+      // Every action button is 60px wide; the first button is an empty spacer
+      // that stays under the card, so it doesn't count towards the reveal.
+      const actionButtons = element.closest('.subscription-container')?.querySelectorAll('.mobile-actions > button').length ?? 4;
+      const maxTranslateX = -60 * Math.max(1, actionButtons - 1);
 
       element.addEventListener('touchstart', (e) => {
         if (element.closest('.subscriptions.grid-view')) return; // no swipe actions in grid view
@@ -1020,11 +1190,13 @@ function setSwipeElements() {
 
 const activeFilters = [];
 activeFilters['categories'] = [];
+activeFilters['folders'] = [];
 activeFilters['members'] = [];
 activeFilters['payments'] = [];
 activeFilters['state'] = "";
 activeFilters['renewalType'] = "";
 activeFilters['notifications'] = [];
+activeFilters['paidStatus'] = "";
 
 document.addEventListener("DOMContentLoaded", function () {
   var filtermenu = document.querySelector('#filtermenu-button');
@@ -1060,6 +1232,13 @@ function toggleSubMenu(subMenu) {
   }
 }
 
+// A subscription cannot be its own replacement.
+function excludeFromReplacements(id) {
+  document.querySelectorAll("#replacement_subscription_id option").forEach(option => {
+    option.hidden = option.disabled = id !== null && option.value === String(id);
+  });
+}
+
 function toggleReplacementSub() {
   const checkbox = document.getElementById('inactive');
   const replacementSubscription = document.querySelector(`#replacement_subscritpion`);
@@ -1085,6 +1264,20 @@ document.querySelectorAll('.filter-item').forEach(function (item) {
       } else {
         activeFilters['categories'].push(categoryId);
         this.classList.add('selected');
+      }
+    } else if (this.hasAttribute('data-folderid')) {
+      const folderId = this.getAttribute('data-folderid');
+      if (activeFilters['folders'].includes(folderId)) {
+        const folderIndex = activeFilters['folders'].indexOf(folderId);
+        activeFilters['folders'].splice(folderIndex, 1);
+        this.classList.remove('selected');
+      } else {
+        activeFilters['folders'].push(folderId);
+        this.classList.add('selected');
+      }
+      const folderCard = document.querySelector(`.folder-card[data-folderid="${folderId}"]`);
+      if (folderCard) {
+        folderCard.classList.toggle('selected', this.classList.contains('selected'));
       }
     } else if (this.hasAttribute('data-memberid')) {
       const memberId = this.getAttribute('data-memberid');
@@ -1130,6 +1323,18 @@ document.querySelectorAll('.filter-item').forEach(function (item) {
         });
         this.classList.add('selected');
       }
+    } else if (this.hasAttribute('data-paidstatus')) {
+      const paidStatus = this.getAttribute('data-paidstatus');
+      if (activeFilters['paidStatus'] === paidStatus) {
+        activeFilters['paidStatus'] = "";
+        this.classList.remove('selected');
+      } else {
+        activeFilters['paidStatus'] = paidStatus;
+        Array.from(this.parentNode.children).forEach(sibling => {
+          sibling.classList.remove('selected');
+        });
+        this.classList.add('selected');
+      }
     } else if (this.hasAttribute('data-notificationtype')) {
       const notifType = this.getAttribute('data-notificationtype');
       if (activeFilters['notifications'].includes(notifType)) {
@@ -1142,9 +1347,11 @@ document.querySelectorAll('.filter-item').forEach(function (item) {
       }
     }
 
-    if (activeFilters['categories'].length > 0 || activeFilters['members'].length > 0 ||
+    if (activeFilters['categories'].length > 0 || activeFilters['folders'].length > 0 ||
+       activeFilters['members'].length > 0 ||
        activeFilters['payments'].length > 0 || activeFilters['state'] !== "" ||
-       activeFilters['renewalType'] !== "" || activeFilters['notifications'].length > 0) {
+       activeFilters['renewalType'] !== "" || activeFilters['notifications'].length > 0 ||
+       activeFilters['paidStatus'] !== "") {
       document.querySelector('#clear-filters').classList.remove('hide');
     } else {
       document.querySelector('#clear-filters').classList.add('hide');
@@ -1154,18 +1361,36 @@ document.querySelectorAll('.filter-item').forEach(function (item) {
   });
 });
 
+// The folder chips above the list mirror the folder entries of the filter
+// menu: clicking a chip just clicks its menu counterpart so all the filter
+// bookkeeping lives in one place.
+document.querySelectorAll('.folder-card').forEach(function (chip) {
+  chip.addEventListener('click', function () {
+    const folderId = this.getAttribute('data-folderid');
+    const menuItem = document.querySelector(`.filter-item[data-folderid="${folderId}"]`);
+    if (menuItem) {
+      menuItem.click();
+    }
+  });
+});
+
 function clearFilters() {
   const searchInput = document.querySelector("#search");
   searchInput.value = "";
   activeFilters['categories'] = [];
+  activeFilters['folders'] = [];
   activeFilters['members'] = [];
   activeFilters['payments'] = [];
   activeFilters['state'] = "";
   activeFilters['renewalType'] = "";
   activeFilters['notifications'] = [];
+  activeFilters['paidStatus'] = "";
 
   document.querySelectorAll('.filter-item').forEach(function (item) {
     item.classList.remove('selected');
+  });
+  document.querySelectorAll('.folder-card').forEach(function (chip) {
+    chip.classList.remove('selected');
   });
   document.querySelector('#clear-filters').classList.add('hide');
   fetchSubscriptions(null, null, "clearfilters");
@@ -1330,7 +1555,14 @@ function autoFillNextPaymentDate(e) {
   const cycle = cycleSelect.value;
   const frequency = Number(frequencySelect.value);
 
-  const nextDate = new Date(startDate.value);
+  // Local midnight: parsing "YYYY-MM-DD" directly would read it as UTC.
+  const [year, month, day] = startDate.value.split('-').map(Number);
+  const nextDate = new Date(year, month - 1, day);
+  // Months are counted from the start date and clamped to the month's length.
+  const addMonths = months => {
+    const lastDay = new Date(year, month - 1 + months + 1, 0).getDate();
+    nextDate.setFullYear(year, month - 1 + months, Math.min(day, lastDay));
+  };
   let safetyCounter = 0;
   const maxIterations = 1000;
 
@@ -1343,10 +1575,10 @@ function autoFillNextPaymentDate(e) {
       nextDate.setDate(nextDate.getDate() + 7 * frequency);
       break;
     case '3': // Months  
-      nextDate.setMonth(nextDate.getMonth() + frequency);
+      addMonths((safetyCounter + 1) * frequency);
       break;
     case '4': // Years
-      nextDate.setFullYear(nextDate.getFullYear() + frequency);
+      addMonths((safetyCounter + 1) * frequency * 12);
       break;
     default:
     }

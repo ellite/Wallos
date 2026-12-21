@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
 use PHPMailer\PHPMailer\Exception;
@@ -17,16 +18,44 @@ require 'settimezone.php';
 require_once __DIR__ . '/../../includes/webhook_headers.php';
 require_once __DIR__ . '/../../includes/subscription_payers.php';
 require_once __DIR__ . '/../../includes/subscription_categories.php';
+require_once __DIR__ . '/../../includes/instance_config.php';
 
 // Get all user ids
-$query = "SELECT id, username FROM user";
+$query = "SELECT id, username, language FROM user";
 $stmt = $db->prepare($query);
 $usersToNotify = $stmt->execute();
 
+function buildCancellationMessage($name, $perUser)
+{
+    global $i18n;
+
+    if ($name) {
+        $message = sprintf(translate('notification_cancellation_intro_named', $i18n), $name) . "\n";
+    } else {
+        $message = translate('notification_cancellation_intro', $i18n) . "\n";
+    }
+
+    foreach ($perUser as $subscription) {
+        $message .= sprintf(
+            translate('notification_cancellation_line', $i18n),
+            $subscription['name'],
+            $subscription['price']
+        ) . "\n";
+    }
+
+    return $message;
+}
+
 while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
     $userId = $userToNotify['id'];
+
+    // Load the recipient's own language so the notification is translated per
+    // user. The cron context has no session, so $i18n would otherwise stay
+    // English for everyone.
+    $userLanguage = resolve_language($userToNotify['language'] ?? 'en');
+    require __DIR__ . '/../../includes/i18n/' . $userLanguage . '.php';
     if (php_sapi_name() !== 'cli') {
-        echo "For user: " . $userToNotify['username'] . "<br />";
+        echo "For user: " . htmlspecialchars((string) $userToNotify['username'], ENT_QUOTES, 'UTF-8', false) . "<br />";
     }
 
     $emailNotificationsEnabled = false;
@@ -77,7 +106,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
     if ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         $gotifyNotificationsEnabled = $row['enabled'];
-        $gotify['serverUrl'] = $row["url"];
+        // The instance server when this account has none of its own. Resolved
+        // here, before the SSRF check below reads the address. The token stays
+        // the account's own.
+        $gotify['serverUrl'] = wallos_gotify_server($db, $row["url"]);
         $gotify['appToken'] = $row["token"];
         $gotify['ignore_ssl'] = $row["ignore_ssl"];
     }
@@ -90,7 +122,8 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
     if ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         $telegramNotificationsEnabled = $row['enabled'];
-        $telegram['botToken'] = $row["bot_token"];
+        // The instance bot when this account has no token of its own.
+        $telegram['botToken'] = wallos_telegram_bot_token($db, $row["bot_token"]);
         $telegram['chatId'] = $row["chat_id"];
     }
 
@@ -103,7 +136,9 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
     if ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         $pushoverNotificationsEnabled = $row['enabled'];
         $pushover['user_key'] = $row["user_key"];
-        $pushover['token'] = $row["token"];
+        // The instance application when this account has no token of its own.
+        // The user key stays the account's own.
+        $pushover['token'] = wallos_pushover_token($db, $row["token"]);
     }
 
     // Check if Ntfy notifications are enabled and get the settings
@@ -114,9 +149,12 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
     if ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         $ntfyNotificationsEnabled = $row['enabled'];
-        $ntfy['host'] = $row["host"];
+        // The instance server when this account has none of its own. Resolved
+        // here, before the SSRF check below reads the host.
+        $ntfySettings = wallos_ntfy_settings($db, $row["host"], $row["headers"]);
+        $ntfy['host'] = $ntfySettings['host'];
         $ntfy['topic'] = $row["topic"];
-        $ntfy['headers'] = $row["headers"];
+        $ntfy['headers'] = $ntfySettings['headers'];
         $ntfy['ignore_ssl'] = $row["ignore_ssl"];
     }
 
@@ -247,11 +285,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                     $defaultName = $defaultUser['username'];
 
                     foreach ($notifyEmail as $payerUserId => $perUser) {
-                        $message = "The following subscriptions are up for cancellation:\n";
-
-                        foreach ($perUser as $subscription) {
-                            $message .= $subscription['name'] . " for " . $subscription['price'] ."\n";
-                        }
+                        $message = buildCancellationMessage('', $perUser);
 
                         $smtpAuth = (isset($email["smtpUsername"]) && $email["smtpUsername"] != "") || (isset($email["smtpPassword"]) && $email["smtpPassword"] != "");
 
@@ -268,6 +302,9 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         }
                         if ($email['encryption'] != "none") {
                             $mail->SMTPSecure = $email['encryption'];
+                        } else {
+                            $mail->SMTPSecure = false;
+                            $mail->SMTPAutoTLS = false;
                         }
                         $mail->Port = $email['smtpPort'];
 
@@ -280,7 +317,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         // A payer without an address is skipped, except the primary
                         // ones, who have always fallen back to the account's email.
                         if (empty($user['email']) && isset($notifyOtherPayers[$payerUserId]) && !isset($notify[$payerUserId])) {
-                            echo "No email set for " . ($user['name'] ?? $payerUserId) . ", skipped.<br />";
+                            echo "No email set for " . htmlspecialchars((string) ($user['name'] ?? $payerUserId), ENT_QUOTES, 'UTF-8', false) . ", skipped.<br />";
                             continue;
                         }
 
@@ -304,7 +341,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                             }
                         }
 
-                        $mail->Subject = 'Wallos Cancellation Notification';
+                        $mail->Subject = translate('wallos_cancellation_notification', $i18n);
                         $mail->Body = $message;
 
                         if ($mail->send()) {
@@ -331,15 +368,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
                         $title = translate('wallos_notification', $i18n);
 
-                        if ($user['name']) {
-                            $message = $user['name'] . ", the following subscriptions are up for cancellation:\n";
-                        } else {
-                            $message = "The following subscriptions are up for cancellation:\n";
-                        }
-
-                        foreach ($perUser as $subscription) {
-                            $message .= $subscription['name'] . " for " . $subscription['price'] . "\n";
-                        }
+                        $message = buildCancellationMessage($user['name'] ?? '', $perUser);
 
                         $postfields = [
                             'content' => $message
@@ -366,6 +395,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         curl_setopt($ch, CURLOPT_TIMEOUT, 15);
                         curl_setopt($ch, CURLOPT_RESOLVE, ["{$ssrf['host']}:{$ssrf['port']}:{$ssrf['ip']}"]);
 
+                        wallos_configure_proxy_for($ch);
                         $response = curl_exec($ch);
                         
                         if ($response === false) {
@@ -392,15 +422,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         $result = $stmt->execute();
                         $user = $result->fetchArray(SQLITE3_ASSOC);
 
-                        if ($user['name']) {
-                            $message = $user['name'] . ", the following subscriptions are up for cancellation:\n";
-                        } else {
-                            $message = "The following subscriptions are up for cancellation:\n";
-                        }
-
-                        foreach ($perUser as $subscription) {
-                            $message .= $subscription['name'] . " for " . $subscription['price'] . "\n";
-                        }
+                        $message = buildCancellationMessage($user['name'] ?? '', $perUser);
 
                         $data = array(
                             'message' => $message,
@@ -430,6 +452,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         }
                         curl_setopt($ch, CURLOPT_RESOLVE, ["{$ssrf['host']}:{$ssrf['port']}:{$ssrf['ip']}"]);
 
+                        wallos_configure_proxy_for($ch);
                         $result = curl_exec($ch);
                         if ($result === false) {
                             echo "Error sending notifications: " . curl_error($ch) . "<br />";
@@ -449,15 +472,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                     $result = $stmt->execute();
                     $user = $result->fetchArray(SQLITE3_ASSOC);
 
-                    if ($user['name']) {
-                        $message = $user['name'] . ", the following subscriptions are up for cancellation:\n";
-                    } else {
-                        $message = "The following subscriptions are up for cancellation:\n";
-                    }
-
-                    foreach ($perUser as $subscription) {
-                        $message .= $subscription['name'] . " for " . $subscription['price'] . "\n";
-                    }
+                    $message = buildCancellationMessage($user['name'] ?? '', $perUser);
 
                     $data = array(
                         'chat_id' => $telegram['chatId'],
@@ -481,6 +496,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         )
                     );
 
+                    wallos_configure_proxy_for($ch);
                     $result = curl_exec($ch);
                     if ($result === false) {
                         echo "Error sending notifications: " . curl_error($ch) . "<br />";
@@ -499,15 +515,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                     $result = $stmt->execute();
                     $user = $result->fetchArray(SQLITE3_ASSOC);
 
-                    if ($user['name']) {
-                        $message = $user['name'] . ", the following subscriptions are up for cancellation:\n";
-                    } else {
-                        $message = "The following subscriptions are up for cancellation:\n";
-                    }
-
-                    foreach ($perUser as $subscription) {
-                        $message .= $subscription['name'] . " for " . $subscription['price'] . "\n";
-                    }
+                    $message = buildCancellationMessage($user['name'] ?? '', $perUser);
 
                     $ch = curl_init();
                     curl_setopt($ch, CURLOPT_URL, "https://api.pushover.net/1/messages.json");
@@ -521,6 +529,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                     curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
                     curl_setopt($ch, CURLOPT_TIMEOUT, 15);
 
+                    wallos_configure_proxy_for($ch);
                     $result = curl_exec($ch);
 
                     if ($result === false) {
@@ -546,15 +555,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         $result = $stmt->execute();
                         $user = $result->fetchArray(SQLITE3_ASSOC);
 
-                        if ($user['name']) {
-                            $message = $user['name'] . ", the following subscriptions are up for cancellation:\n";
-                        } else {
-                            $message = "The following subscriptions are up for cancellation:\n";
-                        }
-
-                        foreach ($perUser as $subscription) {
-                            $message .= $subscription['name'] . " for " . $subscription['price'] . "\n";
-                        }
+                        $message = buildCancellationMessage($user['name'] ?? '', $perUser);
 
                         $customheaders = webhook_custom_headers($ntfy["headers"]);
 
@@ -577,6 +578,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         }
                         curl_setopt($ch, CURLOPT_RESOLVE, ["{$ssrf['host']}:{$ssrf['port']}:{$ssrf['ip']}"]);
 
+                        wallos_configure_proxy_for($ch);
                         $response = curl_exec($ch);
                         
                         if ($response === false) {
@@ -647,6 +649,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                             curl_setopt($ch, CURLOPT_RESOLVE, ["{$ssrf['host']}:{$ssrf['port']}:{$ssrf['ip']}"]);
                 
                             // Execute the cURL request
+                            wallos_configure_proxy_for($ch);
                             $response = curl_exec($ch);
                             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 

@@ -23,6 +23,19 @@ function categoriesBelongToUser($db, $userId, array $categoryIds)
     return true;
 }
 
+// The account's oldest category is "No category", which only means something on
+// its own: next to any other category it is dropped.
+function withoutNoCategory($db, $userId, array $categoryIds)
+{
+    if (count($categoryIds) < 2) {
+        return $categoryIds;
+    }
+    $stmt = $db->prepare("SELECT MIN(id) FROM categories WHERE user_id = :userId");
+    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $noCategory = (int) $stmt->execute()->fetchArray(SQLITE3_NUM)[0];
+    return array_values(array_filter($categoryIds, fn($id) => $id !== $noCategory));
+}
+
 // Replaces the categories of a subscription.
 function saveSubscriptionCategories($db, $subscriptionId, array $categoryIds)
 {

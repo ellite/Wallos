@@ -18,14 +18,16 @@ const LOGO_THEME_WHITE_LIGHTNESS_MIN = 200;  // 0-255; at/above this is "near wh
 const LOGO_THEME_MAX_CHANNEL_SPREAD = 20;    // max(r,g,b) - min(r,g,b); low spread = grayscale-ish
 const LOGO_THEME_SIGNIFICANT_RATIO = 0.05;   // at least 5% of opaque pixels to count as "has text"
 const LOGO_THEME_DOMINANCE_RATIO = 0.3;      // if both black & white are present, min/max above this = genuinely ambiguous
+const LOGO_THEME_BACKING_COVERAGE = 0.85;    // a square or rounded square fills this much of its box; a circle does not
 
 /**
  * Classifies a logo's ink color by sampling its opaque pixels.
  *
  * @return 'dark'|'light'|null 'dark' if it has near-black text (light-theme
  *   native), 'light' if it has near-white text (dark-theme native), or null
- *   if neither is significant, or both are (ambiguous -- e.g. a
- *   deliberately two-tone logo we shouldn't mangle).
+ *   if neither is significant, if both are (ambiguous -- e.g. a
+ *   deliberately two-tone logo we shouldn't mangle), or if the logo is colour
+ *   on a backing of its own, which reads on either theme as it is.
  */
 function classifyLogoTextColor($image)
 {
@@ -35,6 +37,11 @@ function classifyLogoTextColor($image)
     $blackPixels = 0;
     $whitePixels = 0;
     $opaquePixels = 0;
+    $colorPixels = 0;
+    $left = $width;
+    $right = -1;
+    $top = $height;
+    $bottom = -1;
 
     for ($y = 0; $y < $height; $y++) {
         for ($x = 0; $x < $width; $x++) {
@@ -45,6 +52,10 @@ function classifyLogoTextColor($image)
             }
 
             $opaquePixels++;
+            $left = min($left, $x);
+            $right = max($right, $x);
+            $top = min($top, $y);
+            $bottom = max($bottom, $y);
 
             $red = ($color >> 16) & 0xFF;
             $green = ($color >> 8) & 0xFF;
@@ -52,6 +63,7 @@ function classifyLogoTextColor($image)
 
             $spread = max($red, $green, $blue) - min($red, $green, $blue);
             if ($spread > LOGO_THEME_MAX_CHANNEL_SPREAD) {
+                $colorPixels++;
                 continue; // saturated/colored pixel: part of an icon mark, leave alone
             }
 
@@ -65,6 +77,12 @@ function classifyLogoTextColor($image)
     }
 
     if ($opaquePixels === 0) {
+        return null;
+    }
+
+    // Inverting a backing would put a light box on the dark theme, or the reverse.
+    $coverage = $opaquePixels / (($right - $left + 1) * ($bottom - $top + 1));
+    if ($coverage >= LOGO_THEME_BACKING_COVERAGE && ($colorPixels / $opaquePixels) >= LOGO_THEME_SIGNIFICANT_RATIO) {
         return null;
     }
 

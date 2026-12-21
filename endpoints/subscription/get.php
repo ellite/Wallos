@@ -36,12 +36,15 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
             $subscriptionData['payer_user_ids'] = getPayersBySubscription($db, [$row])[$row['id']] ?? [];
             $subscriptionData['category_id'] = $row['category_id'];
             $subscriptionData['category_ids'] = getCategoriesBySubscription($db, [$row])[$row['id']] ?? [];
+            $subscriptionData['folder_id'] = $row['folder_id'];
             $subscriptionData['notify'] = $row['notify'];
             $subscriptionData['inactive'] = $row['inactive'];
             $subscriptionData['url'] = htmlspecialchars_decode($row['url'] ?? "");
             $subscriptionData['notify_days_before'] = $row['notify_days_before'];
             $subscriptionData['cancellation_date'] = $row['cancellation_date'];
             $subscriptionData['replacement_subscription_id'] = $row['replacement_subscription_id'];
+            $subscriptionData['paid_at'] = $row['paid_at'];
+            $subscriptionData['anchor_date'] = $row['anchor_date'];
             $subscriptionData['price_history_fallback'] = $row['price_history_fallback'];
             $subscriptionData['has_variable_price'] = subscription_has_variable_price($row) ? 1 : 0;
             $subscriptionData['price_history'] = price_history_for_subscription($db, $subscriptionId);

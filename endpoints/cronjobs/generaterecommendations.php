@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 set_time_limit(300);
 require_once 'validate.php';
 require_once __DIR__ . '/../../includes/connect_endpoint_crontabs.php';
@@ -17,9 +18,9 @@ if (!in_array($runType, ['weekly', 'monthly'])) {
 echo "Running " . $runType . " AI Recommendations generation.\n";
 
 $stmt = $db->prepare("
-    SELECT user_id, type, api_key, model, url
+    SELECT id, user_id, type, api_key, model, url
     FROM ai_settings
-    WHERE enabled = 1
+    WHERE enabled = 1 AND selected = 1
     AND model != ''
     AND run_schedule = ?
 ");
@@ -35,6 +36,7 @@ $stmt->close();
 
 function getPricePerMonth($cycle, $frequency, $price)
 {
+    $frequency = max(1, (int)$frequency);
     switch ($cycle) {
         case 1:  return $price * (30 / $frequency);
         case 2:  return $price * (4.35 / $frequency);
@@ -269,6 +271,7 @@ PROMPT;
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_TIMEOUT, 300);
 
+    wallos_configure_proxy_for($ch);
     $reply = curl_exec($ch);
 
     if (curl_errno($ch)) {
@@ -322,8 +325,8 @@ PROMPT;
     }
 
     // Update last_successful_run
-    $updateStmt = $db->prepare("UPDATE ai_settings SET last_successful_run = CURRENT_TIMESTAMP WHERE user_id = ?");
-    $updateStmt->bindValue(1, $tempUserId, SQLITE3_INTEGER);
+    $updateStmt = $db->prepare("UPDATE ai_settings SET last_successful_run = CURRENT_TIMESTAMP WHERE id = ?");
+    $updateStmt->bindValue(1, $aiSettings['id'], SQLITE3_INTEGER);
     $updateStmt->execute();
 
     $successes++;

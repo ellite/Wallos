@@ -95,3 +95,9 @@ wallos_test('every currency rate update in the code base is user scoped', functi
         }
     }
 });
+
+wallos_test('changing the main currency asks the rate provider about that account only', function () {
+    $source = file_get_contents(WALLOS_ROOT . '/endpoints/user/save_user.php');
+    assert_not_contains('FROM currencies";', $source, 'every query on currencies is limited');
+    assert_contains('SELECT code FROM currencies WHERE user_id = :userId', $source, 'by user');
+});

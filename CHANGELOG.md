@@ -1,5 +1,238 @@
 # Changelog
 
+## [6.2.0](https://github.com/ellite/Wallos/compare/v6.1.1...v6.2.0) (2026-12-16)
+
+
+### Features
+
+* api/users/register.php, no_users in login options, and registration shared by the page and the endpoint ([0f40dbc](https://github.com/ellite/Wallos/commit/0f40dbc3d04bb63aea56cdd5d7044c7e526324fc))
+
+
+### Bug Fixes
+
+* **ui:** keep list view columns aligned when a subscription has no payment method ([0db9201](https://github.com/ellite/Wallos/commit/0db9201918d103550aa3e81b13389a25d2741578))
+
+## [6.1.1](https://github.com/ellite/Wallos/compare/v6.1.0...v6.1.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **api:** refuse in Demo Mode what the web pages refuse and what would lock out or wipe a public demo ([5f1a7b9](https://github.com/ellite/Wallos/commit/5f1a7b94a807767748fb627e9a49fd96df617b46))
+
+## [6.1.0](https://github.com/ellite/Wallos/compare/v6.0.1...v6.1.0) (2026-12-09)
+
+
+### Features
+
+* new accounts start with logo backgrounds removed and a logo version for each theme ([3a6fe9e](https://github.com/ellite/Wallos/commit/3a6fe9e262f2abd9aeda0ebc06e74e260de7bb38))
+
+
+### Bug Fixes
+
+* **api:** offer registration on a server without users so the app can set it up ([3a6fe9e](https://github.com/ellite/Wallos/commit/3a6fe9e262f2abd9aeda0ebc06e74e260de7bb38))
+* report a payment method icon that could not be written instead of saving a missing file ([#930](https://github.com/ellite/Wallos/issues/930)) ([3a6fe9e](https://github.com/ellite/Wallos/commit/3a6fe9e262f2abd9aeda0ebc06e74e260de7bb38))
+* send every outbound request through the configured proxy, not only rates and logos ([#1338](https://github.com/ellite/Wallos/issues/1338)) ([3a6fe9e](https://github.com/ellite/Wallos/commit/3a6fe9e262f2abd9aeda0ebc06e74e260de7bb38))
+
+## [6.0.1](https://github.com/ellite/Wallos/compare/v6.0.0...v6.0.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* run each scheduled job once in the Docker image ([#1341](https://github.com/ellite/Wallos/issues/1341), [#1346](https://github.com/ellite/Wallos/issues/1346)) ([#1351](https://github.com/ellite/Wallos/issues/1351)) ([48e5c32](https://github.com/ellite/Wallos/commit/48e5c320ba1c028da0ff91b1b2808b966abf8745))
+
+## [6.0.0](https://github.com/ellite/Wallos/compare/v5.13.1...v6.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* importing data replaces what the account has, with a warning first
+
+### Features
+
+* add data export and import to the profile page ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** account deletion, new API key, calendar token, usage figures, database backup and restore, and which login links to show ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** add AI provider and recommendation endpoints ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** add endpoints to save and test notification settings ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** add folder, clone, renew, unmark paid and bulk edit endpoints ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** add payment method sorting and logo search endpoints ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** add per-user data export and import ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** add profile, avatar and password endpoints ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** add two-factor authentication endpoint ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** add user management endpoints ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** allow removing a logo and exporting without images ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** carry the recorded cost history in the data export, and convert old points in the trend graph ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** cover the rest of the admin page, keep masked secrets and leave environment settings alone ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** include budgets in data export and import ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** let the settings endpoint drop custom colors ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** reorder categories ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** sign in with username, password and two-factor code to get the API key ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** sign the mobile app in through the browser, single sign-on included ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** switch a notification channel or change AI settings without sending stored secrets again ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* importing data replaces what the account has, with a warning first ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+
+
+### Bug Fixes
+
+* **api:** accept an empty payment method when adding a subscription ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** keep the budget period when only some fields are sent, and cover all period settings ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** make the web logo search work and let each source and the Google key state be asked for ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** never authenticate with a third-party key field ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **api:** word the password refusal for the person who reads it ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* count payments due on the 1st of next month in the cost forecast ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* **i18n:** missing accents in the Portuguese texts ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* keep an environment-managed OIDC client secret out of the admin page ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* keep the billing day of month-end subscriptions through short months ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* keep the themed logo variant when cloning a subscription ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* leave a logo with colour on its own backing alone instead of inverting the backing ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* measure billing progress and paid status by calendar periods instead of 30-day months ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* picking a category deselects "No category" ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* refresh only the account's own currencies when the main currency changes ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* refuse a duplicate username when the administrator adds a user ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* restate exchange rates when the main currency changes, and add an API endpoint to refresh them ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+* stop a subscription being chosen as its own replacement ([2f13013](https://github.com/ellite/Wallos/commit/2f1301326c58dfe63635ced6077ad4205279aec4))
+
+## [5.13.1](https://github.com/ellite/Wallos/compare/v5.13.0...v5.13.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **security:** centralize logo URL fetching and normalize scheme when pinning port to prevent SSRF bypass ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** check ownership of the edited subscription before rewriting its payer and category links ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** end other signed-in sessions when the password is changed or reset ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** escape currency symbol in iCal exports to prevent CRLF injection ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** escape OIDC-provided usernames at storage and on cron and header output ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** invalidate stale sessions of deleted accounts and stop reusing user ids ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+* **security:** use a calendar-only token in the iCal export URL instead of the API key ([77e9813](https://github.com/ellite/Wallos/commit/77e981386a53a28ba359a9bce1f9df92f145e554))
+
+## [5.13.0](https://github.com/ellite/Wallos/compare/v5.12.0...v5.13.0) (2026-11-29)
+
+
+### Features
+
+* **i18n:** add Hindi (hi) translation ([#1335](https://github.com/ellite/Wallos/issues/1335)) ([b406f22](https://github.com/ellite/Wallos/commit/b406f22598407f994ab901eee7a2aa7e11f924b3))
+
+## [5.12.0](https://github.com/ellite/Wallos/compare/v5.11.3...v5.12.0) (2026-11-29)
+
+
+### Features
+
+* support multiple saved AI providers with an active provider selector ([cde0ce3](https://github.com/ellite/Wallos/commit/cde0ce367e72c2418d5aba081eded8ae6c964d47))
+
+
+### Bug Fixes
+
+* accept one-time purchases when creating and editing through the API ([#1326](https://github.com/ellite/Wallos/issues/1326)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* allow slow local AI recommendations to finish ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* exclude extension and cross-origin requests from service worker caching ([#1322](https://github.com/ellite/Wallos/issues/1322)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* handle local password recovery for OIDC-created accounts ([cde0ce3](https://github.com/ellite/Wallos/commit/cde0ce367e72c2418d5aba081eded8ae6c964d47))
+* honor disabled SMTP encryption in every email job ([#956](https://github.com/ellite/Wallos/issues/956)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* make migrations atomic and finish schema setup before serving requests ([#921](https://github.com/ellite/Wallos/issues/921)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* prevent currency provider notes from collapsing on mobile ([cde0ce3](https://github.com/ellite/Wallos/commit/cde0ce367e72c2418d5aba081eded8ae6c964d47))
+* release session locks during remote logo searches ([#1096](https://github.com/ellite/Wallos/issues/1096)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* require patched NGINX in container builds ([#1320](https://github.com/ellite/Wallos/issues/1320)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* restore scheduled notification jobs at startup ([#958](https://github.com/ellite/Wallos/issues/958)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* scale price distribution bins to subscription amounts ([#1242](https://github.com/ellite/Wallos/issues/1242)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* support outbound proxies for currency providers and logo catalogues ([#1327](https://github.com/ellite/Wallos/issues/1327)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+* support paid actions on dashboard and calendar popups ([#1310](https://github.com/ellite/Wallos/issues/1310)) ([15d9770](https://github.com/ellite/Wallos/commit/15d97705e5dd8703566b87eb00bf1dbcf78baf96))
+
+## [5.11.3](https://github.com/ellite/Wallos/compare/v5.11.2...v5.11.3) (2026-11-20)
+
+
+### Bug Fixes
+
+* **security:** deny access to the database and temp folders on Apache ([b421041](https://github.com/ellite/Wallos/commit/b42104177bdbecda84d31c2d4e4b5a0f54218a5f))
+* **security:** fill managed SMTP fields in the test email only for the admin ([b421041](https://github.com/ellite/Wallos/commit/b42104177bdbecda84d31c2d4e4b5a0f54218a5f))
+* **security:** re-validate every redirect hop in the logo and payment searches ([b421041](https://github.com/ellite/Wallos/commit/b42104177bdbecda84d31c2d4e4b5a0f54218a5f))
+* **security:** require a login for the logo and payment search endpoints ([b421041](https://github.com/ellite/Wallos/commit/b42104177bdbecda84d31c2d4e4b5a0f54218a5f))
+* **security:** require the current password to change the account password ([b421041](https://github.com/ellite/Wallos/commit/b42104177bdbecda84d31c2d4e4b5a0f54218a5f))
+* **security:** revoke remember-me logins when the password changes or is reset ([b421041](https://github.com/ellite/Wallos/commit/b42104177bdbecda84d31c2d4e4b5a0f54218a5f))
+* **security:** throttle failed password logins ([b421041](https://github.com/ellite/Wallos/commit/b42104177bdbecda84d31c2d4e4b5a0f54218a5f))
+
+## [5.11.2](https://github.com/ellite/Wallos/compare/v5.11.1...v5.11.2) (2026-11-18)
+
+
+### Bug Fixes
+
+* validate subscription frequency and harden payment loops against infinite execution ([1c470f8](https://github.com/ellite/Wallos/commit/1c470f8c99648fd4633e94108ceae268dddc5a76))
+
+## [5.11.1](https://github.com/ellite/Wallos/compare/v5.11.0...v5.11.1) (2026-11-07)
+
+
+### Bug Fixes
+
+* escape folder names on output and let the Telegram test use the instance bot ([259b12e](https://github.com/ellite/Wallos/commit/259b12e862f20f2253cedbfa73bbacc7ed5b6b14))
+
+## [5.11.0](https://github.com/ellite/Wallos/compare/v5.10.4...v5.11.0) (2026-11-07)
+
+
+### Features
+
+* add mark/unmark paid buttons to subscriptions ([#1139](https://github.com/ellite/Wallos/issues/1139), thanks @NodeJSmith) ([e9c9141](https://github.com/ellite/Wallos/commit/e9c91411130b1903de9f1a224b563e4ce0d3fe08))
+* colored folders to group subscriptions ([#1156](https://github.com/ellite/Wallos/issues/1156), thanks @Itaromi) ([591112b](https://github.com/ellite/Wallos/commit/591112b505630943419b39b98335f11ae5d30321))
+* **currency:** add allratestoday.com as a second exchange-rate provider ([#1291](https://github.com/ellite/Wallos/issues/1291), thanks [@cahthuranag](https://github.com/cahthuranag)) ([cc58669](https://github.com/ellite/Wallos/commit/cc58669f1b15b22cd3dfe7db9d7607244208e77e))
+* **notifications:** one Gotify server for the installation, tokens stay personal ([#1234](https://github.com/ellite/Wallos/issues/1234), thanks [@thorstenhornung1](https://github.com/thorstenhornung1)) ([9975646](https://github.com/ellite/Wallos/commit/99756465c8cc023c2aaaaf7920005f9ac713253d))
+* **notifications:** one ntfy server for the installation, topics stay personal ([#1233](https://github.com/ellite/Wallos/issues/1233), thanks [@thorstenhornung1](https://github.com/thorstenhornung1)) ([fcfd3a0](https://github.com/ellite/Wallos/commit/fcfd3a03c811a7031ab3776f4a536defb6e6ff73))
+* **notifications:** one Pushover application for the installation, user keys stay personal ([#1235](https://github.com/ellite/Wallos/issues/1235), thanks [@thorstenhornung1](https://github.com/thorstenhornung1)) ([7f9aed8](https://github.com/ellite/Wallos/commit/7f9aed818ff62d74cfd43f0d02b563fb831b6ff7))
+* **notifications:** one Telegram bot for the installation, chat ids stay personal ([#1232](https://github.com/ellite/Wallos/issues/1232), thanks [@thorstenhornung1](https://github.com/thorstenhornung1)) ([f17b36e](https://github.com/ellite/Wallos/commit/f17b36ebe195d682af68ae839d2d995b6ee8be7b))
+* scope statistics and calendar to the user's pay period ([#1213](https://github.com/ellite/Wallos/issues/1213), thanks [@gwpreston](https://github.com/gwpreston)) ([89a0347](https://github.com/ellite/Wallos/commit/89a034774789a5775287551c4087cacc2a7aac8c))
+
+
+### Bug Fixes
+
+* add all missing translation keys ([aafe406](https://github.com/ellite/Wallos/commit/aafe4068f580f384351c23a7ec612afc8774a901))
+* add missing translation keys for the instance Gotify server ([c53c49b](https://github.com/ellite/Wallos/commit/c53c49b58a467ee2cb84e7787e4540c76644ddd3))
+* add missing translation keys for the instance ntfy server ([85f37fd](https://github.com/ellite/Wallos/commit/85f37fd2281765064bf8160dbd0392ef442faa68))
+* add missing translation keys for the instance Pushover application ([38f75ca](https://github.com/ellite/Wallos/commit/38f75cac201845c3c9ff62510123e220b588c774))
+* add missing translation keys for the pay period and the instance Telegram bot ([cb2011b](https://github.com/ellite/Wallos/commit/cb2011befa57d2f22e0829bdb38b953e87f6cb95))
+* add missing translation keys for the renewal notifications ([df57429](https://github.com/ellite/Wallos/commit/df574290de1f35aa203b3e8ced8508fa0b5a679e))
+* add the missing delete and backup messages and fix the api_key_saved typo ([1fa38f0](https://github.com/ellite/Wallos/commit/1fa38f00e2e5b3f1e1e781d0497748fcdbed26b7))
+* **admin:** group the instance notification settings in an accordion ([10f7993](https://github.com/ellite/Wallos/commit/10f7993d64ec0213c9d31c5e5b967e4a87f30167))
+* continue notifications after SMTP exceptions ([#1281](https://github.com/ellite/Wallos/issues/1281), thanks [@rmtshnik](https://github.com/rmtshnik)) ([e7a4e1a](https://github.com/ellite/Wallos/commit/e7a4e1afedb70b44e7beaa753935afd773b9ad4d))
+* count whole payments in amount due this month ([#1285](https://github.com/ellite/Wallos/issues/1285), thanks [@ganeshmshetty](https://github.com/ganeshmshetty)) ([9ceeb32](https://github.com/ellite/Wallos/commit/9ceeb329078fb89f16dc1f02c85c89b4487ac347))
+* create the database when the file exists but has no tables ([#1302](https://github.com/ellite/Wallos/issues/1302)) ([3cfe578](https://github.com/ellite/Wallos/commit/3cfe578885a663c88f8d7186b6e8495d66299820))
+* **folders:** delete a user's folders together with the account ([7b8f29e](https://github.com/ellite/Wallos/commit/7b8f29eebb57de9c24e525ef6bcd59081647e8b1))
+* **folders:** keep folder cards in step with AJAX list refresh ([e62a047](https://github.com/ellite/Wallos/commit/e62a04720921879ba6b1d906bf4b70d6e304543c))
+* **folders:** show full folder totals on page load too ([41b1a77](https://github.com/ellite/Wallos/commit/41b1a77f52e3215a130480c19cb57078cbff4bb9))
+* **notifications:** translate renewal notifications into each user's language ([#1280](https://github.com/ellite/Wallos/issues/1280), thanks @Hellraiser28) ([0012e3a](https://github.com/ellite/Wallos/commit/0012e3a75800c056edc72f2d6261e32a6d250732))
+* **notifications:** translate the cancellation notifications and the remaining titles ([3a56787](https://github.com/ellite/Wallos/commit/3a5678700f05b438ede15fe6c260585ef735794c))
+* **paid:** drop mark-as-paid from the flipped card, fix the swipe width and restyle the swipe button ([5e9bb76](https://github.com/ellite/Wallos/commit/5e9bb7642a6281c92d26378d0c94d2ffc50568fa))
+* **paid:** show the paid state and actions when the list refreshes through AJAX ([34b4106](https://github.com/ellite/Wallos/commit/34b4106b331ac82da147c5c6a82c991e77800e5b))
+* **paid:** use an outline icon for the swipe paid button ([62c93c5](https://github.com/ellite/Wallos/commit/62c93c5132cd06fd46ae4554ccbe4a7698753ce6))
+* **pwa:** don't pair a newer page with the old worker's cached assets ([#1279](https://github.com/ellite/Wallos/issues/1279), thanks [@iamvicliu](https://github.com/iamvicliu)) ([af86e18](https://github.com/ellite/Wallos/commit/af86e18cced5df590e04b1707d5fa76d04d3956e))
+* **ui:** remove the green and red hover effects from the subscription dropdown ([a449fe3](https://github.com/ellite/Wallos/commit/a449fe3691299cecbd96ba20f7186fa9a46ee619))
+
+## [5.10.4](https://github.com/ellite/Wallos/compare/v5.10.3...v5.10.4) (2026-11-01)
+
+
+### Bug Fixes
+
+* missing _ for save_user.php in profile.php  ([e0f2d1d](https://github.com/ellite/Wallos/commit/e0f2d1d05e9e7e919f13fba22a34d36174f26fa9))
+* **ui:** stop plain-text taps from opening Chrome's Touch to Search ([#1298](https://github.com/ellite/Wallos/issues/1298)) ([e0f2d1d](https://github.com/ellite/Wallos/commit/e0f2d1d05e9e7e919f13fba22a34d36174f26fa9))
+* **vuln:** stored XSS in statistics page names and chart legend ([#1298](https://github.com/ellite/Wallos/issues/1298)) ([e0f2d1d](https://github.com/ellite/Wallos/commit/e0f2d1d05e9e7e919f13fba22a34d36174f26fa9))
+* **vuln:** stored XSS in subscriptions list names, headings and filter menus ([#1298](https://github.com/ellite/Wallos/issues/1298)) ([e0f2d1d](https://github.com/ellite/Wallos/commit/e0f2d1d05e9e7e919f13fba22a34d36174f26fa9))
+
+## [5.10.3](https://github.com/ellite/Wallos/compare/v5.10.2...v5.10.3) (2026-10-31)
+
+
+### Bug Fixes
+
+* **vuln:** stored XSS in admin context via unescaped push-service response in sendnotifications.php ([#1295](https://github.com/ellite/Wallos/issues/1295)) ([693d867](https://github.com/ellite/Wallos/commit/693d8676f3e5b0c85e120fc5958ccb82f37ee89c))
+
+## [5.10.2](https://github.com/ellite/Wallos/compare/v5.10.1...v5.10.2) (2026-10-23)
+
+
+### Bug Fixes
+
+* **docker:** fall back to IPv4-only nginx when IPv6 is unavailable ([#1287](https://github.com/ellite/Wallos/issues/1287)) ([a41bae7](https://github.com/ellite/Wallos/commit/a41bae7acdeed1a42f67df1ea9b9e7a982da00e2))
+
+## [5.10.1](https://github.com/ellite/Wallos/compare/v5.10.0...v5.10.1) (2026-10-21)
+
+
+### Bug Fixes
+
+* **docker:** rebuild on php 8.3.36 to pick up the security release (CVE-2026-109618, CVE-2026-109619) ([a540a9e](https://github.com/ellite/Wallos/commit/a540a9e3146cdf689d88e2e5b2d2f8acbb1e064f))
+* **docker:** rebuild on php 8.3.36 to pick up the security release (CVE-2026-109618, CVE-2026-109619) ([9e560ed](https://github.com/ellite/Wallos/commit/9e560ed091035b9524aca28e4e6026b2a1bac8f9))
+
 ## [5.10.0](https://github.com/ellite/Wallos/compare/v5.9.0...v5.10.0) (2026-10-17)
 
 

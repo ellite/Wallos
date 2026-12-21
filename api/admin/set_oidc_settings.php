@@ -33,6 +33,8 @@ Example response:
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/demo_mode.php';
+wallos_api_refuse_in_demo_mode();
 require_once '../../includes/ssrf_helper.php';
 require_once '../../includes/oidc_settings.php';
 
@@ -124,6 +126,11 @@ $incomingMapping = [
     'password_login_disabled' => isset($_POST['password_login_disabled']) ? intval($_POST['password_login_disabled']) : null,
     'require_email_verified' => isset($_POST['require_email_verified']) ? intval($_POST['require_email_verified']) : null,
 ];
+
+// The mask is not a new secret.
+if ($incomingMapping['client_secret'] === '********') {
+    $incomingMapping['client_secret'] = null;
+}
 
 // Merge if not managed by environment
 $hasConfigChange = false;

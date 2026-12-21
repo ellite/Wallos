@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/payment_schedule.php';
 
 const UPCOMING_PAYMENTS_LIMITS = [3, 5, 10, 20];
 
@@ -40,21 +41,26 @@ function get_upcoming_payments($db, $userId, $limit)
 {
     $limit = normalize_upcoming_payments_limit($limit);
 
-    $stmt = $db->prepare("SELECT id, logo, logo_text_color, logo_variant, name, price, currency_id, next_payment, inactive, has_variable_price, price_history_fallback
+    $stmt = $db->prepare("SELECT id, logo, logo_text_color, logo_variant, name, price, currency_id, next_payment, inactive, cycle, frequency, paid_at, anchor_date, has_variable_price, price_history_fallback
         FROM subscriptions
         WHERE user_id = :userId
           AND next_payment >= date('now')
           AND inactive = 0
           AND cycle != 5
-        ORDER BY next_payment ASC
-        LIMIT :limit");
+        ORDER BY next_payment ASC");
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
-    $stmt->bindValue(':limit', $limit, SQLITE3_INTEGER);
     $result = $stmt->execute();
 
     $subscriptions = [];
     while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
+        // Skip subscriptions already marked as paid for the current cycle.
+        if (isPaidThisCycle($row['paid_at'] ?? null, $row['cycle'], $row['frequency'], $row['next_payment'], $row['anchor_date'])) {
+            continue;
+        }
         $subscriptions[] = $row;
+        if (count($subscriptions) >= $limit) {
+            break;
+        }
     }
 
     return $subscriptions;

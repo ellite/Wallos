@@ -5,9 +5,11 @@ require_once __DIR__ . '/default_names.php';
 require_once __DIR__ . '/variable_pricing.php';
 require_once __DIR__ . '/subscription_payers.php';
 require_once __DIR__ . '/subscription_categories.php';
+require_once __DIR__ . '/payments_due.php';
 
 function getPricePerMonth($cycle, $frequency, $price)
 {
+    $frequency = max(1, (int)$frequency);
     switch ($cycle) {
         case 1:
             $numberOfPaymentsPerMonth = (30 / $frequency);
@@ -109,7 +111,7 @@ $totalSavingsPerMonth = 0;
 $totalCostsInReplacementsPerMonth = 0;
 
 $statsSubtitleParts = [];
-$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew, has_variable_price, price_history_fallback FROM subscriptions";
+$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew, anchor_date, has_variable_price, price_history_fallback FROM subscriptions";
 $conditions = [];
 $params = [];
 
@@ -272,17 +274,10 @@ if ($result) {
                         if ($variable) {
                             $amountDueThisMonth += $originalSubscriptionPrice;
                         } else {
-                            $timesToPay = 1;
-                            $daysInMonth = $endOfMonth->diff($todayVal)->days + 1;
+                            // Whole payments only: the next payment is inside the month,
+                            // so it always counts, plus any later ones before the month ends.
                             $daysRemaining = $endOfMonth->diff($nextPaymentDate)->days + 1;
-                            if ($cycle == 1) {
-                                $timesToPay = $daysRemaining / $frequency;
-                            }
-                            if ($cycle == 2) {
-                                $weeksInMonth = ceil($daysInMonth / 7);
-                                $weeksRemaining = ceil($daysRemaining / 7);
-                                $timesToPay = $weeksRemaining / $frequency;
-                            }
+                            $timesToPay = getPaymentsDueInRemainingDays($cycle, $frequency, $daysRemaining);
                             $amountDueThisMonth += $originalSubscriptionPrice * $timesToPay;
                         }
                     }
@@ -338,7 +333,8 @@ if ($result) {
 $today = new DateTime('now');
 $budgetPeriodType = sanitizeBudgetPeriodType($userData['budget_period_type'] ?? 'monthly');
 $budgetPeriodAnchorDate = sanitizeBudgetAnchorDate($userData['budget_period_anchor_date'] ?? getDefaultBudgetAnchorDate());
-$activeBudgetPeriod = getActiveBudgetPeriod($today, $budgetPeriodType, $budgetPeriodAnchorDate);
+$budgetPeriodSecondDay = sanitizeBudgetSecondDay($userData['budget_period_second_day'] ?? 16);
+$activeBudgetPeriod = getActiveBudgetPeriod($today, $budgetPeriodType, $budgetPeriodAnchorDate, $budgetPeriodSecondDay);
 $budgetPeriodStart = $activeBudgetPeriod['start'];
 $budgetPeriodEnd = $activeBudgetPeriod['end'];
 $budgetPeriodLabel = $activeBudgetPeriod['label'];
@@ -349,6 +345,13 @@ $calendarMonthStart = new DateTime($today->format('Y-m-01'));
 $calendarMonthEnd = new DateTime($today->format('Y-m-t'));
 $periodDiffersFromCalendarMonth = $budgetPeriodStart->format('Y-m-d') !== $calendarMonthStart->format('Y-m-d')
     || $budgetPeriodEnd->format('Y-m-d') !== $calendarMonthEnd->format('Y-m-d');
+
+// Letting the period take over the statistics is opt-in. Every user carries an
+// anchor date already (migration 000053 seeded it with the day it ran), so the
+// period differing from a calendar month is not on its own a sign that anybody
+// chose it.
+$useCustomPeriod = !empty($userData['use_custom_period']);
+$periodScopesStatistics = $useCustomPeriod && $periodDiffersFromCalendarMonth;
 
 $amountNeededThisPeriod = computeAmountNeededInPeriod($subscriptions ?? [], $today, $budgetPeriodEnd, $db, $userId);
 
@@ -416,7 +419,7 @@ if ($usesMultipleCurrencies) {
     }
 }
 
-$query = "SELECT * FROM total_yearly_cost WHERE user_id = :userId";
+$query = "SELECT * FROM total_yearly_cost WHERE user_id = :userId ORDER BY date";
 $stmt = $db->prepare($query);
 $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
 $result = $stmt->execute();
@@ -425,7 +428,8 @@ $totalMonthlyCostDataPoints = [];
 while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     $totalMonthlyCostDataPoints[] = [
         "label" => html_entity_decode($row['date']),
-        "y" => round($row['cost'] / 12, 2),
+        // Recorded in whatever the main currency was that day.
+        "y" => round(getPriceConverted($row['cost'], (int) $row['currency'], $db, $userId) / 12, 2),
     ];
 }
 

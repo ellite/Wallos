@@ -15,7 +15,8 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     $userId = $_SESSION['userId'];
 }
 
-if (php_sapi_name() !== 'cli') {
+// WALLOS_ADMIN_JOB: the API has already checked the key is the administrator's.
+if (php_sapi_name() !== 'cli' && !defined('WALLOS_ADMIN_JOB')) {
     if ($userId !== 1) {
         die("Unauthorized");
     }

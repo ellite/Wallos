@@ -16,6 +16,13 @@ chown -R www-data:www-data /var/www/html
 chown -R www-data:www-data /tmp
 chmod -R 770 /tmp
 
+# nginx is configured dual-stack ([::]:80 ipv6only=off). If the kernel has IPv6
+# disabled, that socket cannot be created and nginx exits, so listen on IPv4 only.
+if [ ! -e /proc/net/if_inet6 ]; then
+  echo "IPv6 not available, configuring nginx to listen on IPv4 only"
+  sed -i 's/listen\( *\)\[::\]:80 ipv6only=off;/listen\180;/' /etc/nginx/nginx.conf /etc/nginx/http.d/default.conf
+fi
+
 # PIDs we’ll track
 PHP_FPM_PID=
 NGINX_PID=
@@ -42,24 +49,7 @@ shutdown_once() {
 # Handle all common stop signals
 trap 'shutdown_once' SIGTERM SIGINT SIGQUIT
 
-# Start both PHP-FPM and Nginx
-echo "Launching php-fpm"
-php-fpm -F &
-PHP_FPM_PID=$!
-
-echo "Launching crond"
-crond -f &
-CROND_PID=$!
-
-echo "Launching nginx"
-nginx -g 'daemon off;' &
-NGINX_PID=$!
-
-touch ~/startup.txt
-
-# Wait one second before running scripts
-sleep 1
-
+# Complete schema changes before serving requests or starting scheduled jobs.
 # Create database if it does not exist
 /usr/local/bin/php /var/www/html/endpoints/cronjobs/createdatabase.php
 
@@ -76,17 +66,35 @@ mkdir -p /var/www/html/images/uploads/logos/avatars
 chmod -R 755 /var/www/html/images/uploads/logos
 chown -R www-data:www-data /var/www/html/images/uploads/logos
 
-# Remove crontab for the user
-crontab -d -u root
+# Install the scheduled jobs on every start, including existing containers.
+# Removing this crontab disables renewal/cancellation reminders and email queues.
+# It must stay the only copy crond reads.
+crontab /etc/wallos/cronjobs
+
+# Start both PHP-FPM and Nginx
+echo "Launching php-fpm"
+php-fpm -F &
+PHP_FPM_PID=$!
+
+echo "Launching crond"
+crond -f &
+CROND_PID=$!
+
+echo "Launching nginx"
+nginx -g 'daemon off;' &
+NGINX_PID=$!
+
+touch ~/startup.txt
+
 
 # Run updatenextpayment.php and wait for it to finish
-/usr/local/bin/php /var/www/html/endpoints/cronjobs/updatenextpayment.php
+timeout 300 /usr/local/bin/php /var/www/html/endpoints/cronjobs/updatenextpayment.php || echo "Warning: updatenextpayment exited with status $?" >&2
 
 # Run updateexchange.php
-/usr/local/bin/php /var/www/html/endpoints/cronjobs/updateexchange.php
+timeout 300 /usr/local/bin/php /var/www/html/endpoints/cronjobs/updateexchange.php || echo "Warning: updateexchange exited with status $?" >&2
 
 # Run checkforupdates.php
-/usr/local/bin/php /var/www/html/endpoints/cronjobs/checkforupdates.php
+timeout 300 /usr/local/bin/php /var/www/html/endpoints/cronjobs/checkforupdates.php || echo "Warning: checkforupdates exited with status $?" >&2
 
 # Essentially wait until all child processes exit
 wait
