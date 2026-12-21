@@ -83,7 +83,7 @@ $upcomingSubscriptions = get_upcoming_payments(
 );
 
 // Fetch enabled subscriptions with manual renewal that are overdue (excluding already-paid ones)
-$stmt = $db->prepare("SELECT id, logo, logo_text_color, logo_variant, name, price, currency_id, next_payment, inactive, auto_renew, cycle, frequency, paid_at, anchor_date FROM subscriptions WHERE user_id = :userId AND next_payment < date('now') AND auto_renew = 0 AND inactive = 0 AND cycle != 5 ORDER BY next_payment ASC");
+$stmt = $db->prepare("SELECT id, logo, logo_text_color, logo_variant, name, price, currency_id, next_payment, inactive, auto_renew, cycle, frequency, paid_at, anchor_date, has_variable_price FROM subscriptions WHERE user_id = :userId AND next_payment < date('now') AND auto_renew = 0 AND inactive = 0 AND cycle != 5 ORDER BY next_payment ASC");
 $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
 $result = $stmt->execute();
 $overdueSubscriptions = [];
@@ -165,7 +165,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
 
                     foreach ($overdueSubscriptions as $subscription) {
                         $subscriptionName = htmlSafe($subscription['name']);
-                        $subscriptionPrice = $subscription['price'];
+                        $subscriptionPrice = effective_subscription_price($subscription, subscription_price_month($subscription), $priceHistoryIndex);
                         $subscriptionCurrency = $subscription['currency_id'];
                         $subscriptionNextPayment = $subscription['next_payment'];
                         $subscriptionDisplayNextPayment = formatDate($subscriptionNextPayment, $lang);
@@ -212,7 +212,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                 } else {
                     foreach ($upcomingSubscriptions as $subscription) {
                         $subscriptionName = htmlSafe($subscription['name']);
-                        $subscriptionPrice = $subscription['price'];
+                        $subscriptionPrice = effective_subscription_price($subscription, subscription_price_month($subscription), $priceHistoryIndex);
                         $subscriptionCurrency = $subscription['currency_id'];
                         $subscriptionNextPayment = $subscription['next_payment'];
                         $subscriptionDisplayNextPayment = formatDate($subscriptionNextPayment, $lang);
@@ -251,7 +251,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                         <?php
                         foreach ($upcomingCancellations as $subscription) {
                             $subscriptionName = htmlSafe($subscription['name']);
-                            $subscriptionPrice = $subscription['price'];
+                            $subscriptionPrice = effective_subscription_price($subscription, date('Y-m'), $priceHistoryIndex);
                             $subscriptionCurrency = $subscription['currency_id'];
                             $subscriptionDisplayCancellationDate = formatDate($subscription['cancellation_date'], $lang);
                             $subscriptionDisplayPrice = formatPrice($subscriptionPrice, $currencies[$subscriptionCurrency]['code'], $currencies);

@@ -5,6 +5,7 @@ require_once __DIR__ . '/logo_cleanup.php';
 require_once __DIR__ . '/payment_schedule.php';
 require_once __DIR__ . '/subscription_payers.php';
 require_once __DIR__ . '/subscription_categories.php';
+require_once __DIR__ . '/variable_pricing.php';
 
 /** Returns the id of the copy, or false when the subscription is not the user's or the insert fails. */
 function wallos_clone_subscription($db, $userId, $subscriptionId)
@@ -26,7 +27,7 @@ function wallos_clone_subscription($db, $userId, $subscriptionId)
         $subscriptionToClone['auto_renew'] = 0;
     }
 
-    $query = "INSERT INTO subscriptions (name, logo, price, currency_id, next_payment, auto_renew, start_date, cycle, frequency, notes, payment_method_id, payer_user_id, category_id, folder_id, notify, url, inactive, notify_days_before, user_id, cancellation_date, replacement_subscription_id, anchor_date, logo_text_color, logo_variant) VALUES (:name, :logo, :price, :currency_id, :next_payment, :auto_renew, :start_date, :cycle, :frequency, :notes, :payment_method_id, :payer_user_id, :category_id, :folder_id, :notify, :url, :inactive, :notify_days_before, :user_id, :cancellation_date, :replacement_subscription_id, :anchor_date, :logo_text_color, :logo_variant)";
+    $query = "INSERT INTO subscriptions (name, logo, price, currency_id, next_payment, auto_renew, start_date, cycle, frequency, notes, payment_method_id, payer_user_id, category_id, folder_id, notify, url, inactive, notify_days_before, user_id, cancellation_date, replacement_subscription_id, anchor_date, logo_text_color, logo_variant, has_variable_price, price_history_fallback) VALUES (:name, :logo, :price, :currency_id, :next_payment, :auto_renew, :start_date, :cycle, :frequency, :notes, :payment_method_id, :payer_user_id, :category_id, :folder_id, :notify, :url, :inactive, :notify_days_before, :user_id, :cancellation_date, :replacement_subscription_id, :anchor_date, :logo_text_color, :logo_variant, :has_variable_price, :price_history_fallback)";
     $cloneStmt = $db->prepare($query);
     $cloneStmt->bindValue(':name', $subscriptionToClone['name'], SQLITE3_TEXT);
     $cloneStmt->bindValue(':logo', $subscriptionToClone['logo'], SQLITE3_TEXT);
@@ -50,11 +51,22 @@ function wallos_clone_subscription($db, $userId, $subscriptionId)
     $cloneStmt->bindValue(':notify_days_before', $subscriptionToClone['notify_days_before'], SQLITE3_INTEGER);
     $cloneStmt->bindValue(':user_id', $userId, SQLITE3_INTEGER);
     $cloneStmt->bindValue(':anchor_date', $subscriptionToClone['anchor_date'], SQLITE3_TEXT);
+    $cloneStmt->bindValue(':has_variable_price', !empty($subscriptionToClone['has_variable_price']) ? 1 : 0, SQLITE3_INTEGER);
+    $cloneStmt->bindValue(':price_history_fallback', $subscriptionToClone['price_history_fallback'] ?? 'previous', SQLITE3_TEXT);
     $cloneStmt->bindValue(':cancellation_date', $subscriptionToClone['cancellation_date'], SQLITE3_TEXT);
     $cloneStmt->bindValue(':replacement_subscription_id', $subscriptionToClone['replacement_subscription_id'], SQLITE3_INTEGER);
 
-    if ($cloneStmt->execute()) {
-        $clonedId = $db->lastInsertRowID();
+    // The copy keeps the monthly price history, written together with the row.
+    try {
+        $clonedId = save_subscription_with_price_history(
+            $db, $cloneStmt, (int) $userId, null,
+            price_history_for_subscription($db, (int) $subscriptionToClone['id'])
+        );
+    } catch (InvalidArgumentException $error) {
+        return false;
+    }
+
+    if ($clonedId !== null) {
         saveSubscriptionPayers($db, $clonedId, getPayersBySubscription($db, [$subscriptionToClone])[$subscriptionToClone['id']] ?? []);
         saveSubscriptionCategories($db, $clonedId, getCategoriesBySubscription($db, [$subscriptionToClone])[$subscriptionToClone['id']] ?? []);
         return $clonedId;

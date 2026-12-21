@@ -41,7 +41,7 @@ function get_upcoming_payments($db, $userId, $limit)
 {
     $limit = normalize_upcoming_payments_limit($limit);
 
-    $stmt = $db->prepare("SELECT id, logo, logo_text_color, logo_variant, name, price, currency_id, next_payment, inactive, cycle, frequency, paid_at, anchor_date
+    $stmt = $db->prepare("SELECT id, logo, logo_text_color, logo_variant, name, price, currency_id, next_payment, inactive, cycle, frequency, paid_at, anchor_date, has_variable_price, price_history_fallback
         FROM subscriptions
         WHERE user_id = :userId
           AND next_payment >= date('now')
