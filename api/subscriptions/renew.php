@@ -22,6 +22,7 @@ $subscriptionId = (int) ($_POST['id'] ?? $_POST['subscription_id'] ?? $_POST['su
 $messages = [
     'not_found' => ['Subscription not found', 'Subscription not found, does not belong to you, or cannot be renewed manually.'],
     'invalid_schedule' => ['Invalid schedule', 'Invalid subscription payment schedule.'],
+    'after_final_payment' => ['Final payment date reached', 'Renewing would schedule a payment after the final payment date.'],
     'failed' => ['Database error', 'Failed to renew subscription.'],
 ];
 

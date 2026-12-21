@@ -110,7 +110,7 @@ $totalSavingsPerMonth = 0;
 $totalCostsInReplacementsPerMonth = 0;
 
 $statsSubtitleParts = [];
-$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew, anchor_date FROM subscriptions";
+$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew, anchor_date, final_payment_date FROM subscriptions";
 $conditions = [];
 $params = [];
 
@@ -225,7 +225,7 @@ if ($result) {
             $originalSubscriptionPrice *= $memberShare;
             $price = $fullPrice * $memberShare;
 
-            if ($inactive == 0) {
+            if ($inactive == 0 && !wallos_subscription_ended($subscription)) {
                 if ($cycle != 5) {
                     $activeSubscriptions++;
                     if (isset($paymentMethodsCount[$paymentMethodId])) {
@@ -262,7 +262,9 @@ if ($result) {
                     $todayVal = new DateTime('today');
                     $endOfMonth = new DateTime('last day of this month');
 
-                    if ($nextPaymentDate >= $todayVal && $nextPaymentDate <= $endOfMonth) {
+                    if (!empty($subscription['final_payment_date'])) {
+                        $amountDueThisMonth += $originalSubscriptionPrice * count(getSubscriptionOccurrencesInRange($subscription, $todayVal, $endOfMonth));
+                    } elseif ($nextPaymentDate >= $todayVal && $nextPaymentDate <= $endOfMonth) {
                         // Whole payments only: the next payment is inside the month,
                         // so it always counts, plus any later ones before the month ends.
                         $daysRemaining = $endOfMonth->diff($nextPaymentDate)->days + 1;
@@ -270,7 +272,7 @@ if ($result) {
                         $amountDueThisMonth += $originalSubscriptionPrice * $timesToPay;
                     }
                 }
-            } else {
+            } elseif ($inactive != 0) {
                 $inactiveSubscriptions++;
                 $totalSavingsPerMonth += $price;
 

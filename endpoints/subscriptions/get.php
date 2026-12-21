@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/final_payment.php';
 require_once '../../includes/connect_endpoint.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -228,6 +229,8 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
     $print[$id]['inactive'] = $subscription['inactive'];
     $print[$id]['paid_this_cycle'] = $paidThisCycle;
+    $print[$id]['ended'] = wallos_subscription_ended($subscription);
+    $print[$id]['final_payment_date'] = $subscription['final_payment_date'];
     $print[$id]['url'] = $subscription['url'] ?? "";
     $print[$id]['notes'] = $subscription['notes'] ?? "";
     $print[$id]['replacement_subscription_id'] = $subscription['replacement_subscription_id'];

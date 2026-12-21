@@ -355,6 +355,8 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
       $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
       $print[$id]['inactive'] = $subscription['inactive'];
       $print[$id]['paid_this_cycle'] = isPaidThisCycle($subscription['paid_at'] ?? null, $cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
+      $print[$id]['ended'] = wallos_subscription_ended($subscription);
+      $print[$id]['final_payment_date'] = $subscription['final_payment_date'];
       $print[$id]['url'] = $subscription['url'];
       $print[$id]['notes'] = $subscription['notes'];
       $print[$id]['replacement_subscription_id'] = $subscription['replacement_subscription_id'];
@@ -515,6 +517,14 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="form-group">
+      <label for="final_payment_date"><?= translate('final_payment_date', $i18n) ?></label>
+      <div class="date-wrapper">
+        <input type="date" id="final_payment_date" name="final_payment_date" autocomplete="off" aria-describedby="final-payment-help">
+      </div>
+      <small id="final-payment-help"><?= translate('final_payment_help', $i18n) ?></small>
     </div>
 
     <div class="form-group">
