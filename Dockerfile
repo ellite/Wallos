@@ -6,7 +6,7 @@ WORKDIR /var/www/html
 
 # Update packages and install dependencies
 RUN apk upgrade --no-cache && \
-    apk add --no-cache dumb-init shadow sqlite-dev libpng libpng-dev libjpeg-turbo libjpeg-turbo-dev freetype freetype-dev curl autoconf libgomp icu-dev icu-data-full nginx dcron tzdata libzip-dev sqlite libwebp-dev && \
+    apk add --no-cache dumb-init shadow sqlite-dev libpng libpng-dev libjpeg-turbo libjpeg-turbo-dev freetype freetype-dev curl autoconf libgomp icu-dev icu-data-full 'nginx>=1.30.8' dcron tzdata libzip-dev sqlite libwebp-dev && \
     docker-php-ext-install pdo pdo_sqlite calendar && \
     docker-php-ext-enable pdo pdo_sqlite && \
     docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp && \
@@ -23,13 +23,13 @@ COPY nginx.default.conf /etc/nginx/http.d/default.conf
 RUN rm -rf /var/www/html/nginx.conf && \
     rm -rf /var/www/html/nginx.default.conf
 
-# Copy the custom crontab file
-COPY cronjobs /etc/cron.d/cronjobs
+# Copy the custom crontab file. Not into /etc/cron.d: crond would run it from
+# there as well as from the crontab startup.sh installs, so every job ran twice.
+COPY cronjobs /etc/wallos/cronjobs
 
 # Convert the line endings, allow read access to the cron file, and create cron log folder
-RUN dos2unix /etc/cron.d/cronjobs && \
-    chmod 0644 /etc/cron.d/cronjobs && \
-    /usr/bin/crontab /etc/cron.d/cronjobs && \
+RUN dos2unix /etc/wallos/cronjobs && \
+    chmod 0644 /etc/wallos/cronjobs && \
     mkdir /var/log/cron && \
     chown -R www-data:www-data /var/www/html && \
     chmod +x /var/www/html/startup.sh && \

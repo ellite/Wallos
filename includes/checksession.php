@@ -1,5 +1,6 @@
 <?php
 require_once 'remember_me.php';
+require_once __DIR__ . '/session_identity.php';
 
 // Handle OIDC first
 $secondsInMonth = 30 * 24 * 60 * 60;
@@ -53,19 +54,23 @@ if (isset($_GET['code']) && isset($_GET['state'])) {
     if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
         $username = $_SESSION['username'];
         $main_currency = $_SESSION['main_currency'];
-        $sql = "SELECT * FROM user WHERE username = :username";
+        // Matched on id AND username: either alone can be reused by a newer
+        // account after this session's account was deleted.
+        $sql = "SELECT * FROM user WHERE id = :id AND username = :username";
         $stmt = $db->prepare($sql);
+        $stmt->bindValue(':id', (int) ($_SESSION['userId'] ?? 0), SQLITE3_INTEGER);
         $stmt->bindValue(':username', $username, SQLITE3_TEXT);
         $result = $stmt->execute();
         $userData = $result->fetchArray(SQLITE3_ASSOC);
-        $userId = $userData['id'];
 
-        if ($userData === false) {
+        if ($userData === false || !wallos_session_identity_is_current($db)) {
+            wallos_reset_session();
+            $db->close();
             header('Location: logout.php');
             exit();
-        } else {
-            $_SESSION['userId'] = $userData['id'];
         }
+
+        $userId = $userData['id'];
 
         if ($userData['avatar'] == "") {
             $userData['avatar'] = "0";

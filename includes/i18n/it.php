@@ -5,6 +5,8 @@ $i18n = [
     "create_account" => 'Devi creare un account prima di poter accedere',
     "username" => 'Nome utente',
     "password" => 'Password',
+    "oidc_password_managed" => "La password è gestita dal tuo fornitore di identità.",
+    "oidc_password_legacy" => "Se non hai mai impostato una password locale, utilizza il ripristino tramite email, se disponibile.",
     "email" => 'Email',
     "firstname" => 'Nome di battesimo',
     "lastname" => 'Cognome',
@@ -287,6 +289,8 @@ $i18n = [
     "currency_performance" => 'Per garantire prestazioni migliori, tieni solo le valute che utilizzi.',
     "fixer_api_key" => 'Chiave API di Fixer',
     "provider" => 'Fornitore',
+    "active_ai_provider" => "Fornitore attivo",
+    "add_ai_provider" => "Aggiungi fornitore",
     "fixer_info" => 'Se utilizzi più valute e desideri visualizzare statistiche e ordinamenti accurati sugli abbonamenti, è necessaria una chiave API (Gratuita) da Fixer.',
     "get_key" => 'Ottieni la tua chiave su',
     "get_free_fixer_api_key" => 'Ottieni gratuitamente la chiave API di Fixer',
@@ -359,6 +363,13 @@ $i18n = [
     "export_subscriptions" => "Esporta abbonamenti",
     "export_as_json" => "Esporta come JSON",
     "export_as_csv" => "Esporta come CSV",
+    "data_transfer" => "I tuoi dati",
+    "export_data" => "Esporta dati",
+    "import_data" => "Importa dati",
+    "data_transfer_info" => "Il file contiene abbonamenti, categorie, valute, metodi di pagamento, membri della famiglia, cartelle, budget e loghi. L'importazione sostituisce tutto: ciò che hai ora viene eliminato.",
+    "import_data_confirm" => "L'importazione SOSTITUISCE i tuoi dati. Abbonamenti, categorie, valute, metodi di pagamento, membri della famiglia, cartelle e budget attuali verranno eliminati definitivamente e sostituiti dal contenuto di questo file. Continuare?",
+    "import_data_success" => "Importazione completata. I tuoi dati sono stati sostituiti. Abbonamenti importati: {added}.",
+    "import_data_failed" => "Non è stato importato nulla.",
     "danger_zone" => "Zona di pericolo",
     "delete_account" => "Elimina account",
     "delete_account_info" => "L'eliminazione del vostro account cancellerà anche tutte le vostre sottoscrizioni e impostazioni.",
@@ -563,6 +574,84 @@ $i18n = [
     "payment_method_bank_transfer" => "Bonifico bancario",
     "payment_method_direct_debit" => "Addebito diretto",
     "payment_method_money" => "Contanti",
+
+    // Payment status and folders
+    "mark_as_paid" => "Segna come pagato",
+    "mark_as_unpaid" => "Segna come non pagato",
+    "paid" => "Pagato",
+    "unpaid" => "Non pagato",
+    "payment_status" => "Stato del pagamento",
+    "folders" => "Cartelle",
+    "folder" => "Cartella",
+    "no_folder" => "Nessuna cartella",
+    "folder_color" => "Colore della cartella",
+    "save_folder" => "Salva cartella",
+    "delete_folder" => "Elimina cartella",
+    "folder_saved" => "Cartella salvata",
+    "folder_removed" => "Cartella rimossa",
+    "failed_add_folder" => "Impossibile aggiungere la cartella",
+    "failed_edit_folder" => "Impossibile salvare la cartella",
+    "failed_remove_folder" => "Impossibile rimuovere la cartella",
+    "per_month" => "mese",
+    "folders_explanation" => "Raggruppa i tuoi abbonamenti in cartelle colorate, come tasche di pagamenti, e filtrali con un tocco nella pagina degli abbonamenti.",
+
+    // Pay period and instance Telegram bot
+    "payment_period" => "Periodo di pagamento",
+    "use_custom_period" => "Usa questo periodo al posto dei mesi di calendario nelle statistiche",
+    "custom_period_active_warning" => "Le statistiche, la dashboard e il calendario seguiranno questo periodo al posto dei mesi di calendario.",
+    "custom_period_same_as_month" => "Questo periodo coincide con un mese di calendario, quindi le statistiche non cambieranno. Imposta la data di ancoraggio sul giorno in cui vieni pagato.",
+    "amount_due_this_period" => "Importo dovuto in questo periodo",
+    "semimonthly" => "Due volte al mese",
+    "budget_second_payday" => "Secondo giorno di paga",
+    "last_day_of_month" => "Ultimo giorno del mese",
+    "instance_telegram_bot" => "Bot Telegram dell'istanza",
+    "instance_telegram_bot_info" => "Un solo bot per l'intera installazione: ogni account che lascia vuoto il proprio token del bot invia tramite questo, con il proprio ID chat. Lascia vuoto per far usare a ogni account un bot proprio.",
+    "instance_telegram_bot_in_use" => "Questa installazione fornisce un bot Telegram. Lascia vuoto il token per usarlo e inserisci qui sotto il tuo ID chat.",
+    "instance_telegram_saved" => "Bot Telegram salvato",
+    "managed_by_environment" => "Gestito da variabili d'ambiente",
+
+    // Instance ntfy server
+    "instance_ntfy_server" => "Server ntfy dell'istanza",
+    "instance_ntfy_server_info" => "Un server per l'intera installazione: ogni account che lascia vuoto il proprio server pubblica su questo, con il proprio argomento. Le intestazioni sono la credenziale di questo server e non vengono mai inviate a un server configurato da un account per conto proprio.",
+    "instance_ntfy_server_in_use" => "Questa installazione fornisce un server ntfy. Lascia vuoto il server per usarlo e inserisci qui sotto il tuo argomento.",
+    "instance_ntfy_saved" => "Server ntfy salvato",
+
+    // Instance Gotify server
+    "instance_gotify_server" => "Server Gotify dell'istanza",
+    "instance_gotify_server_info" => "Un server per l'intera installazione: ogni account che lascia vuoto il proprio server invia a questo. Viene condiviso solo l'indirizzo: ogni account mantiene il proprio token dell'applicazione, così i suoi messaggi arrivano sotto la sua applicazione Gotify.",
+    "instance_gotify_server_in_use" => "Questa installazione fornisce un server Gotify. Lascia vuoto il server per usarlo e inserisci qui sotto il tuo token dell'applicazione.",
+    "instance_gotify_saved" => "Server Gotify salvato",
+
+    // Instance Pushover application
+    "instance_pushover_application" => "Applicazione Pushover dell'istanza",
+    "instance_pushover_application_info" => "Un'applicazione per l'intera installazione: ogni account che lascia vuoto il proprio token dell'applicazione invia tramite questa, con la propria chiave utente. Lascia vuoto per far registrare a ogni account un'applicazione propria.",
+    "instance_pushover_application_in_use" => "Questa installazione fornisce un'applicazione Pushover. Lascia vuoto il token dell'applicazione per usarla e inserisci qui sotto la tua chiave utente.",
+    "instance_pushover_saved" => "Applicazione Pushover salvata",
+
+    // Renewal notifications in the recipient's language
+    "notification_renewals_intro" => "I seguenti abbonamenti sono in scadenza per il rinnovo:",
+    "notification_renewals_intro_named" => "%s, i seguenti abbonamenti sono in scadenza per il rinnovo:",
+    "notification_subscription_line" => "%s per %s (%s)",
+    "notification_due_today" => "Oggi",
+    "notification_due_tomorrow" => "Domani",
+    "notification_due_in_days" => "Tra %d giorni",
+
+    // Cancellation notifications in the recipient's language
+    "notification_cancellation_intro" => "I seguenti abbonamenti sono in scadenza per la cancellazione:",
+    "notification_cancellation_intro_named" => "%s, i seguenti abbonamenti sono in scadenza per la cancellazione:",
+    "notification_cancellation_line" => "%s per %s",
+    "wallos_cancellation_notification" => "Notifica di cancellazione Wallos",
+
+    // Instance notification settings on the admin page
+    "instance_notifications" => "Notifiche dell'istanza",
+    "pushover_application_token" => "Token dell'applicazione Pushover",
+
+    // Messages used by the delete and backup endpoints
+    "subscription_deleted" => "Abbonamento eliminato con successo",
+    "cannot_open_zip" => "Impossibile creare il file di backup",
+    "app_sign_in_question" => "Consentire all'app Wallos su questo dispositivo di usare l'account {name}?",
+    "app_sign_in_warning" => "Consenti solo se hai appena avviato l'accesso dall'app.",
+    "app_sign_in_allow" => "Consenti",
 ];
 
 ?>

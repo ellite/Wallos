@@ -3,7 +3,8 @@
 This API Endpoint accepts POST requests only.
 It receives the following parameters:
 - api_key: the API key of the user.
-- action: the action to perform ('add', 'edit', 'delete').
+- action: the action to perform ('add', 'edit', 'delete', 'sort').
+- ids: for sort, category IDs in the new order, without "No category", comma separated or as an array.
 - name: (required for 'add' and 'edit') the name of the category.
 - id / categoryId: (required for 'edit' and 'delete') the ID of the category.
 
@@ -66,16 +67,45 @@ if (!$user) {
 $userId = $user['id'];
 $action = $_POST['action'] ?? null;
 
-if (!$action || !in_array($action, ['add', 'edit', 'delete'], true)) {
+if (!$action || !in_array($action, ['add', 'edit', 'delete', 'sort'], true)) {
     echo json_encode([
         'success' => false,
         'title' => 'Invalid action',
-        'message' => 'Action must be "add", "edit", or "delete".'
+        'message' => 'Action must be "add", "edit", "delete" or "sort".'
     ]);
     exit;
 }
 
 switch ($action) {
+    case 'sort':
+        $ids = $_POST['ids'] ?? [];
+        $ids = array_values(array_unique(array_filter(array_map('intval', is_array($ids) ? $ids : explode(',', $ids)))));
+        if (!$ids) {
+            echo json_encode([
+                'success' => false,
+                'title' => 'Missing parameter',
+                'message' => 'Parameter "ids" is required.'
+            ]);
+            exit;
+        }
+
+        // The first place belongs to "No category", as in the web app.
+        $stmt = $db->prepare('UPDATE categories SET "order" = :order WHERE id = :id AND user_id = :userId');
+        foreach ($ids as $index => $id) {
+            $stmt->bindValue(':order', $index + 2, SQLITE3_INTEGER);
+            $stmt->bindValue(':id', $id, SQLITE3_INTEGER);
+            $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+            $stmt->execute();
+            $stmt->reset();
+        }
+
+        echo json_encode([
+            'success' => true,
+            'title' => 'Categories sorted',
+            'message' => 'Sort order saved.'
+        ]);
+        break;
+
     case 'add':
         $name = $_POST['name'] ?? null;
         if (!$name || trim($name) === '') {

@@ -18,6 +18,20 @@ function prevMonth(currentMonth, currentYear) {
   window.location.href = `calendar.php?month=${prevMonth}&year=${prevYear}`;
 }
 
+// The period view walks by offset from the current pay period; the month view
+// keeps its own month/year navigation below.
+function nextPeriod(currentOffset) {
+  window.location.href = `calendar.php?period=${currentOffset + 1}`;
+}
+
+function prevPeriod(currentOffset) {
+  window.location.href = `calendar.php?period=${currentOffset - 1}`;
+}
+
+function currentPeriod() {
+  window.location.href = `calendar.php`;
+}
+
 function currentMoth() {
     window.location.href = `calendar.php`;
 }
@@ -25,8 +39,8 @@ function currentMoth() {
 function showExportPopup() {
   const host = window.location.href;
   const apiPath = "api/subscriptions/get_ical_feed.php";
-  const apiKey = document.getElementById('apiKey').value;
-  const queryParams = `?api_key=${apiKey}`;
+  const icalToken = document.getElementById('icalToken').value;
+  const queryParams = `?token=${encodeURIComponent(icalToken)}`;
   const fullUrl = host.replace('calendar.php', apiPath) + queryParams;
   document.getElementById('iCalendarUrl').value = fullUrl;
   document.getElementById('subscriptions_calendar').classList.add('is-open');

@@ -1,10 +1,17 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
+require_once '../../includes/instance_config.php';
 
 $postData = file_get_contents("php://input");
 $data = json_decode($postData, true);
+
+// The same resolution the cron does, so the button tests what will actually be
+// sent: an account with no token of its own is tested through the instance
+// application rather than told to fill the field in.
+$data["token"] = wallos_pushover_token($db, $data["token"] ?? '');
 
 if (
     !isset($data["user_key"]) || $data["user_key"] == "" ||
@@ -37,6 +44,7 @@ if (
     curl_setopt($ch, CURLOPT_TIMEOUT, 15);
 
     // Execute the request
+    wallos_configure_proxy_for($ch);
     $response = curl_exec($ch);
 
     // Close the cURL session

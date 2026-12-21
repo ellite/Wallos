@@ -75,6 +75,11 @@ if ($userId == 1) {
     $stmt->bindValue(':id', $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
 
+    // Delete folders
+    $stmt = $db->prepare('DELETE FROM folders WHERE user_id = :id');
+    $stmt->bindValue(':id', $userId, SQLITE3_INTEGER);
+    $result = $stmt->execute();
+
     // Delete household
     $stmt = $db->prepare('DELETE FROM household WHERE user_id = :id');
     $stmt->bindValue(':id', $userId, SQLITE3_INTEGER);
@@ -142,6 +147,11 @@ if ($userId == 1) {
 
     // Delete login tokens
     $stmt = $db->prepare('DELETE FROM login_tokens WHERE user_id = :id');
+    $stmt->bindValue(':id', $userId, SQLITE3_INTEGER);
+    $result = $stmt->execute();
+
+    // Delete sign-in codes waiting for the app
+    $stmt = $db->prepare('DELETE FROM app_sign_in_codes WHERE user_id = :id');
     $stmt->bindValue(':id', $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
 

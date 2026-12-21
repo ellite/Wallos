@@ -14,6 +14,7 @@ $_SESSION['username'] = $username;
 $_SESSION['loggedin'] = true;
 $_SESSION['main_currency'] = $main_currency;
 $_SESSION['userId'] = $userId;
+wallos_session_bind_credentials($db);
 $_SESSION['from_oidc'] = true; // Indicate this session is from OIDC login
 
 // Kept for RP-initiated logout, which providers like Keycloak require (#891).

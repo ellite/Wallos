@@ -70,19 +70,65 @@ function detailsBillingCycleText(cycle, frequency) {
   return Number(frequency) === 1 || Number(cycle) === 5 ? units.one : `${frequency} ${units.many}`;
 }
 
-function detailsProgressPercentage(subscription) {
-  const cycleDays = { 1: 1, 2: 7, 3: 30, 4: 365 }[subscription.cycle];
-  if (!cycleDays) {
-    return null; // one-time purchase
+// Same rules as wallos_shift_cycles() and wallos_billing_period() in
+// includes/payment_schedule.php.
+function detailsShiftCycles(subscription, cycles) {
+  const [year, month, day] = subscription.next_payment.split("-").map(Number);
+  const cycle = Number(subscription.cycle);
+  const step = cycles * Number(subscription.frequency);
+  if (cycle === 1 || cycle === 2) {
+    return new Date(year, month - 1, day + step * (cycle === 2 ? 7 : 1));
   }
-  const totalDays = cycleDays * subscription.frequency;
-  const nextPayment = new Date(subscription.next_payment + "T00:00:00");
-  if (isNaN(nextPayment)) {
+
+  const lastDay = (y, m) => new Date(y, m + 1, 0).getDate();
+  const anchorDay = Number((subscription.anchor_date || "").slice(8, 10));
+  const billingDay = anchorDay && Math.min(anchorDay, lastDay(year, month - 1)) === day ? anchorDay : day;
+  const target = month - 1 + step * (cycle === 4 ? 12 : 1);
+  return new Date(year, target, Math.min(billingDay, lastDay(year, target)));
+}
+
+function detailsBillingPeriod(subscription, today) {
+  const cycle = Number(subscription.cycle);
+  if (!(cycle >= 1 && cycle <= 4) || !(Number(subscription.frequency) >= 1)
+    || !/^\d{4}-\d{2}-\d{2}$/.test(subscription.next_payment || "")) {
+    return null; // one-time purchase or unusable schedule
+  }
+  const next = detailsShiftCycles(subscription, 0);
+  let back = 1;
+  while (today <= next && back < 10000 && detailsShiftCycles(subscription, -back) > today) {
+    back++;
+  }
+  return { next, start: detailsShiftCycles(subscription, -back), end: detailsShiftCycles(subscription, 1 - back) };
+}
+
+function detailsToday() {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function detailsProgressPercentage(subscription) {
+  const today = detailsToday();
+  const period = detailsBillingPeriod(subscription, today);
+  if (!period) {
     return null;
   }
-  const daysUntil = (nextPayment - new Date()) / 86400000;
-  const progress = ((totalDays - daysUntil) / totalDays) * 100;
-  return Math.min(100, Math.max(0, Math.floor(progress)));
+  // Rounded, so a daylight saving change does not cost a day.
+  const days = (from, to) => Math.round((to - from) / 86400000);
+  const progress = Math.floor(days(period.start, today) / Math.max(1, days(period.start, period.end)) * 100);
+  return Math.min(100, Math.max(0, progress));
+}
+
+function detailsIsPaidThisCycle(subscription) {
+  const today = detailsToday();
+  const period = subscription.paid_at ? detailsBillingPeriod(subscription, today) : null;
+  if (!period) {
+    return false;
+  }
+  const paidDate = new Date(subscription.paid_at + "T00:00:00");
+  if (today > period.next) {
+    return paidDate >= period.next && paidDate <= detailsShiftCycles(subscription, 1);
+  }
+  return paidDate >= period.start && paidDate <= period.next;
 }
 
 function detailsAddChip(container, text, style) {
@@ -141,6 +187,9 @@ function renderSubscriptionDetails(subscription) {
   if (subscription.inactive) {
     detailsAddChip(chips, strings.inactive, 'warn');
   }
+  if (!isOneTime && !subscription.inactive && detailsIsPaidThisCycle(subscription)) {
+    detailsAddChip(chips, strings.paid || 'Paid', 'ok');
+  }
   if (isOneTime) {
     detailsAddChip(chips, strings.one_time, 'muted');
   } else if (Number(subscription.auto_renew) === 1) {
@@ -166,6 +215,21 @@ function renderSubscriptionDetails(subscription) {
   document.querySelector('#details-final-payment-date').textContent = detailsFormatDate(subscription.final_payment_date) || strings.none;
   const categoryIds = subscription.category_ids && subscription.category_ids.length > 0 ? subscription.category_ids : [subscription.category_id];
   document.querySelector('#details-category').textContent = categoryIds.map(id => lookups.categories[id]).filter(Boolean).join(', ') || strings.none;
+
+  const folder = lookups.folders ? lookups.folders[subscription.folder_id] : null;
+  const folderItem = document.querySelector('#details-folder-item');
+  if (folder) {
+    folderItem.classList.remove('hide');
+    const folderValue = document.querySelector('#details-folder');
+    folderValue.innerHTML = "";
+    const folderDot = document.createElement('span');
+    folderDot.className = 'folder-filter-dot';
+    folderDot.style.backgroundColor = folder.color;
+    folderValue.appendChild(folderDot);
+    folderValue.appendChild(document.createTextNode(folder.name));
+  } else {
+    folderItem.classList.add('hide');
+  }
   const payerIds = subscription.payer_user_ids && subscription.payer_user_ids.length > 0 ? subscription.payer_user_ids : [subscription.payer_user_id];
   document.querySelector('#details-payer').textContent = payerIds.map(id => lookups.members[id]).filter(Boolean).join(', ') || strings.none;
 
@@ -226,6 +290,31 @@ function renderSubscriptionDetails(subscription) {
     urlButton.href = /^https?:\/\//.test(subscription.url) ? subscription.url : "https://" + subscription.url;
   } else {
     urlButton.classList.add('hide');
+  }
+
+  const markPaidButton = document.querySelector('#details-mark-paid-button');
+  const unmarkPaidButton = document.querySelector('#details-unmark-paid-button');
+  const canTogglePaid = !isOneTime && !subscription.inactive;
+  const paidThisCycle = detailsIsPaidThisCycle(subscription);
+
+  if (canTogglePaid && !paidThisCycle) {
+    markPaidButton.classList.remove('hide');
+    markPaidButton.onclick = function (e) {
+      markAsPaid(e, subscription.id);
+      closeSubscriptionDetails();
+    };
+  } else {
+    markPaidButton.classList.add('hide');
+  }
+
+  if (canTogglePaid && paidThisCycle) {
+    unmarkPaidButton.classList.remove('hide');
+    unmarkPaidButton.onclick = function (e) {
+      unmarkPaid(e, subscription.id);
+      closeSubscriptionDetails();
+    };
+  } else {
+    unmarkPaidButton.classList.add('hide');
   }
 
   document.querySelector('#details-export-button').onclick = function () {

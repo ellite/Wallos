@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/session_identity.php';
 
 /**
  * Attempts to restore a logged-in session from the persistent "remember me"
@@ -70,6 +71,7 @@ function restoreSessionFromRememberMeCookie($db)
     $_SESSION['loggedin'] = true;
     $_SESSION['main_currency'] = $main_currency;
     $_SESSION['userId'] = $userId;
+    wallos_session_bind_credentials($db);
 
     return $userData;
 }

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
@@ -98,6 +99,7 @@ if ($ssrf) {
     curl_setopt($ch, CURLOPT_RESOLVE, ["{$ssrf['host']}:{$ssrf['port']}:{$ssrf['ip']}"]);
 }
 
+wallos_configure_proxy_for($ch);
 $response = curl_exec($ch);
 
 if (curl_errno($ch)) {

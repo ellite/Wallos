@@ -1,6 +1,18 @@
 <?php
 require_once 'includes/header.php';
 
+$canResetLocalPassword = false;
+if ($userData['local_password_set'] === null || (int) $userData['local_password_set'] === 0) {
+    require_once 'includes/oidc_settings.php';
+    require_once 'includes/instance_config.php';
+    $oidcConfiguration = wallos_get_effective_oidc_configuration($db);
+    $adminSettings = wallos_get_admin_settings($db);
+    $passwordLoginDisabled = $oidcConfiguration['enabled'] === 1 && $oidcConfiguration['is_configured']
+        && (int) $oidcConfiguration['settings']['password_login_disabled'] === 1;
+    $canResetLocalPassword = !$passwordLoginDisabled
+        && $adminSettings['smtp_address'] !== '' && $adminSettings['server_url'] !== '';
+}
+
 // Fetch the avatars belonging to the logged-in user
 $uploadedAvatars = [];
 
@@ -25,7 +37,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         <header>
             <h2><?= translate('user_details', $i18n) ?></h2>
         </header>
-        <form action="endpoints/user/saveuser.php" method="post" id="userForm" enctype="multipart/form-data">
+        <form action="endpoints/user/save_user.php" method="post" id="userForm" enctype="multipart/form-data">
             <div class="user-form">
                 <div class="fields">
                     <div>
@@ -94,16 +106,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                             <input type="email" id="email" name="email" autocomplete="email"
                                 value="<?= htmlspecialchars($userData['email']) ?>" required>
                         </div>
-                        <div class="form-group">
-                            <label for="password"><?= translate('password', $i18n) ?>:</label>
-                            <input type="password" id="password" name="password" autocomplete="new-password"
-                                <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
-                        </div>
-                        <div class="form-group">
-                            <label for="confirm_password"><?= translate('confirm_password', $i18n) ?>:</label>
-                            <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password"
-                                <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
-                        </div>
+                        <?php require 'includes/profile_password_fields.php'; ?>
                         <?php
                         $currencies = array();
                         $query = "SELECT * FROM currencies WHERE user_id = :userId";
@@ -292,6 +295,25 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                         class="secondary-button thin mobile-grow" id="export-json" <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
                     <input type="button" value="<?= translate('export_as_csv', $i18n) ?>" onClick="exportAsCsv()"
                         class="secondary-button thin mobile-grow" id="export-csv" <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
+                </div>
+            </div>
+            <div>
+                <h3><?= translate('data_transfer', $i18n) ?></h3>
+                <div class="form-group-inline wrap">
+                    <input type="button" value="<?= translate('export_data', $i18n) ?>" onClick="exportUserData()"
+                        class="secondary-button thin mobile-grow" id="export-data" <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
+                    <input type="button" value="<?= translate('import_data', $i18n) ?>"
+                        onClick="document.getElementById('import-data-file').click()"
+                        class="secondary-button thin mobile-grow" id="import-data" <?= $demoMode ? 'disabled title="Not available on Demo Mode"' : '' ?>>
+                    <input type="file" id="import-data-file" accept=".json,application/json" style="display: none;"
+                        onChange="importUserData(this)"
+                        data-confirm="<?= htmlspecialchars(translate('import_data_confirm', $i18n), ENT_QUOTES, 'UTF-8') ?>">
+                </div>
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-circle-info"></i>
+                        <?= translate('data_transfer_info', $i18n) ?>
+                    </p>
                 </div>
             </div>
         </div>

@@ -5,6 +5,8 @@ $i18n = [
     "create_account" => "Вам необхідно створити обліковий запис, перш ніж ви зможете увійти в систему",
     "username" => "Ім'я користувача",
     "password" => "Пароль",
+    "oidc_password_managed" => "Вашим паролем керує постачальник ідентифікації.",
+    "oidc_password_legacy" => "Якщо ви ніколи не встановлювали локальний пароль, скористайтеся скиданням пароля електронною поштою, якщо воно доступне.",
     "email" => "E-mail",
     "firstname" => "Ім'я",
     "lastname" => "Прізвище",
@@ -281,6 +283,8 @@ $i18n = [
     "currency_performance" => "Для підвищення продуктивності зберігайте тільки ті валюти, які ви використовуєте.",
     "fixer_api_key" => "Ключ Fixer API",
     "provider" => "Провайдер",
+    "active_ai_provider" => "Активний провайдер",
+    "add_ai_provider" => "Додати провайдера",
     "fixer_info" => "Якщо ви використовуєте кілька валют і хочете отримати точну статистику та сортування підписок, вам необхідний БЕЗКОШТОВНИЙ ключ API від Fixer.",
     "get_key" => "Отримайте ключ за адресою",
     "get_free_fixer_api_key" => "Отримайте безкоштовний ключ API Fixer",
@@ -352,6 +356,13 @@ $i18n = [
     "export_subscriptions" => "Експорт підписок",
     "export_as_json" => "Експорт у JSON",
     "export_as_csv" => "Експорт у CSV",
+    "data_transfer" => "Ваші дані",
+    "export_data" => "Експортувати дані",
+    "import_data" => "Імпортувати дані",
+    "data_transfer_info" => "Файл містить ваші підписки, категорії, валюти, способи оплати, членів домогосподарства, папки, бюджети та логотипи. Імпорт замінює все це: поточні дані видаляються.",
+    "import_data_confirm" => "Імпорт ЗАМІНЮЄ ваші дані. Поточні підписки, категорії, валюти, способи оплати, члени домогосподарства, папки та бюджети буде остаточно видалено й замінено вмістом цього файлу. Продовжити?",
+    "import_data_success" => "Імпорт завершено. Ваші дані замінено. Імпортовано підписок: {added}.",
+    "import_data_failed" => "Нічого не імпортовано.",
     "danger_zone" => "Небезпечна зона",
     "delete_account" => "Видалити обліковий запис",
     "delete_account_info" => "При видаленні облікового запису також будуть видалені всі ваші підписки та налаштування.",
@@ -541,6 +552,84 @@ $i18n = [
     "payment_method_bank_transfer" => "Банківський переказ",
     "payment_method_direct_debit" => "Пряме дебетування",
     "payment_method_money" => "Готівка",
+
+    // Payment status and folders
+    "mark_as_paid" => "Позначити як оплачену",
+    "mark_as_unpaid" => "Позначити як неоплачену",
+    "paid" => "Оплачено",
+    "unpaid" => "Не оплачено",
+    "payment_status" => "Статус оплати",
+    "folders" => "Папки",
+    "folder" => "Папка",
+    "no_folder" => "Без папки",
+    "folder_color" => "Колір папки",
+    "save_folder" => "Зберегти папку",
+    "delete_folder" => "Видалити папку",
+    "folder_saved" => "Папку збережено",
+    "folder_removed" => "Папку видалено",
+    "failed_add_folder" => "Не вдалося додати папку",
+    "failed_edit_folder" => "Не вдалося зберегти папку",
+    "failed_remove_folder" => "Не вдалося видалити папку",
+    "per_month" => "місяць",
+    "folders_explanation" => "Групуйте підписки в кольорові папки, як кишені для платежів, і фільтруйте їх одним дотиком на сторінці підписок.",
+
+    // Pay period and instance Telegram bot
+    "payment_period" => "Платіжний період",
+    "use_custom_period" => "Використовувати цей період замість календарних місяців у статистиці",
+    "custom_period_active_warning" => "Статистика, панель і календар слідуватимуть цьому періоду замість календарних місяців.",
+    "custom_period_same_as_month" => "Цей період збігається з календарним місяцем, тож статистика не зміниться. Встановіть опорну дату на день отримання зарплати.",
+    "amount_due_this_period" => "Сума до сплати за цей період",
+    "semimonthly" => "Двічі на місяць",
+    "budget_second_payday" => "Другий день виплати",
+    "last_day_of_month" => "Останній день місяця",
+    "instance_telegram_bot" => "Telegram-бот екземпляра",
+    "instance_telegram_bot_info" => "Один бот на всю інсталяцію: кожен обліковий запис, що залишив свій токен бота порожнім, надсилає через нього зі своїм ідентифікатором чату. Залиште порожнім, щоб кожен обліковий запис використовував власного бота.",
+    "instance_telegram_bot_in_use" => "Ця інсталяція надає Telegram-бота. Залиште токен порожнім, щоб користуватися ним, і вкажіть нижче свій ідентифікатор чату.",
+    "instance_telegram_saved" => "Telegram-бота збережено",
+    "managed_by_environment" => "Керується змінними середовища",
+
+    // Instance ntfy server
+    "instance_ntfy_server" => "ntfy-сервер екземпляра",
+    "instance_ntfy_server_info" => "Один сервер на всю інсталяцію: кожен обліковий запис, що залишив свій сервер порожнім, публікує на цей сервер під своєю темою. Заголовки — це облікові дані цього сервера, вони ніколи не надсилаються на сервер, який обліковий запис налаштував сам.",
+    "instance_ntfy_server_in_use" => "Ця інсталяція надає ntfy-сервер. Залиште сервер порожнім, щоб користуватися ним, і вкажіть нижче свою тему.",
+    "instance_ntfy_saved" => "ntfy-сервер збережено",
+
+    // Instance Gotify server
+    "instance_gotify_server" => "Gotify-сервер екземпляра",
+    "instance_gotify_server_info" => "Один сервер на всю інсталяцію: кожен обліковий запис, що залишив свій сервер порожнім, надсилає на цей сервер. Спільною є лише адреса — кожен обліковий запис зберігає власний токен застосунку, тож його повідомлення надходять до його власного застосунку Gotify.",
+    "instance_gotify_server_in_use" => "Ця інсталяція надає Gotify-сервер. Залиште сервер порожнім, щоб користуватися ним, і вкажіть нижче власний токен застосунку.",
+    "instance_gotify_saved" => "Gotify-сервер збережено",
+
+    // Instance Pushover application
+    "instance_pushover_application" => "Pushover-застосунок екземпляра",
+    "instance_pushover_application_info" => "Один застосунок на всю інсталяцію: кожен обліковий запис, що залишив свій токен застосунку порожнім, надсилає через нього зі своїм ключем користувача. Залиште порожнім, щоб кожен обліковий запис реєстрував власний застосунок.",
+    "instance_pushover_application_in_use" => "Ця інсталяція надає застосунок Pushover. Залиште токен застосунку порожнім, щоб користуватися ним, і вкажіть нижче власний ключ користувача.",
+    "instance_pushover_saved" => "Pushover-застосунок збережено",
+
+    // Renewal notifications in the recipient's language
+    "notification_renewals_intro" => "Наступні підписки незабаром потрібно продовжити:",
+    "notification_renewals_intro_named" => "%s, наступні підписки незабаром потрібно продовжити:",
+    "notification_subscription_line" => "%s за %s (%s)",
+    "notification_due_today" => "Сьогодні",
+    "notification_due_tomorrow" => "Завтра",
+    "notification_due_in_days" => "Через %d дн.",
+
+    // Cancellation notifications in the recipient's language
+    "notification_cancellation_intro" => "Наступні підписки незабаром будуть скасовані:",
+    "notification_cancellation_intro_named" => "%s, наступні підписки незабаром будуть скасовані:",
+    "notification_cancellation_line" => "%s за %s",
+    "wallos_cancellation_notification" => "Сповіщення про скасування Wallos",
+
+    // Instance notification settings on the admin page
+    "instance_notifications" => "Сповіщення екземпляра",
+    "pushover_application_token" => "Токен застосунку Pushover",
+
+    // Messages used by the delete and backup endpoints
+    "subscription_deleted" => "Підписку успішно видалено",
+    "cannot_open_zip" => "Не вдалося створити файл резервної копії",
+    "app_sign_in_question" => "Дозволити застосунку Wallos на цьому пристрої використовувати обліковий запис {name}?",
+    "app_sign_in_warning" => "Дозволяйте, лише якщо ви щойно почали вхід із застосунку.",
+    "app_sign_in_allow" => "Дозволити",
 ];
 
 ?>

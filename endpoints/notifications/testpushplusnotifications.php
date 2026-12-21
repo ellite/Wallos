@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
 
@@ -41,6 +42,7 @@ if (!isset($data["token"]) || $data["token"] == "") {
     ]);
 
     // Execute the request
+    wallos_configure_proxy_for($ch);
     $response = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curlError = curl_error($ch);

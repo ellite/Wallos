@@ -117,3 +117,13 @@ wallos_test('every caller reads the answer before using it', function () {
 
     assert_same(6, $callSites, 'all six call sites were found and checked');
 });
+
+wallos_test('a logo that could not be written is reported as a failure, not saved (#930)', function () {
+    foreach (['endpoints/payments/add.php', 'api/payment_methods/set_payment_methods.php'] as $path) {
+        $source = file_get_contents(WALLOS_ROOT . '/' . $path);
+        $start = strpos($source, 'function saveLogo(');
+        $body = substr($source, $start, strpos($source, "\n}", $start) - $start);
+        assert_true(preg_match('/\$saved\s*=\s*imagepng\(\$newImage/', $body) === 1, $path . ' keeps the result of writing the file');
+        assert_true(preg_match('/return\s+\$saved\s*;/', $body) === 1, $path . ' returns it');
+    }
+});

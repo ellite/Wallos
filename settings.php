@@ -1,4 +1,6 @@
 <?php
+require_once 'includes/instance_config.php';
+require_once 'includes/html_text.php';
 require_once 'includes/header.php';
 require_once 'includes/upcoming_payments.php';
 require_once 'includes/webpush_helper.php';
@@ -13,11 +15,22 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     $currencies[$currencyId] = $row;
 }
 $userData['currency_symbol'] = $currencies[$main_currency]['symbol'];
+$useCustomPeriod = !empty($userData['use_custom_period']);
 $budgetPeriodType = $userData['budget_period_type'] ?? 'monthly';
 $budgetPeriodAnchorDate = $userData['budget_period_anchor_date'] ?? date('Y-m-d');
 if ($budgetPeriodAnchorDate === '1970-01-01' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $budgetPeriodAnchorDate)) {
     $budgetPeriodAnchorDate = date('Y-m-d');
 }
+
+// A monthly period anchored on the 1st is a calendar month, so switching it on
+// changes nothing. The check runs through the same function the statistics use
+// rather than re-deriving the rule, so the warning cannot disagree with them.
+require_once 'includes/budget_period_calculations.php';
+$budgetPeriodSecondDay = sanitizeBudgetSecondDay($userData['budget_period_second_day'] ?? 16);
+$previewPeriod = getActiveBudgetPeriod(new DateTime('now'), $budgetPeriodType, $budgetPeriodAnchorDate, $budgetPeriodSecondDay);
+$customPeriodMatchesCalendarMonth =
+    $previewPeriod['start']->format('Y-m-d') === date('Y-m-01')
+    && $previewPeriod['end']->format('Y-m-d') === date('Y-m-t');
 $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_payments_limit'] ?? 3);
 
 ?>
@@ -40,6 +53,11 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
         flex: 1 1 180px;
         min-width: 160px;
         gap: 8px;
+    }
+
+    /* display:flex above would otherwise win over the hidden attribute. */
+    .period-budget-controls .period-budget-field[hidden] {
+        display: none;
     }
 
     .period-budget-controls .period-budget-field label {
@@ -110,12 +128,19 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                 <input type="number" id="period_budget" name="period_budget" autocomplete="off" value="<?= $userData['period_budget'] ?? 0 ?>"
                     placeholder="Budget">
             </div>
+            <div class="form-group-inline">
+                <input type="checkbox" id="use_custom_period" name="use_custom_period" <?= $useCustomPeriod ? "checked" : "" ?>>
+                <label for="use_custom_period">
+                    <?= translate('use_custom_period', $i18n) ?>
+                </label>
+            </div>
             <div class="form-group-inline period-budget-controls">
                 <div class="period-budget-field">
                     <label for="budget_period_type"><?= translate('budget_period', $i18n) ?></label>
                     <select id="budget_period_type" name="budget_period_type">
                         <option value="weekly" <?= $budgetPeriodType === 'weekly' ? 'selected' : '' ?>><?= translate('weekly', $i18n) ?></option>
                         <option value="fortnightly" <?= $budgetPeriodType === 'fortnightly' ? 'selected' : '' ?>><?= translate('fortnightly', $i18n) ?></option>
+                        <option value="semimonthly" <?= $budgetPeriodType === 'semimonthly' ? 'selected' : '' ?>><?= translate('semimonthly', $i18n) ?></option>
                         <option value="monthly" <?= $budgetPeriodType === 'monthly' ? 'selected' : '' ?>><?= translate('monthly', $i18n) ?></option>
                     </select>
                 </div>
@@ -124,11 +149,29 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                     <input type="date" id="budget_period_anchor_date" name="budget_period_anchor_date"
                         value="<?= htmlspecialchars($budgetPeriodAnchorDate, ENT_QUOTES, 'UTF-8') ?>">
                 </div>
+                <div class="period-budget-field" id="secondPaydayField" <?= $budgetPeriodType === 'semimonthly' ? '' : 'hidden' ?>>
+                    <label for="budget_period_second_day"><?= translate('budget_second_payday', $i18n) ?></label>
+                    <select id="budget_period_second_day" name="budget_period_second_day">
+                        <?php for ($day = 1; $day <= 31; $day++) { ?>
+                            <option value="<?= $day ?>" <?= $budgetPeriodSecondDay === $day ? 'selected' : '' ?>>
+                                <?= $day === 31 ? translate('last_day_of_month', $i18n) : $day ?>
+                            </option>
+                        <?php } ?>
+                    </select>
+                </div>
                 <input type="submit" value="<?= translate('save', $i18n) ?>" id="savePeriodBudget" class="period-budget-save" onClick="savePeriodBudget()" />
             </div>
             <div class="settings-notes">
                 <p>
                     <i class="fa-solid fa-circle-info"></i> <?= translate('period_budget_info', $i18n) ?>
+                </p>
+                <p id="customPeriodActiveWarning" <?= ($useCustomPeriod && !$customPeriodMatchesCalendarMonth) ? '' : 'hidden' ?>>
+                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    <?= translate('custom_period_active_warning', $i18n) ?>
+                </p>
+                <p id="customPeriodWarning" <?= ($useCustomPeriod && $customPeriodMatchesCalendarMonth) ? '' : 'hidden' ?>>
+                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    <?= translate('custom_period_same_as_month', $i18n) ?>
                 </p>
             </div>
         </div>
@@ -401,6 +444,22 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
         $notificationsNtfy['ignore_ssl'] = 0;
     }
 
+    // Whether this installation runs an ntfy server of its own, so the page can
+    // say that leaving the field empty is a choice rather than an omission.
+    $instanceNtfyServer = trim((string) (wallos_get_admin_settings($db)['ntfy_server'] ?? ''));
+
+    // Whether this installation runs a Telegram bot of its own, so the page can
+    // say that leaving the token empty is a choice rather than an omission.
+    $instanceTelegramBot = trim((string) (wallos_get_admin_settings($db)['telegram_bot_token'] ?? ''));
+
+    // Whether this installation runs a Gotify server of its own, so the page can
+    // say that leaving the field empty is a choice rather than an omission.
+    $instanceGotifyServer = trim((string) (wallos_get_admin_settings($db)['gotify_server'] ?? ''));
+
+    // Whether this installation runs a Pushover application of its own, so the
+    // page can say that leaving the field empty is a choice.
+    $instancePushoverToken = trim((string) (wallos_get_admin_settings($db)['pushover_token'] ?? ''));
+
     // Push notifications
     $sql = "SELECT * FROM push_notifications WHERE user_id = :userId LIMIT 1";
     $stmt = $db->prepare($sql);
@@ -663,6 +722,14 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                         <input type="text" name="gotifyurl" id="gotifyurl" autocomplete="off"
                             placeholder="<?= translate('url', $i18n) ?>" value="<?= htmlspecialchars($notificationsGotify['url']) ?>" />
                     </div>
+                    <?php if ($instanceGotifyServer !== '' && trim((string) $notificationsGotify['url']) === ''): ?>
+                        <div class="settings-notes">
+                            <p>
+                                <i class="fa-solid fa-circle-info"></i>
+                                <?= translate('instance_gotify_server_in_use', $i18n) ?>
+                            </p>
+                        </div>
+                    <?php endif; ?>
                     <div class="form-group-inline">
                         <input type="text" name="gotifytoken" id="gotifytoken" autocomplete="off"
                             placeholder="<?= translate('token', $i18n) ?>"
@@ -705,6 +772,14 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                             placeholder="<?= translate('token', $i18n) ?>"
                             value="<?= htmlspecialchars($notificationsPushover['token']) ?>" />
                     </div>
+                    <?php if ($instancePushoverToken !== '' && trim((string) $notificationsPushover['token']) === ''): ?>
+                        <div class="settings-notes">
+                            <p>
+                                <i class="fa-solid fa-circle-info"></i>
+                                <?= translate('instance_pushover_application_in_use', $i18n) ?>
+                            </p>
+                        </div>
+                    <?php endif; ?>
 
                     <div class="buttons">
                         <input type="button" class="secondary-button thin mobile-grow"
@@ -733,6 +808,14 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                             placeholder="<?= translate('telegram_bot_token', $i18n) ?>"
                             value="<?= htmlspecialchars($notificationsTelegram['bot_token'] ? $notificationsTelegram['bot_token'] : "") ?>" />
                     </div>
+                    <?php if ($instanceTelegramBot !== '' && trim((string) $notificationsTelegram['bot_token']) === ''): ?>
+                        <div class="settings-notes">
+                            <p>
+                                <i class="fa-solid fa-circle-info"></i>
+                                <?= translate('instance_telegram_bot_in_use', $i18n) ?>
+                            </p>
+                        </div>
+                    <?php endif; ?>
                     <div class="form-group-inline">
                         <input type="text" name="telegramchatid" id="telegramchatid" autocomplete="off"
                             placeholder="<?= translate('telegram_chat_id', $i18n) ?>"
@@ -829,6 +912,14 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                         <input type="text" name="ntfyhost" id="ntfyhost" autocomplete="off"
                             placeholder="<?= translate('host', $i18n) ?>" value="<?= htmlspecialchars($notificationsNtfy['host']) ?>" />
                     </div>
+                    <?php if ($instanceNtfyServer !== '' && trim((string) $notificationsNtfy['host']) === ''): ?>
+                        <div class="settings-notes">
+                            <p>
+                                <i class="fa-solid fa-circle-info"></i>
+                                <?= translate('instance_ntfy_server_in_use', $i18n) ?>
+                            </p>
+                        </div>
+                    <?php endif; ?>
                     <div class="form-group-inline">
                         <input type="text" name="ntfytopic" id="ntfytopic" autocomplete="off"
                             placeholder="<?= translate('topic', $i18n) ?>" value="<?= htmlspecialchars($notificationsNtfy['topic']) ?>" />
@@ -1007,7 +1098,7 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
     ?>
 
     <?php
-    $sql = "SELECT * FROM ai_settings WHERE user_id = :userId LIMIT 1";
+    $sql = "SELECT * FROM ai_settings WHERE user_id = :userId AND selected = 1 LIMIT 1";
     $stmt = $db->prepare($sql);
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
@@ -1015,6 +1106,14 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
     $aiSettings = [];
     if ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         $aiSettings = $row;
+    }
+
+    $stmt = $db->prepare("SELECT * FROM ai_settings WHERE user_id = :userId ORDER BY id");
+    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $result = $stmt->execute();
+    $aiProviders = [];
+    while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
+        $aiProviders[] = $row;
     }
 
     $canTranslateCategories = !empty($aiSettings['enabled']) && !empty($aiSettings['model']) && $lang != 'en';
@@ -1088,6 +1187,61 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                     <?php
                 }
                 ?>
+            </div>
+        </div>
+    </section>
+
+    <?php
+    $sql = "SELECT * FROM folders WHERE user_id = :userId ORDER BY `order` ASC";
+    $stmt = $db->prepare($sql);
+    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $result = $stmt->execute();
+
+    if ($result) {
+        $folders = array();
+        while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
+            $folders[] = $row;
+        }
+    }
+    ?>
+
+    <section class="account-section">
+        <header>
+            <h2><?= translate('folders', $i18n) ?></h2>
+        </header>
+        <div class="account-categories">
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i> <?= translate('folders_explanation', $i18n) ?>
+                </p>
+            </div>
+            <div id="folders" class="sortable-list">
+                <?php
+                foreach ($folders as $folder) {
+                    ?>
+                    <div class="form-group-inline" data-folderid="<?= $folder['id'] ?>">
+                        <div class=" drag-icon"><i class="fa-solid fa-grip-vertical"></i></div>
+                        <input type="color" name="folder-color" class="folder-color-picker"
+                            value="<?= htmlspecialchars($folder['color']) ?>"
+                            title="<?= translate('folder_color', $i18n) ?>">
+                        <input type="text" name="folder" autocomplete="off" value="<?= htmlSafe($folder['name']) ?>"
+                            placeholder="<?= translate('folder', $i18n) ?>">
+                        <button class="image-button medium" onClick="editFolder(<?= $folder['id'] ?>)" name="save"
+                            title="<?= translate('save_folder', $i18n) ?>">
+                            <i class="fa-solid fa-check"></i>
+                        </button>
+                        <button class="image-button medium" onClick="removeFolder(<?= $folder['id'] ?>)"
+                            title="<?= translate('delete_folder', $i18n) ?>">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                    <?php
+                }
+                ?>
+            </div>
+            <div class="buttons">
+                <input type="submit" value="<?= translate('add', $i18n) ?>" id="addFolder"
+                    onClick="addFolderButton()" class="thin mobile-grow" />
             </div>
         </div>
     </section>
@@ -1239,6 +1393,7 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                     <option value="0" <?= $provider == 0 ? 'selected' : '' ?>>fixer.io</option>
                     <option value="1" <?= $provider == 1 ? 'selected' : '' ?>>apilayer.com</option>
                     <option value="2" <?= $provider == 2 ? 'selected' : '' ?>>frankfurter.dev</option>
+                    <option value="3" <?= $provider == 3 ? 'selected' : '' ?>>allratestoday.com</option>
                 </select>
             </div>
             <div class="buttons">
@@ -1280,6 +1435,12 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                     <span>
                         https://frankfurter.dev
                         <a href="https://frankfurter.dev" title="Frankfurter" target="_blank">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+                    </span>
+                    <span>
+                        https://allratestoday.com
+                        <a href="https://allratestoday.com" title="AllRatesToday" target="_blank">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         </a>
                     </span>
@@ -1351,48 +1512,77 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                 <input type="checkbox" id="ai_enabled" name="ai_enabled" <?= isset($aiSettings['enabled']) && $aiSettings['enabled'] ? "checked" : "" ?>>
                 <label for="ai_enabled" class="capitalize"><?= translate('enabled', $i18n) ?></label>
             </div>
-            <div class="form-group">
-                <label for="ai_type"><?= translate('provider', $i18n) ?>:</label>
-                <select id="ai_type" name="ai_type" onchange="toggleAiInputs()">
-                    <option value="chatgpt" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'chatgpt') ? 'selected' : '' ?>>ChatGPT</option>
-                    <option value="gemini" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'gemini') ? 'selected' : '' ?>>Gemini</option>
-                    <option value="openrouter" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'openrouter') ? 'selected' : '' ?>>OpenRouter</option>
-                    <option value="ollama" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'ollama') ? 'selected' : '' ?>>Local Ollama</option>
-                    <option value="openai-compatible" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'openai-compatible') ? 'selected' : '' ?>>OpenAI Compatible</option>
+            <div id="aiProviders">
+            <?php foreach (array_merge($aiProviders, [null]) as $providerIndex => $provider):
+                $isTemplate = $provider === null;
+                $provider = $provider ?? [];
+                $providerNames = ['chatgpt' => 'ChatGPT', 'gemini' => 'Gemini', 'openrouter' => 'OpenRouter', 'ollama' => 'Local Ollama', 'openai-compatible' => 'OpenAI Compatible'];
+            ?>
+            <?php if ($isTemplate): ?><template id="aiProviderTemplate"><?php endif; ?>
+            <div class="ai-provider" data-provider-id="<?= (int) ($provider['id'] ?? 0) ?>" data-provider-key="provider_<?= (int) ($provider['id'] ?? 0) ?>">
+                <details>
+                    <summary class="ai-provider-heading">
+                        <span class="ai-provider-title"><?= htmlspecialchars(($providerNames[$provider['type'] ?? 'chatgpt'] ?? '') . (!empty($provider['model']) ? ' · ' . $provider['model'] : '')) ?></span>
+                        <button type="button" class="button secondary-button thin" onclick="removeAiProvider(this)"><?= translate('delete', $i18n) ?></button>
+                    </summary>
+                    <div class="ai-provider-fields">
+                        <div class="form-group">
+                            <label for="ai_type_<?= $providerIndex ?>"><?= translate('provider', $i18n) ?>:</label>
+                            <select id="ai_type_<?= $providerIndex ?>" data-field="ai_type" name="ai_type" onchange="toggleAiInputs(this.closest('.ai-provider'))">
+                                <option value="chatgpt" <?= (isset($provider['type']) && $provider['type'] == 'chatgpt') ? 'selected' : '' ?>>ChatGPT</option>
+                                <option value="gemini" <?= (isset($provider['type']) && $provider['type'] == 'gemini') ? 'selected' : '' ?>>Gemini</option>
+                                <option value="openrouter" <?= (isset($provider['type']) && $provider['type'] == 'openrouter') ? 'selected' : '' ?>>OpenRouter</option>
+                                <option value="ollama" <?= (isset($provider['type']) && $provider['type'] == 'ollama') ? 'selected' : '' ?>>Local Ollama</option>
+                                <option value="openai-compatible" <?= (isset($provider['type']) && $provider['type'] == 'openai-compatible') ? 'selected' : '' ?>>OpenAI Compatible</option>
+                            </select>
+                        </div>
+                        <div class="form-group-inline" id="ai_url_group_<?= $providerIndex ?>" data-field="ai_url_group"
+                            <?= (!isset($provider['type']) || !in_array($provider['type'], ['ollama', 'openai-compatible'])) ? 'style="display:none"' : '' ?>>
+                            <input type="text" id="ai_ollama_host_<?= $providerIndex ?>" data-field="ai_ollama_host" name="ai_ollama_host" autocomplete="off"
+                                placeholder="<?= (isset($provider['type']) && $provider['type'] == 'openai-compatible') ? 'http://localhost:11434/v1' : 'http://localhost:11434' ?>"
+                                value="<?= isset($provider['url']) ? htmlspecialchars($provider['url']) : '' ?>" />
+                                <button type="button" id="fetchModelsButton2_<?= $providerIndex ?>" data-field="fetchModelsButton2"
+                                    class="button thin <?= (!isset($provider['type']) || $provider['type'] != 'ollama') ? 'hidden' : '' ?>"
+                                    onclick="fetch_ai_models(this.closest('.ai-provider'))">
+                                    <?= translate('test', $i18n) ?>
+                                </button>
+                        </div>
+                        <div class="form-group-inline">
+                            <input type="password" id="ai_api_key_<?= $providerIndex ?>" data-field="ai_api_key" name="ai_api_key" autocomplete="off"
+                                class="<?= (isset($provider['type']) && $provider['type'] == 'ollama') ? 'hidden' : '' ?>"
+                                placeholder="<?= translate('api_key', $i18n) ?>"
+                                value="<?= isset($provider['api_key']) ? htmlspecialchars($provider['api_key']) : '' ?>" />
+                            <button type="button" id="fetchModelsButton_<?= $providerIndex ?>" data-field="fetchModelsButton" class="button thin" onclick="fetch_ai_models(this.closest('.ai-provider'))">
+                                <?= translate('test', $i18n) ?>
+                            </button>
+                        </div>
+                        <div class="form-group">
+                            <label for="ai_model_<?= $providerIndex ?>"><?= translate('ai_model', $i18n) ?>:</label>
+                            <select id="ai_model_<?= $providerIndex ?>" data-field="ai_model" name="ai_model" onchange="refreshAiProviderSelect()">
+                                <option value=""><?= translate('select_ai_model', $i18n) ?></option>
+                                <?php if (!empty($provider['model'])): ?>
+                                    <option value="<?= htmlspecialchars($provider['model']) ?>" selected>
+                                        <?= htmlspecialchars($provider['model']) ?>
+                                    </option>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                    </div>
+                </details>
+            </div>
+            <?php if ($isTemplate): ?></template><?php endif; ?>
+            <?php endforeach; ?>
+            </div>
+            <button type="button" class="button secondary-button thin" onclick="addAiProvider()"><?= translate('add_ai_provider', $i18n) ?></button>
+            <div class="form-group ai-active-provider">
+                <label for="ai_active_provider"><?= translate('active_ai_provider', $i18n) ?>:</label>
+                <select id="ai_active_provider" name="ai_active_provider" <?= !$aiProviders ? 'disabled' : '' ?>>
+                    <?php foreach ($aiProviders as $provider): ?>
+                        <option value="provider_<?= (int) $provider['id'] ?>" <?= !empty($provider['selected']) ? 'selected' : '' ?>><?= htmlspecialchars(($providerNames[$provider['type']] ?? $provider['type']) . ' · ' . $provider['model']) ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
-            <div class="form-group-inline" id="ai_url_group" 
-                <?= (!isset($aiSettings['type']) || !in_array($aiSettings['type'], ['ollama', 'openai-compatible'])) ? 'style="display:none"' : '' ?>>
-                <input type="text" id="ai_ollama_host" name="ai_ollama_host" autocomplete="off"
-                    placeholder="<?= (isset($aiSettings['type']) && $aiSettings['type'] == 'openai-compatible') ? 'http://localhost:11434/v1' : 'http://localhost:11434' ?>"
-                    value="<?= isset($aiSettings['url']) ? htmlspecialchars($aiSettings['url']) : '' ?>" />
-                    <button type="button" id="fetchModelsButton2" 
-                        class="button thin <?= (!isset($aiSettings['type']) || $aiSettings['type'] != 'ollama') ? 'hidden' : '' ?>" 
-                        onclick="fetch_ai_models()">
-                        <?= translate('test', $i18n) ?>
-                    </button>
-            </div>
-            <div class="form-group-inline">
-                <input type="password" id="ai_api_key" name="ai_api_key" autocomplete="off"
-                    class="<?= (isset($aiSettings['type']) && $aiSettings['type'] == 'ollama') ? 'hidden' : '' ?>"
-                    placeholder="<?= translate('api_key', $i18n) ?>"
-                    value="<?= isset($aiSettings['api_key']) ? htmlspecialchars($aiSettings['api_key']) : '' ?>" />
-                <button type="button" id="fetchModelsButton" class="button thin" onclick="fetch_ai_models()">
-                    <?= translate('test', $i18n) ?>
-                </button>
-            </div>
-            <div class="form-group">
-                <label for="ai_model"><?= translate('ai_model', $i18n) ?>:</label>
-                <select id="ai_model" name="ai_model">
-                    <option value=""><?= translate('select_ai_model', $i18n) ?></option>
-                    <?php if (!empty($aiSettings['model'])): ?>
-                        <option value="<?= htmlspecialchars($aiSettings['model']) ?>" selected>
-                            <?= htmlspecialchars($aiSettings['model']) ?>
-                        </option>
-                    <?php endif; ?>
-                </select>
-            </div>
-            <div class="form-group">
+            <div class="form-group ai-run-schedule">
                 <label for="ai_run_schedule" class="flex"><?= translate('run_schedule', $i18n) ?>:</label>
                 <select id="ai_run_schedule" name="ai_run_schedule">
                     <option value="manual" <?= (isset($aiSettings['run_schedule']) && $aiSettings['run_schedule'] == 'manual') ? 'selected' : '' ?>><?= translate('manually', $i18n) ?>

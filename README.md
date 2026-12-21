@@ -19,6 +19,7 @@
 
 - [Introduction](#introduction)
 - [Features](#features)
+- [Android App](#android-app)
 - [Demo](#demo)
 - [Getting Started](#getting-started)
   - [Prerequisites](#prerequisites)
@@ -32,6 +33,7 @@
 - [Usage](#usage)
 - [Screenshots](#screenshots)
 - [OIDC](#oidc)
+- [AI Recommendations](#ai-recommendations)
 - [API Documentation](#api-documentation)
 - [Contributing](#contributing)
   - [Contributors](#contributors)
@@ -54,11 +56,20 @@ Wallos is a powerful, open-source, and self-hostable web application designed to
 - Sorting Options: Allowing you to view your subscriptions from different perspectives.
 - Logo Search: Wallos can search the web for the logo of your subscriptions if you don't have them available for upload.
 - Mobile view: Wallos on the go.
+- Android app: use Wallos on your phone, on its own or connected to your server. See [Android App](#android-app).
 - Statistics: Another perspective into your spendings.
 - Notifications:  Wallos supports multiple notification methods (email, discord, pushover, telegram, gotify and webhooks). Get notified about your upcoming payments.
 - Multi Language support.
 - OIDC with OAuth
-- AI Recommendations with ChatGPT, Gemini or Local Ollama
+- AI Recommendations with ChatGPT, Gemini, OpenRouter, a local Ollama or any OpenAI-compatible API
+
+## Android App
+
+Wallos for Android is a native app, not a wrapper around the website. Connect it to your own Wallos server with its address and the API key from your profile page to have your subscriptions on your phone, or use it standalone, with everything stored on the device and no server needed. Connecting to a server needs Wallos 6.2.0 or newer.
+
+<a href="https://play.google.com/store/apps/details?id=com.wallosapp.android"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
+
+<sub>Google Play and the Google Play logo are trademarks of Google LLC.</sub>
 
 ## Demo
 
@@ -80,6 +91,7 @@ See instructions to run Wallos below.
 #### Baremetal
 
 - NGINX or APACHE websever running
+- SQLite 3.16.0 or newer (including the SQLite library used by PHP).
 - PHP 8.3 with the following modules enabled:
     - curl
     - dom
@@ -118,6 +130,7 @@ See instructions to run Wallos below.
 ```
 
 5. If your web root is not `/var/www/html/` adjust the cronjobs above accordingly.
+6. **Apache only:** the repo ships a `.htaccess` that denies access to `db/` and `.tmp/` and to `*.db` files. Make sure your virtual host has `AllowOverride All` so it is honored, and check that `https://your-host/db/wallos.db` returns 403. Without it the whole database, including password hashes, can be downloaded. NGINX users get the same protection from the shipped `nginx.conf`.
 
 #### Updating
 
@@ -253,6 +266,27 @@ Wallos blocks webhook, SMTP, and OIDC endpoint URLs that resolve to private/link
 
 Setting the `SSRF_ALLOWLIST` environment variable overrides the database value entirely (same full-override semantics as the `OIDC_*` variables above), so the allowlist can be provisioned on first boot with no manual UI step. It accepts a comma-separated list of hosts/IPs, optionally with a port (e.g. `SSRF_ALLOWLIST=auth.example.com,192.168.1.100:8123`). While set, the Security Settings field in the Admin UI is shown but disabled.
 
+## AI Recommendations
+
+Wallos can ask an AI model for ways to save money on your subscriptions.
+Each user sets it up under Settings, in the AI Recommendations section: enable it, choose a provider, then select **Test** to load the available models, pick one and save.
+
+| Provider | Needs |
+| --- | --- |
+| ChatGPT | An OpenAI API key |
+| Gemini | A Google AI Studio API key |
+| OpenRouter | An OpenRouter API key |
+| Local Ollama | The Ollama URL, e.g. `http://localhost:11434` |
+| OpenAI Compatible | The API base URL, e.g. `http://localhost:11434/v1`, and an API key if the server requires one |
+
+**Generate Recommendations** runs it on demand; the run schedule can also repeat it weekly or monthly.
+Recommendations are based on your active subscriptions and household members, and appear on the dashboard.
+Local models can take up to five minutes to respond, especially while loading. The bundled NGINX configuration allows 330 seconds for AI generation; if you run another reverse proxy in front of Wallos, give that route the same timeout.
+When AI is enabled with a model saved and the interface language is not English, the categories section of the settings page can also translate category names into that language.
+
+A local Ollama or OpenAI-compatible server on a private address is blocked unless its host is in the [SSRF allowlist](#ssrf-allowlist).
+For any user other than the first (admin) account, the admin also has to enable **Allow standard users to use the Webhook Allowlist** in the Security Settings. The host still has to be in the allowlist; enabling the setting alone is not enough.
+
 ## API Documentation
 
 Wallos provides a comprehensive API that allows you to interact with the application programmatically. The API documentation is available at [https://api.wallosapp.com/](https://api.wallosapp.com/).
@@ -292,4 +326,5 @@ I strongly believe in the importance of open source software and the collaborati
 
 - The author: [henrique.pt](https://henrique.pt)
 - Wallos Landingpage: [wallosapp.com](https://wallosapp.com)
+- Wallos for Android: [Google Play](https://play.google.com/store/apps/details?id=com.wallosapp.android)
 - Join the conversation: [Discord Server](https://discord.gg/anex9GUrPW)
