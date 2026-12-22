@@ -43,3 +43,49 @@ wallos_test('the statistics page and chart legend escape stored names', function
     $js = file_get_contents(WALLOS_ROOT . '/scripts/stats.js');
     assert_true(!preg_match('/innerHTML\s*=.*p\.label/', $js), 'the chart legend never writes labels with innerHTML');
 });
+
+wallos_test('the calendar and the replacement list do not escape a stored name twice', function () {
+    foreach (['calendar.php' => "\$payment['name']", 'subscriptions.php' => "\$sub['name']"] as $file => $name) {
+        $source = file_get_contents(WALLOS_ROOT . '/' . $file);
+        assert_contains('htmlSafe(' . $name . ')', $source, $file . ' escapes the name once');
+        assert_not_contains('htmlspecialchars(' . $name . ')', $source, $file . ' does not escape it again');
+    }
+});
+
+wallos_test('the details popup gets stored names as plain text', function () {
+    $databasePath = wallos_test_database();
+    $db = new SQLite3($databasePath);
+    $db->busyTimeout(5000);
+    wallos_test_create_user($db, 1, 'alice');
+    $db->exec("INSERT INTO categories (id, name, user_id) VALUES (901, 'Food &amp; Fun', 1)");
+    $db->exec("INSERT INTO household (id, name, user_id) VALUES (901, 'Tom &amp; Ann', 1)");
+    $db->exec("INSERT INTO folders (id, name, color, user_id) VALUES (901, 'Home &amp; Work', '#ffffff', 1)");
+    $db->exec("INSERT INTO payment_methods (id, name, icon, enabled, user_id) VALUES (901, 'Card &amp; Cash', 'card.png', 1, 1)");
+    $db->close();
+
+    // The popup needs what every page has set up before including it.
+    $runner = WALLOS_TEST_TMP . '/popup-runner.php';
+    file_put_contents($runner, <<<'RUNNER'
+<?php
+$db = new SQLite3($argv[1]);
+$db->busyTimeout(5000);
+$userId = 1;
+$version = 'test';
+$i18n = [];
+$subscriptions = [['id' => 901, 'name' => 'Ben &amp; Jerry&#039;s Club']];
+function translate($text, $translations) { return $text; }
+
+require $argv[2] . '/includes/subscription_details_popup.php';
+RUNNER);
+
+    $html = shell_exec(escapeshellcmd(PHP_BINARY) . ' ' . escapeshellarg($runner)
+        . ' ' . escapeshellarg($databasePath) . ' ' . escapeshellarg(WALLOS_ROOT) . ' 2>/dev/null');
+    preg_match('/window\.subscriptionLookups = (.*);/', (string) $html, $match);
+    $lookups = json_decode($match[1] ?? '', true);
+
+    assert_same("Ben & Jerry's Club", $lookups['subscriptionNames'][901] ?? null, 'subscription name');
+    assert_same('Food & Fun', $lookups['categories'][901] ?? null, 'category name');
+    assert_same('Tom & Ann', $lookups['members'][901] ?? null, 'household member name');
+    assert_same('Home & Work', $lookups['folders'][901]['name'] ?? null, 'folder name');
+    assert_same('Card & Cash', $lookups['paymentMethods'][901]['name'] ?? null, 'payment method name');
+});

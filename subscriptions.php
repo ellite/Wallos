@@ -713,7 +713,7 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
         foreach ($orderedSubscriptions as $sub) {
           if ($sub['inactive'] == 0) {
             ?>
-            <option value="<?= htmlspecialchars($sub['id']) ?>"><?= htmlspecialchars($sub['name']) ?>
+            <option value="<?= htmlspecialchars($sub['id']) ?>"><?= htmlSafe($sub['name']) ?>
             </option>
             <?php
           }
