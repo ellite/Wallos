@@ -3,6 +3,7 @@ require_once 'includes/connect.php';
 require_once 'includes/checkuser.php';
 require_once 'includes/oidc_settings.php';
 require_once 'includes/login_throttle.php';
+require_once 'includes/find_user.php';
 
 require_once 'includes/i18n/languages.php';
 require_once 'includes/i18n/getlang.php';
@@ -157,21 +158,20 @@ if (isset($_POST['username']) && isset($_POST['password']) && $password_login_di
     // SSO-only is enforced here, not just by hiding the form: a direct POST
     // must not be able to authenticate with a local password.
     $loginFailed = true;
-} elseif (isset($_POST['username']) && isset($_POST['password']) && wallos_login_is_throttled($db, $_POST['username'], wallos_login_client_ip())) {
-    $loginFailed = true;
-    $loginThrottled = true;
 } elseif (isset($_POST['username']) && isset($_POST['password'])) {
     $username = $_POST['username'];
     $password = $_POST['password'];
     $rememberMe = isset($_POST['remember']) ? true : false;
 
-    $query = "SELECT id, password, main_currency, language FROM user WHERE username = :username";
-    $stmt = $db->prepare($query);
-    $stmt->bindValue(':username', $username, SQLITE3_TEXT);
-    $result = $stmt->execute();
-    $row = $result->fetchArray(SQLITE3_ASSOC);
+    $row = wallos_find_user_by_username($db, $username);
+    // From here on the stored name: failures count per account however the name
+    // was typed, and the session and the cookie are checked against it
+    $username = $row['username'] ?? $username;
 
-    if ($row) {
+    if (wallos_login_is_throttled($db, $username, wallos_login_client_ip())) {
+        $loginFailed = true;
+        $loginThrottled = true;
+    } elseif ($row) {
         $hashedPasswordFromDb = $row['password'];
         $userId = $row['id'];
         $main_currency = $row['main_currency'];
