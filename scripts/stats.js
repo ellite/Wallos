@@ -49,7 +49,8 @@ function loadGraph(container, dataPoints, currency, run) {
         stroke: { width: 0 },
         tooltip: {
             style: { fontFamily: t.font },
-            y: { formatter: fmt },
+            // ApexCharts writes this title as HTML, and the label is a name somebody typed
+            y: { formatter: fmt, title: { formatter: label => `${escapeHtml(label)}: ` } },
         },
     });
     chart.render();

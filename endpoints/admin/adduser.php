@@ -2,6 +2,7 @@
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint_admin.php';
 require_once '../../includes/default_names.php';
+require_once '../../includes/find_user.php';
 
 $currencies = [
     ['id' => 1, 'name' => 'Euro', 'symbol' => '€', 'code' => 'EUR'],
@@ -40,15 +41,6 @@ $currencies = [
     ['id' => 34, 'name' => 'New Taiwan Dollar', 'symbol' => 'NT$', 'code' => 'TWD'],
 ];
 
-function validate($value)
-{
-    $value = trim($value);
-    $value = stripslashes($value);
-    $value = htmlspecialchars($value);
-    $value = htmlentities($value);
-    return $value;
-}
-
 $postData = file_get_contents("php://input");
 $data = json_decode($postData, true);
 
@@ -65,13 +57,13 @@ if (empty($username) || empty($password) || empty($email)) {
     ]));
 }
 
-$stmt = $db->prepare('SELECT COUNT(*) FROM user WHERE username = :username OR email = :email');
-$stmt->bindValue(':username', $username, SQLITE3_TEXT);
+$stmt = $db->prepare('SELECT COUNT(*) FROM user WHERE email IN (:email, :escapedTwice)');
 $stmt->bindValue(':email', $email, SQLITE3_TEXT);
+$stmt->bindValue(':escapedTwice', htmlentities($email), SQLITE3_TEXT); // as older accounts have it
 $result = $stmt->execute();
 $row = $result->fetchArray();
 // Error if user exist
-if ($row[0] > 0) {
+if ($row[0] > 0 || wallos_find_user_by_username($db, $data['username'])) {
     die(json_encode([
         "success" => false,
         "message" => translate('error', $i18n)

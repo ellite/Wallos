@@ -40,6 +40,48 @@ wallos_test('API login: gives the key for the right password and nothing else', 
     $db->exec('DELETE FROM login_attempts');
 });
 
+wallos_test('login: failed attempts count per account, however the name is typed', function () {
+    $db = wallos_http_app()['db'];
+    copy(WALLOS_ROOT . '/login.php', wallos_http_app()['root'] . '/login.php');
+    $page = function ($username, $password) {
+        [, , $status] = wallos_http_call('login.php', ['form' => http_build_query(['username' => $username, 'password' => $password])]);
+        return $status;
+    };
+
+    wallos_login_call(['password' => 'wrong']);
+    foreach ([' bob', 'bob ', 'b\\ob'] as $name) {
+        wallos_login_call(['username' => $name, 'password' => 'wrong'], false);
+    }
+    assert_same(200, $page("bob\t", 'wrong'), 'refused on the login page, the fifth failure');
+    foreach (['bob', 'bob ', 'b\\ob'] as $name) {
+        [$response] = wallos_login_call(['username' => $name], false);
+        assert_same('too_many_attempts', $response['code'] ?? null, "[$name] throttled in the API");
+        assert_same(200, $page($name, 'secret-bob'), "[$name] throttled on the login page");
+    }
+
+    $db->exec('DELETE FROM login_attempts');
+    assert_same(302, $page('bob ', 'secret-bob'), 'signs in when not throttled');
+
+    // An account from before names were escaped once
+    $db->exec("UPDATE user SET username = 'jos&eacute;' WHERE id = 2");
+    foreach (['josé', 'jos&eacute;', 'josé', 'jos&eacute;'] as $name) {
+        wallos_login_call(['username' => $name, 'password' => 'wrong'], false);
+    }
+    [$response] = wallos_login_call(['username' => 'josé'], false);
+    assert_same('key-bob', $response['api_key'] ?? null, 'four failures are not too many');
+    assert_same(0, $db->querySingle('SELECT COUNT(*) FROM login_attempts'), 'and signing in clears them for every spelling');
+    foreach (['josé', 'jos&eacute;', 'josé', 'jos&eacute;', 'josé'] as $name) {
+        wallos_login_call(['username' => $name, 'password' => 'wrong'], false);
+    }
+    foreach (['josé', 'jos&eacute;'] as $name) {
+        [$response] = wallos_login_call(['username' => $name], false);
+        assert_same('too_many_attempts', $response['code'] ?? null, "[$name] throttled");
+    }
+
+    $db->exec("UPDATE user SET username = 'bob' WHERE id = 2");
+    $db->exec('DELETE FROM login_attempts');
+});
+
 wallos_test('API login: asks for the second factor, and takes each code once', function () {
     require_once WALLOS_ROOT . '/includes/totp_verify.php';
     $db = wallos_http_app()['db'];

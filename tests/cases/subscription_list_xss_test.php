@@ -42,4 +42,5 @@ wallos_test('the statistics page and chart legend escape stored names', function
     assert_true(!preg_match('/alt="\' \. \$\w+\[\'name\'\]/', $stats), 'stats.php has no unescaped name in alt/title attributes');
     $js = file_get_contents(WALLOS_ROOT . '/scripts/stats.js');
     assert_true(!preg_match('/innerHTML\s*=.*p\.label/', $js), 'the chart legend never writes labels with innerHTML');
+    assert_contains('title: { formatter: label => `${escapeHtml(label)}', $js, 'the chart tooltip, which is HTML, escapes the label');
 });
