@@ -65,4 +65,21 @@ function icalFold($line)
     return $folded;
 }
 
+/**
+ * The TRIGGER value for a subscription's calendar reminder.
+ *
+ * notify_days_before is -1 for "default value from settings" and 0 for "on
+ * due date", so 0 must not be mistaken for a missing value.
+ *
+ * @param int|null $notifyDaysBefore
+ * @param int      $defaultDays      days from the user's notification settings
+ * @return string
+ */
+function icalAlarmTrigger($notifyDaysBefore, $defaultDays)
+{
+    $days = (int) ($notifyDaysBefore ?? 1);
+
+    return '-P' . ($days === -1 ? (int) $defaultDays : $days) . 'D';
+}
+
 ?>
