@@ -37,7 +37,7 @@ if ($host === '' || $port < 1 || $port > 65535) {
     wallos_api_admin_fail('Validation error', 'An SMTP address and port are needed.');
 }
 
-if (!validate_smtp_host($host, $port, $db)) {
+if (!validate_smtp_host($host, $port, $db, $adminUser['id'])) {
     wallos_api_admin_fail('Security Block', 'Security Error: SMTP host must not target link-local or loopback addresses.');
 }
 

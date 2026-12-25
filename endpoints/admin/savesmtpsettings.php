@@ -23,7 +23,7 @@ if (empty($smtpAddress) || empty($smtpPort)) {
 }
 
 $smtpPortInt = (int) $smtpPort;
-if (!validate_smtp_host($smtpAddress, $smtpPortInt, $db)) {
+if (!validate_smtp_host($smtpAddress, $smtpPortInt, $db, $userId)) {
     die(json_encode([
         "success" => false,
         "message" => "Security Error: SMTP host must not target link-local or loopback addresses."

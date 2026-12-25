@@ -271,7 +271,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
             if ($emailNotificationsEnabled) {
                 // Re-validate at send time: a save-time check alone is bypassable via
                 // DNS rebinding between when the host was saved and when the cron fires.
-                if (!validate_smtp_host($email['smtpAddress'], (int) $email['smtpPort'], $db)) {
+                if (!validate_smtp_host($email['smtpAddress'], (int) $email['smtpPort'], $db, $userId)) {
                     echo "SSRF attempt detected for SMTP host. Email notifications not sent.<br />";
                 } else {
                     $stmt = $db->prepare('SELECT * FROM user WHERE id = :user_id');

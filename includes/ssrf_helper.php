@@ -260,14 +260,16 @@ function validate_webhook_url_for_ssrf($url, $db, $i18n, $userId = null) {
 /**
  * Validates an SMTP hostname against SSRF.
  * Private/reserved IPs (RFC-1918, link-local, loopback, CGNAT) are only
- * allowed if the host or IP appears in the admin Security Settings allowlist
+ * allowed if the host or IP appears in the admin Security Settings allowlist,
+ * and for anyone but the administrator only if standard users may use it.
  *
  * @param string  $host Hostname or IP
  * @param int     $port SMTP port (used for allowlist host:port matching)
  * @param SQLite3 $db
+ * @param int|null $userId Whose request or settings these are
  * @return bool
  */
-function validate_smtp_host($host, $port, $db) {
+function validate_smtp_host($host, $port, $db, $userId = null) {
     $ip = gethostbyname($host);
 
     // DNS failure — gethostbyname returns the input unchanged on failure
@@ -276,7 +278,9 @@ function validate_smtp_host($host, $port, $db) {
     $is_private = wallos_ip_is_private_or_reserved($ip);
 
     if ($is_private) {
-        $allowlist = wallos_get_effective_ssrf_allowlist($db)['allowlist'];
+        $ssrfConfiguration = wallos_get_effective_ssrf_allowlist($db);
+        if ($userId != 1 && !$ssrfConfiguration['allow_standard_users']) return false;
+        $allowlist = $ssrfConfiguration['allowlist'];
 
         $hostWithPort = $host . ':' . $port;
         $ipWithPort   = $ip   . ':' . $port;
