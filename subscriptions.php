@@ -354,6 +354,7 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
       $print[$id]['sort_price'] = getSortPrice($subscription['price'], $subscription['currency_id'], $mainCurrencyId, $cycle, $frequency, $settings, $db);
       $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
       $print[$id]['inactive'] = $subscription['inactive'];
+      $print[$id]['trial_end_date'] = wallos_in_trial($subscription) ? $subscription['trial_end_date'] : null;
       $print[$id]['paid_this_cycle'] = isPaidThisCycle($subscription['paid_at'] ?? null, $cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
       $print[$id]['url'] = $subscription['url'];
       $print[$id]['notes'] = $subscription['notes'];
@@ -544,6 +545,15 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="form-group" id="trial-group">
+      <label for="trial_end_date"><?= translate('trial_end_date', $i18n) ?></label>
+      <div class="date-wrapper">
+        <input type="date" id="trial_end_date" name="trial_end_date" autocomplete="off"
+          onchange="moveNextPaymentToTrialEnd()" aria-describedby="trial-help">
+      </div>
+      <small id="trial-help"><?= translate('trial_end_help', $i18n) ?></small>
     </div>
 
     <div class="form-group">

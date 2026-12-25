@@ -289,6 +289,11 @@ if (!function_exists('getSubscriptionOccurrencesInRange')) {
         $rangeEndDate = createDateAtMidnight($rangeEnd);
         $occurrences = [];
 
+        // Nothing is paid before a free trial ends.
+        if (wallos_in_trial($subscription, $rangeStartDate->format('Y-m-d'))) {
+            $rangeStartDate = new DateTime($subscription['trial_end_date']);
+        }
+
         $autoRenew = isset($subscription['auto_renew']) ? (int) $subscription['auto_renew'] === 1 : true;
 
         // A one-time purchase never repeats, so it has no interval to walk: it is

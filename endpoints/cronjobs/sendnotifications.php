@@ -82,7 +82,7 @@ function buildNotificationMessage($name, $perUser, $periodSummaryLine, $includeP
     foreach ($perUser as $subscription) {
         $dayText = getDaysText($subscription['days']);
         $message .= sprintf(
-            translate('notification_subscription_line', $i18n),
+            translate(!empty($subscription['trial_ends']) ? 'notification_trial_line' : 'notification_subscription_line', $i18n),
             $subscription['name'],
             $subscription['formatted_price'],
             $dayText
@@ -366,7 +366,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
         $activeBudgetPeriod = getActiveBudgetPeriod($currentDate, $budgetPeriodType, $budgetPeriodAnchorDate, $budgetPeriodSecondDay);
         $isPeriodStart = $activeBudgetPeriod['start']->format('Y-m-d') === $currentDate->format('Y-m-d');
 
-        $query = "SELECT price, currency_id, next_payment, cycle, frequency, inactive, auto_renew, anchor_date FROM subscriptions WHERE user_id = :userId AND inactive = 0";
+        $query = "SELECT price, currency_id, next_payment, cycle, frequency, inactive, auto_renew, anchor_date, trial_end_date FROM subscriptions WHERE user_id = :userId AND inactive = 0";
         $stmt = $db->prepare($query);
         $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
         $result = $stmt->execute();
@@ -403,7 +403,9 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
             } else {
                 $daysToCompare = $days;
             }
-            $nextPaymentDate = new DateTime($rowSubscription['next_payment']);
+            // The end of a free trial, or else the next payment
+            [$reminderDate, $trialEnds] = wallos_reminder_date($rowSubscription, $currentDate->format('Y-m-d'));
+            $nextPaymentDate = new DateTime($reminderDate);
 
             $difference = $currentDate->diff($nextPaymentDate)->days;
             if ($nextPaymentDate > $currentDate) {
@@ -424,7 +426,8 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                     'formatted_price' => formatPrice($rowSubscription['price'], $currencies[$rowSubscription['currency_id']]['code'], $currencies[$rowSubscription['currency_id']]['symbol']),
                     'category' => payerNamesLabel(getCategoriesBySubscription($db, [$rowSubscription])[$rowSubscription['id']] ?? [], array_map(fn($category) => $category['name'], $categories)) ?: $categories[$rowSubscription['category_id']]['name'],
                     'payer' => payerNamesLabel($allPayerIds, array_map(fn($member) => $member['name'], $household)) ?: $household[$rowSubscription['payer_user_id']]['name'],
-                    'date' => $rowSubscription['next_payment'],
+                    'date' => $reminderDate,
+                    'trial_ends' => $trialEnds,
                     'days' => $daysToCompare,
                     'url' => $rowSubscription['url'],
                     'notes' => $rowSubscription['notes'],

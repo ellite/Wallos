@@ -38,6 +38,7 @@ Example response:
     "user_id": 1,
     "cancelation_date": null,
     "cancellation_date": "",
+    "trial_end_date": null,
     "category_name": "Entertainment",
     "category_ids": [3],
     "category_names": ["Entertainment"],

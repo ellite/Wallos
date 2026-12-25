@@ -4,6 +4,7 @@ set_time_limit(300);
 require_once 'validate.php';
 require_once __DIR__ . '/../../includes/connect_endpoint_crontabs.php';
 require_once __DIR__ . '/../../includes/ssrf_helper.php';
+require_once __DIR__ . '/../../includes/payment_schedule.php';
 
 if (php_sapi_name() === 'cli') {
     $runType = $argv[1] ?? 'weekly';
@@ -164,6 +165,9 @@ foreach ($allAiSettings as $aiSettings) {
         $price = round($row['price'], 2);
         $currencyCode = $currencies[$row['currency_id']]['code'] ?? '';
         $priceFormatted = $currencyCode ? "$price $currencyCode" : "$price";
+        if (wallos_in_trial($row)) {
+            $priceFormatted .= " (free trial until {$row['trial_end_date']})";
+        }
         $payerName = $members[$row['payer_user_id']]['name'] ?? 'Unknown';
         $subscriptionsForAI[] = [
             'name'      => $row['name'],
