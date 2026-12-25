@@ -1,5 +1,18 @@
 # Changelog
 
+## [6.2.1](https://github.com/ellite/Wallos/compare/v6.2.0...v6.2.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* keep the account id in the cancellation cron so later channels are checked against the right user ([f49ac09](https://github.com/ellite/Wallos/commit/f49ac092a017982be5c0b3ba248acbd92b29f8c3))
+* **security:** apply the standard-user internal address setting to SMTP servers ([3ed06dd](https://github.com/ellite/Wallos/commit/3ed06ddc32133edf0b81457afaf7e166d0ac8e0a))
+* **security:** connect to the validated address for user SMTP servers to stop DNS rebinding ([c768165](https://github.com/ellite/Wallos/commit/c768165791e04a7fdf8415cf821d6fc48cfcf0c0))
+* **security:** enforce session identity check in cronjobs validate.php ([2ac5f26](https://github.com/ellite/Wallos/commit/2ac5f263ce22242ea3227f2d7b64b6ccb5020cc6))
+* **security:** expire remember-me tokens and require current password for sensitive account actions ([16311aa](https://github.com/ellite/Wallos/commit/16311aab78e8e049b739baf9267974f8ae440cc4))
+* **security:** prevent SSRF bypass when outbound HTTP proxy is configured ([f684fd1](https://github.com/ellite/Wallos/commit/f684fd15cb6b8cf4421969e85bbfbb284f3d0a72))
+* **security:** refuse webhook hosts that curl would decode into a different name ([754c822](https://github.com/ellite/Wallos/commit/754c8223a09e7c90d85fe28f9b74f0a6e37bd66c))
+
 ## [6.2.0](https://github.com/ellite/Wallos/compare/v6.1.1...v6.2.0) (2026-12-16)
 
 
