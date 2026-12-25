@@ -30,6 +30,7 @@
       - [Updating](#updating)
     - [Docker](#docker-1)
     - [Docker-Compose](#docker-compose)
+    - [Deploy on Appdonia](#deploy-on-appdonia)
 - [Usage](#usage)
 - [Screenshots](#screenshots)
 - [OIDC](#oidc)
@@ -196,6 +197,12 @@ services:
     healthcheck:
       test: ["NONE"]
 ```
+
+### Deploy on Appdonia
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/wallos)
+
+[Appdonia](https://appdonia.com) deploys open-source apps on your own server.
 
 ## Usage
 
