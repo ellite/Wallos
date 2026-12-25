@@ -140,22 +140,25 @@ function wallos_ip_is_private_or_reserved($ip) {
     return false;
 }
 
-/**
- * Discord webhooks go to Discord's own hosts. When Wallos is told to use an
- * outbound proxy, the proxy resolves the name (socks5h), so a host without
- * local DNS (an isolated Docker network) must not be rejected for failing to
- * resolve here. The pin below is a placeholder from the TEST-NET-1 range:
- * curl does not resolve the target itself when it goes through a proxy.
- */
-function wallos_discord_via_proxy($url)
-{
-    require_once __DIR__ . '/http_client.php';
-    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
-    $isDiscord = $host === 'discord.com' || $host === 'discordapp.com'
-        || substr($host, -12) === '.discord.com' || substr($host, -15) === '.discordapp.com';
-    return $isDiscord && wallos_proxy_for_url($url) !== '';
-}
-
+/**
+ * Discord webhooks go to Discord's own hosts. When Wallos is told to use an
+ * outbound proxy, the proxy resolves the name (socks5h), so a host without
+ * local DNS (an isolated Docker network) must not be rejected for failing to
+ * resolve here. The pin below is a placeholder from the TEST-NET-1 range:
+ * curl does not resolve the target itself when it goes through a proxy.
+ */
+function wallos_discord_via_proxy($url)
+{
+    require_once __DIR__ . '/http_client.php';
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    $isDiscord = $host === 'discord.com' || $host === 'discordapp.com'
+        || substr($host, -12) === '.discord.com' || substr($host, -15) === '.discordapp.com';
+    return $isDiscord
+        && strtolower((string) parse_url($url, PHP_URL_SCHEME)) === 'https'
+        && in_array(parse_url($url, PHP_URL_PORT), [null, 443], true)
+        && wallos_proxy_for_url($url) !== '';
+}
+
 /**
  * Validates a webhook URL against SSRF attacks and checks the admin allowlist.
  * If validation fails, it kills the script and outputs a JSON error response.
@@ -166,12 +169,21 @@ function wallos_discord_via_proxy($url)
  */
 function validate_webhook_url_for_ssrf($url, $db, $i18n, $userId = null) {
     $parsedUrl = parse_url($url);
-    
+
     // Fallback if parse_url fails completely
     if (!$parsedUrl || !isset($parsedUrl['host'])) {
         die(json_encode([
             "success" => false,
             "message" => translate("error", $i18n)
+        ]));
+    }
+
+    require_once __DIR__ . '/http_client.php';
+    // A proxy that resolves the destination independently bypasses CURLOPT_RESOLVE.
+    if (wallos_proxy_uses_remote_dns($url) && !wallos_discord_via_proxy($url)) {
+        die(json_encode([
+            "success" => false,
+            "message" => "Security Block: The target IP/Port is private and not present in the Webhook Allowlist."
         ]));
     }
 
@@ -297,6 +309,10 @@ function validate_oidc_endpoint_url($url, $db) {
     $scheme = strtolower($parsed['scheme'] ?? '');
     if (!in_array($scheme, ['http', 'https'], true)) return false;
 
+    require_once __DIR__ . '/http_client.php';
+    // Remote proxy resolution cannot be constrained to the validated IP set.
+    if (wallos_proxy_uses_remote_dns($url)) return false;
+
     $host = $parsed['host'];
     $port = $parsed['port'] ?? '';
 
@@ -363,6 +379,10 @@ function is_url_safe_for_ssrf($url, $db, $userId = null) {
 
     $scheme = strtolower($parsedUrl['scheme'] ?? '');
     if (!in_array($scheme, ['http', 'https'])) return false;
+
+    require_once __DIR__ . '/http_client.php';
+    // Revalidate saved URLs against the proxy selected at delivery time.
+    if (wallos_proxy_uses_remote_dns($url) && !wallos_discord_via_proxy($url)) return false;
 
     $urlHost = $parsedUrl['host'];
     $port    = $parsedUrl['port'] ?? '';

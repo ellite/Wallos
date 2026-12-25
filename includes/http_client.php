@@ -15,6 +15,18 @@ function wallos_proxy_for_url($url)
     return '';
 }
 
+// Only SOCKS4/SOCKS5 resolve the destination locally and honor the IP pin.
+// Unknown proxy schemes fail closed as well.
+function wallos_proxy_uses_remote_dns($url)
+{
+    $proxy = wallos_proxy_for_url($url);
+    if ($proxy === '') {
+        return false;
+    }
+    $scheme = strtolower((string) parse_url($proxy, PHP_URL_SCHEME));
+    return !in_array($scheme, ['socks4', 'socks5'], true);
+}
+
 function wallos_configure_proxy($ch, $url)
 {
     $proxy = wallos_proxy_for_url($url);

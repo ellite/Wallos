@@ -59,6 +59,10 @@ function wallos_fetch_logo_url($url, $maxRedirects = 3)
         $ip = null;
 
         if (!$proxyDns) {
+            // Remote proxy DNS cannot be pinned to the locally validated IP.
+            if (wallos_proxy_uses_remote_dns($currentUrl)) {
+                return ['success' => false, 'error' => 'invalid_ip', 'curl_error' => ''];
+            }
             $ip = gethostbyname($host);
             if (wallos_ip_is_private_or_reserved($ip)) {
                 return ['success' => false, 'error' => 'invalid_ip', 'curl_error' => ''];

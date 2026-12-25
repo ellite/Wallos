@@ -71,3 +71,114 @@ wallos_test('Discord needs no local DNS behind a proxy, lookalike hosts still do
         assert_same(false, wallos_discord_via_proxy('https://discord.com/api/webhooks/1/x'), 'no proxy, normal validation');
     });
 });
+
+wallos_test('remote DNS proxy detection fails closed except for local DNS SOCKS', function () {
+    http_proxy_with_env(['http_proxy' => null, 'https_proxy' => null, 'all_proxy' => null], function () {
+        $url = 'https://8.8.8.8/';
+        assert_same(false, wallos_proxy_uses_remote_dns($url), 'direct request');
+        foreach (['http://proxy:3128', 'https://proxy:443', 'socks5h://proxy:1080',
+            'socks4a://proxy:1080', 'proxy:3128', 'HTTP://proxy:3128', 'unknown://proxy:1080'] as $proxy) {
+            putenv('all_proxy=' . $proxy);
+            assert_same(true, wallos_proxy_uses_remote_dns($url), $proxy);
+        }
+        foreach (['socks4://proxy:1080', 'socks5://proxy:1080', 'SOCKS5://proxy:1080'] as $proxy) {
+            putenv('all_proxy=' . $proxy);
+            assert_same(false, wallos_proxy_uses_remote_dns($url), $proxy);
+        }
+        putenv('https_proxy=socks5://proxy:1080');
+        putenv('all_proxy=http://proxy:3128');
+        assert_same(false, wallos_proxy_uses_remote_dns($url), 'selected proxy takes precedence');
+    });
+});
+
+wallos_test('remote DNS proxies block arbitrary logos and webhook URLs before transport', function () {
+    require_once WALLOS_ROOT . '/includes/logo_fetch.php';
+    http_proxy_with_env(['http_proxy' => null, 'https_proxy' => null, 'all_proxy' => null], function () {
+        foreach (['http://proxy:3128', 'https://proxy:443', 'socks5h://proxy:1080',
+            'socks4a://proxy:1080', 'proxy:3128'] as $proxy) {
+            putenv('all_proxy=' . $proxy);
+            $result = wallos_fetch_logo_url('https://8.8.8.8/logo.png');
+            assert_same(false, $result['success'], $proxy);
+            assert_same('invalid_ip', $result['error'], 'unverifiable destination rejected');
+            $script = 'require ' . var_export(WALLOS_ROOT . '/includes/ssrf_helper.php', true)
+                . '; validate_webhook_url_for_ssrf("https://8.8.8.8/webhook", null, [], 1); echo "UNSAFE";';
+            $output = shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script));
+            $response = json_decode($output ?? '', true);
+            assert_same(false, $response['success'] ?? null, 'JSON security block');
+            assert_same(true, strpos($response['message'] ?? '', 'Security Block:') === 0, 'security error');
+            assert_same(true, wallos_catalogue_proxy_dns('https://cdn.jsdelivr.net/a.png'), 'catalogue exemption retained');
+            assert_same(true, wallos_discord_via_proxy('https://discord.com/api/webhooks/1/x'), 'Discord exemption retained');
+        }
+        require_once WALLOS_ROOT . '/includes/ssrf_helper.php';
+        foreach ([null, 'socks4://proxy:1080', 'socks5://proxy:1080'] as $proxy) {
+            putenv($proxy === null ? 'all_proxy' : 'all_proxy=' . $proxy);
+            $result = validate_webhook_url_for_ssrf('https://8.8.8.8/webhook', null, [], 1);
+            assert_same('8.8.8.8', $result['ip'], 'direct/local DNS validation retained');
+            assert_same(443, $result['port'], 'pin port retained');
+        }
+    });
+});
+
+wallos_test('saved notification and OIDC URLs are revalidated when the proxy changes', function () {
+    require_once WALLOS_ROOT . '/includes/ssrf_helper.php';
+    http_proxy_with_env(['http_proxy' => null, 'https_proxy' => null, 'all_proxy' => null,
+        'no_proxy' => '*', 'SSRF_ALLOWLIST' => '127.0.0.1'], function () {
+        $db = new SQLite3(':memory:');
+        $db->exec('CREATE TABLE admin (local_webhook_notifications_allowlist TEXT, allow_standard_users_local_webhooks INTEGER)');
+        $db->exec("INSERT INTO admin VALUES ('', 1)");
+        // Persist before the deployment enables a proxy, as notification settings do.
+        $db->exec('CREATE TABLE saved_urls (url TEXT)');
+        $db->exec("INSERT INTO saved_urls VALUES ('https://8.8.8.8/hook'), ('http://127.0.0.1:8080/hook')");
+        try {
+            $rows = $db->query('SELECT url FROM saved_urls');
+            $urls = [];
+            while ($row = $rows->fetchArray(SQLITE3_ASSOC)) $urls[] = $row['url'];
+            foreach ([null, 'socks4://proxy:1080', 'socks5://proxy:1080'] as $proxy) {
+                putenv($proxy === null ? 'all_proxy' : 'all_proxy=' . $proxy);
+                foreach ($urls as $url) {
+                    assert_true(is_array(is_url_safe_for_ssrf($url, $db, 1)), 'saved URL works with local resolution');
+                    assert_true(is_array(validate_oidc_endpoint_url($url, $db)), 'OIDC preserves local resolution and admin allowlist');
+                }
+            }
+            foreach (['http://proxy:3128', 'https://proxy:443', 'socks5h://proxy:1080',
+                'socks4a://proxy:1080', 'proxy:3128', 'unknown://proxy:1080'] as $proxy) {
+                putenv('all_proxy=' . $proxy);
+                foreach ($urls as $url) {
+                    assert_same(false, is_url_safe_for_ssrf($url, $db, 1), 'saved notification rejected: ' . $proxy);
+                    assert_same(false, validate_oidc_endpoint_url($url, $db), 'OIDC rejected: ' . $proxy);
+                }
+                assert_same(false, validate_oidc_endpoint_url('https://discord.com/token', $db), 'OIDC does not inherit Discord exemption');
+            }
+            putenv('https_proxy=socks5://proxy:1080');
+            assert_true(is_array(is_url_safe_for_ssrf($urls[0], $db, 1)), 'HTTPS selection overrides remote all_proxy');
+            assert_true(is_array(validate_oidc_endpoint_url($urls[0], $db)), 'OIDC uses selected HTTPS proxy');
+            assert_same(false, is_url_safe_for_ssrf($urls[1], $db, 1), 'HTTP still selects remote all_proxy');
+            putenv('http_proxy=socks4://proxy:1080');
+            assert_true(is_array(is_url_safe_for_ssrf($urls[1], $db, 1)), 'HTTP scheme proxy override');
+            putenv('https_proxy=http://proxy:3128');
+            assert_same(false, is_url_safe_for_ssrf($urls[0], $db, 1), 'remote HTTPS wins over local HTTP');
+            assert_same(false, validate_oidc_endpoint_url($urls[0], $db), 'OIDC remote HTTPS wins');
+        } finally { $db->close(); }
+    });
+});
+
+wallos_test('Discord proxy exemption requires HTTPS and the standard TLS port', function () {
+    require_once WALLOS_ROOT . '/includes/ssrf_helper.php';
+    http_proxy_with_env(['http_proxy' => null, 'https_proxy' => null, 'all_proxy' => 'socks5h://proxy:1080'], function () {
+        foreach (['https://discord.com:443/api/webhooks/1/x', 'https://ptb.discordapp.com/api/webhooks/1/x'] as $url) {
+            assert_same(true, wallos_discord_via_proxy($url), 'trusted Discord TLS endpoint');
+            assert_true(is_array(is_url_safe_for_ssrf($url, null, 1)), 'cron retains trusted Discord delivery');
+            assert_true(is_array(validate_webhook_url_for_ssrf($url, null, [], 1)), 'interactive retains trusted Discord delivery');
+        }
+        foreach (['http://discord.com/api/webhooks/1/x', 'https://discord.com:8443/x',
+            'http://discordapp.com:443/x', 'https://discord.com.attacker.test/x',
+            'https://discord.com@attacker.test/x'] as $url) {
+            assert_same(false, wallos_discord_via_proxy($url), 'untrusted endpoint: ' . $url);
+            assert_same(false, is_url_safe_for_ssrf($url, null, 1), 'cron fails closed: ' . $url);
+            $script = 'require ' . var_export(WALLOS_ROOT . '/includes/ssrf_helper.php', true)
+                . '; validate_webhook_url_for_ssrf(' . var_export($url, true) . ', null, [], 1); echo "UNSAFE";';
+            $response = json_decode(shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script)) ?? '', true);
+            assert_same(false, $response['success'] ?? null, 'interactive fails closed');
+        }
+    });
+});
