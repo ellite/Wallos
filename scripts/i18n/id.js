@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Gagal menghapus rekomendasi",
   failed_save_user: "Gagal menyimpan data pengguna",
   failed_regenerate_api_key: "Gagal membuat ulang kunci API",
+  current_password: "Kata Sandi Saat Ini",
   backup_failed: "Pencadangan gagal",
   no_file_selected: "Tidak ada file yang dipilih",
   restore_failed: "Pemulihan gagal",

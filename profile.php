@@ -195,6 +195,11 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                                         <div id="totp-qr-code"></div>
                                     </div>
                                     <p class="totp-secret" id="totp-secret-code"></p>
+                                    <div class="form-group">
+                                        <input type="password" id="totp-enable-password" name="totp-enable-password"
+                                            autocomplete="current-password"
+                                            placeholder="<?= translate('current_password', $i18n) ?>" />
+                                    </div>
                                     <div class="form-group-inline">
                                         <input type="hidden" name="totp-secret" id="totp-secret" value="" />
                                         <input type="text" id="totp" name="totp" autocomplete="one-time-code"
@@ -235,6 +240,11 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                                 <span class="fa-solid fa-xmark close-form" onclick="closeTotpDisablePopup()"></span>
                             </header>
                             <div class="totp-popup-content">
+                                <div class="form-group">
+                                    <input type="password" id="totp-disable-password" name="totp-disable-password"
+                                        autocomplete="current-password"
+                                        placeholder="<?= translate('current_password', $i18n) ?>" />
+                                </div>
                                 <div class="form-group-inline">
                                     <input type="text" id="totp-disable" name="totp-disable" autocomplete="one-time-code"
                                         placeholder="totp" />

@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/session_identity.php';
 
+const WALLOS_REMEMBER_ME_LIFETIME = 30 * 24 * 60 * 60;
+
 /**
  * Attempts to restore a logged-in session from the persistent "remember me"
  * login cookie (set at login when "stay logged in" is checked).
@@ -62,6 +64,17 @@ function restoreSessionFromRememberMeCookie($db)
     $row = $result->fetchArray(SQLITE3_ASSOC);
 
     if ($row == false) {
+        return false;
+    }
+
+    // The cookie lives 30 days in the browser, but the browser is not the one
+    // enforcing it for whoever replays a copied value. Enforce it here too.
+    $issuedAt = strtotime((string) ($row['timestamp'] ?? '') . ' UTC');
+    if ($adminRow['login_disabled'] != 1 && ($issuedAt === false || $issuedAt < time() - WALLOS_REMEMBER_ME_LIFETIME)) {
+        $stmt = $db->prepare("DELETE FROM login_tokens WHERE user_id = :userId AND token = :token");
+        $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+        $stmt->bindValue(':token', $row['token'], SQLITE3_TEXT);
+        $stmt->execute();
         return false;
     }
 

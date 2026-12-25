@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "فشل حذف التوصية",
   failed_save_user: "فشل حفظ بيانات المستخدم",
   failed_regenerate_api_key: "فشل إعادة إنشاء مفتاح API",
+  current_password: "كلمة المرور الحالية",
   backup_failed: "فشل النسخ الاحتياطي",
   no_file_selected: "لم يتم اختيار ملف",
   restore_failed: "فشلت الاستعادة",

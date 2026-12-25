@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Failed to delete recommendation",
   failed_save_user: "Failed to save user data",
   failed_regenerate_api_key: "Failed to regenerate API key",
+  current_password: "Current Password",
   backup_failed: "Backup failed",
   no_file_selected: "No file selected",
   restore_failed: "Restore failed",

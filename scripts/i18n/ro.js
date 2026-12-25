@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Ștergerea recomandării a eșuat",
   failed_save_user: "Salvarea datelor utilizatorului a eșuat",
   failed_regenerate_api_key: "Regenerarea cheii API a eșuat",
+  current_password: "Parola curentă",
   backup_failed: "Backup-ul a eșuat",
   no_file_selected: "Niciun fișier selectat",
   restore_failed: "Restaurarea a eșuat",

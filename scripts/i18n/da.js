@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Kunne ikke slette anbefaling",
   failed_save_user: "Kunne ikke gemme brugerdata",
   failed_regenerate_api_key: "Kunne ikke generere API-nøglen igen",
+  current_password: "Nuværende adgangskode",
   backup_failed: "Sikkerhedskopiering mislykkedes",
   no_file_selected: "Ingen fil valgt",
   restore_failed: "Gendannelse mislykkedes",

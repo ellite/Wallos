@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "レコメンデーションの削除に失敗しました",
   failed_save_user: "ユーザーデータの保存に失敗しました",
   failed_regenerate_api_key: "APIキーの再生成に失敗しました",
+  current_password: "現在のパスワード",
   backup_failed: "バックアップに失敗しました",
   no_file_selected: "ファイルが選択されていません",
   restore_failed: "復元に失敗しました",

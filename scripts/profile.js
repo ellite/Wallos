@@ -177,7 +177,7 @@ function submitTotp() {
             'Content-Type': 'application/json',
             "X-CSRF-Token": window.csrfToken,
         },
-        body: JSON.stringify({ totpCode: totpCode, totpSecret: totpSecret, action: 'verify' }),
+        body: JSON.stringify({ totpCode: totpCode, totpSecret: totpSecret, action: 'verify', current_password: document.getElementById('totp-enable-password').value }),
     })
         .then(response => response.json())
         .then(data => {
@@ -254,7 +254,7 @@ function submitDisableTotp() {
             'Content-Type': 'application/json',
             "X-CSRF-Token": window.csrfToken,
         },
-        body: JSON.stringify({ totpCode: totpCode }),
+        body: JSON.stringify({ totpCode: totpCode, current_password: document.getElementById('totp-disable-password').value }),
     })
         .then(response => response.json())
         .then(data => {
@@ -276,11 +276,19 @@ function regenerateApiKey() {
   const regenerateButton = document.getElementById("regenerateApiKey");
   regenerateButton.disabled = true;
 
+  const currentPassword = window.prompt(translate("current_password"));
+  if (currentPassword === null) {
+    regenerateButton.disabled = false;
+    return;
+  }
+
   fetch("endpoints/user/regenerateapikey.php", {
     method: "POST",
     headers: {
+      "Content-Type": "application/json",
       "X-CSRF-Token": window.csrfToken,
     },
+    body: JSON.stringify({ current_password: currentPassword }),
   })
     .then(response => response.json())
     .then(data => {

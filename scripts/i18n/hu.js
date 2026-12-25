@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Nem sikerült törölni az ajánlást",
   failed_save_user: "Nem sikerült menteni a felhasználói adatokat",
   failed_regenerate_api_key: "Nem sikerült újragenerálni az API-kulcsot",
+  current_password: "Jelenlegi jelszó",
   backup_failed: "A biztonsági mentés sikertelen",
   no_file_selected: "Nincs kiválasztott fájl",
   restore_failed: "A visszaállítás sikertelen",

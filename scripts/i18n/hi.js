@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "सुझाव हटाया नहीं जा सका",
   failed_save_user: "यूज़र डेटा सहेजा नहीं जा सका",
   failed_regenerate_api_key: "API कुंजी फिर से नहीं बनाई जा सकी",
+  current_password: "मौजूदा पासवर्ड",
   backup_failed: "बैकअप विफल रहा",
   no_file_selected: "कोई फ़ाइल नहीं चुनी गई",
   restore_failed: "रिस्टोर विफल रहा",
