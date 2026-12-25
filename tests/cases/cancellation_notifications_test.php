@@ -164,3 +164,8 @@ wallos_test('the potential-savings total normalizes each cycle and converts each
     assert_same(0, get_upcoming_cancellations_monthly_value([], null, 1),
         'nothing flagged means nothing to save');
 });
+
+wallos_test('the cancellation cron keeps the account id while it loops over payers', function () {
+    $source = file_get_contents(WALLOS_ROOT . '/endpoints/cronjobs/sendcancellationnotifications.php');
+    assert_same(0, preg_match('/as\s+\$userId\s*=>/', $source), 'no loop reuses $userId, which the SSRF checks rely on');
+});
