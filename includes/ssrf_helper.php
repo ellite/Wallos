@@ -267,35 +267,34 @@ function validate_webhook_url_for_ssrf($url, $db, $i18n, $userId = null) {
  * @param int     $port SMTP port (used for allowlist host:port matching)
  * @param SQLite3 $db
  * @param int|null $userId Whose request or settings these are
- * @return bool
+ * Returns the validated address(es) to connect to, in the form PHPMailer's Host
+ * takes. Connect to that and not to the name: a second lookup may answer
+ * differently (DNS rebinding, or an AAAA record that was never checked).
+ * Verify the TLS certificate against the name (SMTPOptions ssl peer_name).
+ *
+ * @return string|false
  */
 function validate_smtp_host($host, $port, $db, $userId = null) {
-    $ip = gethostbyname($host);
-
-    // DNS failure — gethostbyname returns the input unchanged on failure
-    if ($ip === $host && filter_var($host, FILTER_VALIDATE_IP) === false) return false;
-
-    $is_private = wallos_ip_is_private_or_reserved($ip);
-
-    if ($is_private) {
-        $ssrfConfiguration = wallos_get_effective_ssrf_allowlist($db);
-        if ($userId != 1 && !$ssrfConfiguration['allow_standard_users']) return false;
-        $allowlist = $ssrfConfiguration['allowlist'];
-
-        $hostWithPort = $host . ':' . $port;
-        $ipWithPort   = $ip   . ':' . $port;
-
-        if (
-            !in_array($host,         $allowlist) &&
-            !in_array($ip,           $allowlist) &&
-            !in_array($hostWithPort, $allowlist) &&
-            !in_array($ipWithPort,   $allowlist)
-        ) {
-            return false;
-        }
+    if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+        $ips = [$host];
+    } else {
+        $ips = gethostbynamel($host);
+        if (!$ips) return false; // DNS failure
     }
 
-    return true;
+    $ssrfConfiguration = null; // read only if a private address is seen
+    $validIps = [];
+
+    foreach ($ips as $ip) {
+        if (wallos_ip_is_private_or_reserved($ip)) {
+            $ssrfConfiguration ??= wallos_get_effective_ssrf_allowlist($db);
+            if ($userId != 1 && !$ssrfConfiguration['allow_standard_users']) continue;
+            if (!array_intersect([$host, $ip, $host . ':' . $port, $ip . ':' . $port], $ssrfConfiguration['allowlist'])) continue;
+        }
+        $validIps[] = strpos($ip, ':') !== false ? '[' . $ip . ']' : $ip;
+    }
+
+    return $validIps ? implode(';', array_unique($validIps)) : false;
 }
 
 /**

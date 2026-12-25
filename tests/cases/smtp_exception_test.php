@@ -47,7 +47,7 @@ class Database
     }
 }
 
-function validate_smtp_host(...$args) { return true; }
+function validate_smtp_host(...$args) { return '192.0.2.25'; }
 function buildNotificationMessage(...$args) { return 'Renewal reminder'; }
 function mb_convert_encoding($value, ...$args) { return $value; }
 function error_log($message) { $GLOBALS['wallos_smtp_logs'][] = $message; }

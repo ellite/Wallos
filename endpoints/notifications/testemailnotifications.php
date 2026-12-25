@@ -57,7 +57,8 @@ if (
     $smtpAddress = $data["smtpaddress"];
     $smtpPort = (int) $data["smtpport"];
 
-    if (!validate_smtp_host($smtpAddress, $smtpPort, $db, $userId)) {
+    $smtpHost = validate_smtp_host($smtpAddress, $smtpPort, $db, $userId);
+    if (!$smtpHost) {
         die(json_encode([
             "success" => false,
             "message" => "Security Error: SMTP host must not target link-local or loopback addresses."
@@ -79,7 +80,8 @@ if (
     $mail->isSMTP();
     $mail->Timeout = 15;
 
-    $mail->Host = $smtpAddress;
+    $mail->Host = $smtpHost;
+    $mail->SMTPOptions = ['ssl' => ['peer_name' => rtrim($smtpAddress, '.')]];
     $mail->SMTPAuth = $smtpAuth;
     if ($smtpAuth) {
         $mail->Username = $smtpUsername;
