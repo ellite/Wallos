@@ -160,6 +160,17 @@ function wallos_discord_via_proxy($url)
 }
 
 /**
+ * libcurl percent-decodes and IDN-normalises a host name before resolving it,
+ * so "%6cocalhost" would be checked here as one name and requested as another,
+ * past the CURLOPT_RESOLVE pin. Only hosts both read the same way are allowed:
+ * plain ASCII names and addresses, or a bracketed IPv6 literal.
+ */
+function wallos_url_host_is_literal($host)
+{
+    return preg_match('/^(?:[A-Za-z0-9._-]+|\[[0-9A-Fa-f:.]+\])$/D', (string) $host) === 1;
+}
+
+/**
  * Validates a webhook URL against SSRF attacks and checks the admin allowlist.
  * If validation fails, it kills the script and outputs a JSON error response.
  * * @param string $url The destination URL to check
@@ -171,7 +182,7 @@ function validate_webhook_url_for_ssrf($url, $db, $i18n, $userId = null) {
     $parsedUrl = parse_url($url);
 
     // Fallback if parse_url fails completely
-    if (!$parsedUrl || !isset($parsedUrl['host'])) {
+    if (!$parsedUrl || !isset($parsedUrl['host']) || !wallos_url_host_is_literal($parsedUrl['host'])) {
         die(json_encode([
             "success" => false,
             "message" => translate("error", $i18n)
@@ -304,7 +315,7 @@ function validate_smtp_host($host, $port, $db) {
  */
 function validate_oidc_endpoint_url($url, $db) {
     $parsed = parse_url($url);
-    if (!$parsed || !isset($parsed['host'])) return false;
+    if (!$parsed || !isset($parsed['host']) || !wallos_url_host_is_literal($parsed['host'])) return false;
 
     $scheme = strtolower($parsed['scheme'] ?? '');
     if (!in_array($scheme, ['http', 'https'], true)) return false;
@@ -375,7 +386,7 @@ function validate_oidc_endpoint_url($url, $db) {
  */
 function is_url_safe_for_ssrf($url, $db, $userId = null) {
     $parsedUrl = parse_url($url);
-    if (!$parsedUrl || !isset($parsedUrl['host'])) return false;
+    if (!$parsedUrl || !isset($parsedUrl['host']) || !wallos_url_host_is_literal($parsedUrl['host'])) return false;
 
     $scheme = strtolower($parsedUrl['scheme'] ?? '');
     if (!in_array($scheme, ['http', 'https'])) return false;
