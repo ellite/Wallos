@@ -4588,6 +4588,7 @@ body.details-open {
 
 .details-price-row {
   display: flex;
+  flex-wrap: wrap;
   flex-direction: row;
   align-items: baseline;
   gap: 8px;
