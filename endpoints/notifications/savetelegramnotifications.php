@@ -1,13 +1,14 @@
 <?php
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
-
+require_once '../../includes/instance_config.php';
 
 $postData = file_get_contents("php://input");
 $data = json_decode($postData, true);
 
+// Validate the effective bot, but only store the token the user entered.
 if (
-    !isset($data["bot_token"]) || $data["bot_token"] == "" ||
+    !isset($data["bot_token"]) || wallos_telegram_bot_token($db, $data["bot_token"]) === "" ||
     !isset($data["chat_id"]) || $data["chat_id"] == ""
 ) {
     $response = [

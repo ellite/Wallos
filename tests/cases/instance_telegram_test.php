@@ -14,6 +14,7 @@
 */
 
 require_once WALLOS_ROOT . '/includes/instance_config.php';
+require_once __DIR__ . '/api_bridge_test.php';
 
 function instance_telegram_set($db, $token)
 {
@@ -100,4 +101,29 @@ wallos_test('a token the environment owns cannot be overwritten through the admi
 
     assert_contains("managed_fields']['telegram_bot_token']", $source,
         'the endpoint refuses a write to a field the environment owns');
+});
+
+wallos_test('saving Telegram settings can switch between the instance bot and a personal bot', function () {
+    // Use the admin row in a fresh app, separate from the channel switch tests.
+    $env = ['WALLOS_TELEGRAM_BOT_TOKEN_FILE' => ''];
+    $db = wallos_http_app($env)['db'];
+    $save = fn($token, $chat) => wallos_http_call('api/notifications/set_notification_settings.php?channel=telegram', [
+        'env' => $env, 'key' => 'key-bob',
+        'json' => ['enabled' => 1, 'bot_token' => $token, 'chat_id' => $chat],
+    ])[0]['success'] ?? null;
+    $saved = fn() => $db->querySingle('SELECT bot_token, chat_id FROM telegram_notifications WHERE user_id = 2', true);
+
+    assert_same(false, $save('', '7'), 'no bot configured');
+    instance_telegram_set($db, 'instance-token');
+    assert_same(false, $save('', ''), 'a chat id is still required');
+    assert_same([], $saved(), 'neither refusal inserts a row');
+
+    assert_same(true, $save('', '7'), 'the instance bot is enough to save');
+    assert_same(['bot_token' => '', 'chat_id' => '7'], $saved(), 'the instance token stays off the account');
+    assert_same(true, $save('own-token', '8'), 'the account can override the bot');
+    assert_same(['bot_token' => 'own-token', 'chat_id' => '8'], $saved(), 'the personal bot is stored');
+    assert_same(true, $save('', '9'), 'clearing the token switches back to the instance bot');
+    assert_same(['bot_token' => '', 'chat_id' => '9'], $saved(), 'the previous override is gone');
+    assert_same(1, $db->querySingle('SELECT COUNT(*) FROM telegram_notifications WHERE user_id = 2'),
+        'updates reuse the same row');
 });
