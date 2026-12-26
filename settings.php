@@ -1516,7 +1516,7 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
             <?php foreach (array_merge($aiProviders, [null]) as $providerIndex => $provider):
                 $isTemplate = $provider === null;
                 $provider = $provider ?? [];
-                $providerNames = ['chatgpt' => 'ChatGPT', 'gemini' => 'Gemini', 'openrouter' => 'OpenRouter', 'ollama' => 'Local Ollama', 'openai-compatible' => 'OpenAI Compatible'];
+                $providerNames = ['chatgpt' => 'ChatGPT', 'gemini' => 'Gemini', 'openrouter' => 'OpenRouter', 'martllm' => 'MartLLM', 'ollama' => 'Local Ollama', 'openai-compatible' => 'OpenAI Compatible'];
             ?>
             <?php if ($isTemplate): ?><template id="aiProviderTemplate"><?php endif; ?>
             <div class="ai-provider" data-provider-id="<?= (int) ($provider['id'] ?? 0) ?>" data-provider-key="provider_<?= (int) ($provider['id'] ?? 0) ?>">
@@ -1532,6 +1532,7 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                                 <option value="chatgpt" <?= (isset($provider['type']) && $provider['type'] == 'chatgpt') ? 'selected' : '' ?>>ChatGPT</option>
                                 <option value="gemini" <?= (isset($provider['type']) && $provider['type'] == 'gemini') ? 'selected' : '' ?>>Gemini</option>
                                 <option value="openrouter" <?= (isset($provider['type']) && $provider['type'] == 'openrouter') ? 'selected' : '' ?>>OpenRouter</option>
+                                <option value="martllm" <?= (isset($provider['type']) && $provider['type'] == 'martllm') ? 'selected' : '' ?>>MartLLM</option>
                                 <option value="ollama" <?= (isset($provider['type']) && $provider['type'] == 'ollama') ? 'selected' : '' ?>>Local Ollama</option>
                                 <option value="openai-compatible" <?= (isset($provider['type']) && $provider['type'] == 'openai-compatible') ? 'selected' : '' ?>>OpenAI Compatible</option>
                             </select>
