@@ -185,6 +185,7 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
   $categoriesBySubscription = getCategoriesBySubscription($db, $subscriptions);
   $paidStatusFilter = isset($_GET['paidStatus']) && in_array($_GET['paidStatus'], ['paid', 'unpaid']) ? $_GET['paidStatus'] : '';
 
+  $print = [];
   foreach ($subscriptions as $subscription) {
     if ($subscription['inactive'] == 1 && isset($settings['hideDisabledSubscriptions']) && $settings['hideDisabledSubscriptions'] === 'true') {
       continue;
@@ -224,7 +225,11 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     $print[$id]['payer_user_id'] = $subscription['payer_user_id'];
     $print[$id]['payer_user_ids'] = $payersBySubscription[$id] ?? [];
     $print[$id]['price'] = floatval($subscription['price']);
-    $print[$id]['sort_price'] = getSortPrice($subscription['price'], $subscription['currency_id'], $mainCurrencyId, $cycle, $frequency, $settings, $db);
+    if ($sort === 'category_id') {
+      addCategoryMonthlyCost($categories, $subscription, $print[$id]['category_ids'], $mainCurrencyId, $db);
+    } else {
+      $print[$id]['sort_price'] = getSortPrice($subscription['price'], $subscription['currency_id'], $mainCurrencyId, $cycle, $frequency, $settings, $db);
+    }
     $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
     $print[$id]['inactive'] = $subscription['inactive'];
     $print[$id]['paid_this_cycle'] = $paidThisCycle;
@@ -295,7 +300,7 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     'total' => count($subscriptions),
     'mobile_navigation' => $mobileNavigation,
     'subscriptions' => buildSubscriptionsPayload(
-      $print ?? [],
+      $print,
       $sort,
       $categories,
       $folders,
@@ -304,7 +309,8 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
       $settings['disabledToBottom'],
       $settings['showSubscriptionProgress'],
       $currencies,
-      $lang
+      $lang,
+      $mainCurrencyId
     ),
     'folders' => buildFolderStats($db, $userId, $folders ?? [], $mainCurrencyId, $currencies, $i18n),
     'labels' => $labels,
