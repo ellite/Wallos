@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "No s'ha pogut eliminar la recomanació",
   failed_save_user: "No s'han pogut desar les dades de l'usuari",
   failed_regenerate_api_key: "No s'ha pogut regenerar la clau d'API",
+  current_password: "Contrasenya actual",
   backup_failed: "La còpia de seguretat ha fallat",
   no_file_selected: "Cap fitxer seleccionat",
   restore_failed: "La restauració ha fallat",

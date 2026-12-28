@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "추천을 삭제하지 못했습니다",
   failed_save_user: "사용자 데이터를 저장하지 못했습니다",
   failed_regenerate_api_key: "API 키를 다시 생성하지 못했습니다",
+  current_password: "현재 비밀번호",
   backup_failed: "백업에 실패했습니다",
   no_file_selected: "선택된 파일이 없습니다",
   restore_failed: "복원에 실패했습니다",
