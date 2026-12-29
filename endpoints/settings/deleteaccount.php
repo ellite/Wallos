@@ -210,6 +210,11 @@ if ($userIdToDelete == 1 || $userIdToDelete != $userId) {
     $stmt->bindValue(':id', $userIdToDelete, SQLITE3_INTEGER);
     $result = $stmt->execute();
 
+    // Delete WxPusher notifications
+    $stmt = $db->prepare('DELETE FROM wxpusher_notifications WHERE user_id = :id');
+    $stmt->bindValue(':id', $userIdToDelete, SQLITE3_INTEGER);
+    $result = $stmt->execute();
+
     // Delete push notification settings and every device subscription
     $stmt = $db->prepare('DELETE FROM push_notifications WHERE user_id = :id');
     $stmt->bindValue(':id', $userIdToDelete, SQLITE3_INTEGER);

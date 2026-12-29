@@ -65,6 +65,10 @@ Example response:
     "serverchan_notifications": {
       "enabled": 1,
       "sendkey": "********"
+    },
+    "wxpusher_notifications": {
+      "enabled": 1,
+      "spt": "********"
     }
   },
   "notes": []
@@ -209,7 +213,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $notification_settings['webhook_notifications'] = $webhook_notifications;
     }
 
-    foreach (['mattermost_notifications' => 'webhook_url', 'pushplus_notifications' => 'token', 'push_notifications' => null] as $table => $secret) {
+    foreach (['mattermost_notifications' => 'webhook_url', 'pushplus_notifications' => 'token', 'push_notifications' => null, 'wxpusher_notifications' => 'spt'] as $table => $secret) {
         $stmt = $db->prepare("SELECT * FROM $table WHERE user_id = :userId");
         $stmt->bindValue(':userId', $userId);
         $row = $stmt->execute()->fetchArray(SQLITE3_ASSOC);

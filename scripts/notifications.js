@@ -440,6 +440,16 @@ function saveNotificationsServerchanButton() {
   makeFetchCall('endpoints/notifications/saveserverchannotifications.php', data, button);
 }
 
+function wxpusherNotifications(button, test) {
+  button.disabled = true;
+  const action = test ? "test" : "save";
+  const data = {
+    enabled: document.getElementById("wxpusherenabled").checked ? 1 : 0,
+    spt: document.getElementById("wxpusherspt").value
+  };
+  return makeFetchCall("endpoints/notifications/" + action + "wxpushernotifications.php", data, button);
+}
+
 // Push notifications ---------------------------------------------------
 //
 // Unlike every other channel above, there is no host/token/key for the user

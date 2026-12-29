@@ -1,7 +1,7 @@
 <?php
 /*
 This API Endpoint accepts POST requests with a JSON body.
-- channel (query string or body): general, discord, email, gotify, mattermost, ntfy, push, pushover, pushplus, serverchan, telegram or webhook.
+- channel (query string or body): general, discord, email, gotify, mattermost, ntfy, push, pushover, pushplus, serverchan, telegram, webhook or wxpusher.
 - the other fields are the ones the settings page sends for that channel, all of them:
   general: days, period_summary_at_period_start
   discord: enabled, url, bot_username, bot_avatar
@@ -13,6 +13,7 @@ This API Endpoint accepts POST requests with a JSON body.
   pushover: enabled, user_key, token
   pushplus: enabled, token
   serverchan: enabled, sendkey
+  wxpusher: enabled, spt (Simple Push Token, leave blank to keep the saved one)
   telegram: enabled, bot_token, chat_id
   webhook: enabled, webhook_url, headers, payload, cancelation_payload, ignore_ssl
 
@@ -37,6 +38,7 @@ $handler = wallos_bridge_choice($_GET['channel'] ?? $apiBody['channel'] ?? null,
     'serverchan' => 'saveserverchannotifications.php',
     'telegram' => 'savetelegramnotifications.php',
     'webhook' => 'savewebhooknotifications.php',
+    'wxpusher' => 'savewxpushernotifications.php',
 ], 'channel');
 
 $channel = $_GET['channel'] ?? $apiBody['channel'];
