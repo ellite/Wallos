@@ -402,6 +402,9 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
         $notificationsMattermost['bot_icon_emoji'] = "";
     }
 
+    require_once __DIR__ . '/includes/wxpusher.php';
+    $notificationsWxPusher = wxpusher_settings($db, $userId);
+
     // Serverchan notifications
     $sql = "SELECT * FROM serverchan_notifications WHERE user_id = :userId LIMIT 1";
     $stmt = $db->prepare($sql);
@@ -1012,6 +1015,29 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                             onClick="testNotificationsServerchanButton()" />
                         <input type="submit" class="thin mobile-grow" value="<?= translate('save', $i18n) ?>"
                             id="saveNotificationsServerchan" onClick="saveNotificationsServerchanButton()" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="account-notifications-section">
+                <header class="account-notification-section-header" onclick="openNotificationsSettings('wxpusher');">
+                    <h3><i class="fa-solid fa-bell"></i> WxPusher</h3>
+                </header>
+                <div class="account-notification-section-settings" data-type="wxpusher">
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="wxpusherenabled" <?= !empty($notificationsWxPusher['enabled']) ? "checked" : "" ?>>
+                        <label for="wxpusherenabled" class="capitalize"><?= translate('enabled', $i18n) ?></label>
+                    </div>
+                    <div class="form-group-inline">
+                        <label for="wxpusherspt">SPT</label>
+                        <input type="password" id="wxpusherspt" autocomplete="new-password"
+                            placeholder="<?= $notificationsWxPusher ? '********' : 'SPT_…' ?>" />
+                    </div>
+                    <div class="buttons">
+                        <input type="button" class="secondary-button thin mobile-grow" value="<?= translate('test', $i18n) ?>"
+                            onclick="wxpusherNotifications(this, true)" />
+                        <input type="button" class="thin mobile-grow" value="<?= translate('save', $i18n) ?>"
+                            onclick="wxpusherNotifications(this, false)" />
                     </div>
                 </div>
             </section>

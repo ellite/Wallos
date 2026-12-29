@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../includes/http_client.php';
+require_once __DIR__ . '/../../includes/wxpusher.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
 use PHPMailer\PHPMailer\Exception;
@@ -307,7 +308,8 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
         }
     }
 
-    $notificationsEnabled = $emailNotificationsEnabled || $gotifyNotificationsEnabled || $telegramNotificationsEnabled ||
+    $wxpusher = wxpusher_settings($db, $userId);
+    $notificationsEnabled = !empty($wxpusher['enabled']) || $emailNotificationsEnabled || $gotifyNotificationsEnabled || $telegramNotificationsEnabled ||
         $webhookNotificationsEnabled || $pushoverNotificationsEnabled || $discordNotificationsEnabled || $pushplusNotificationsEnabled ||
         $mattermostNotificationsEnabled || $ntfyNotificationsEnabled || $serverchanNotificationsEnabled || $pushNotificationsEnabled;
 
@@ -1088,6 +1090,14 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         echo "Serverchan Notifications sent<br />";
                     }
                 }
+            }
+
+            // Send one personal reminder even when several household members have renewals.
+            if (!empty($wxpusher['enabled'])) {
+                $content = wxpusher_reminder($notify, $sendPeriodStartSummaryOnly, $i18n);
+                echo wxpusher_send($wxpusher['spt'], $content)
+                    ? "WxPusher notification accepted<br />"
+                    : "Error sending WxPusher notification<br />";
             }
 
             // Push notifications if enabled
