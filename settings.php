@@ -1882,6 +1882,13 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
             </div>
             <div>
                 <div class="form-group-inline">
+                    <input type="checkbox" id="convertdashboardprices" name="convertdashboardprices"
+                        onChange="setConvertDashboardPrices()" <?= !empty($settings['convert_dashboard_prices']) ? 'checked' : '' ?>>
+                    <label for="convertdashboardprices"><?= translate('convert_dashboard_prices', $i18n) ?></label>
+                </div>
+            </div>
+            <div>
+                <div class="form-group-inline">
                     <input type="checkbox" id="showoriginalprice" name="showoriginalprice"
                         onChange="setShowOriginalPrice()" <?= $settings['show_original_price'] ? 'checked' : '' ?>>
                     <label for="showoriginalprice"><?= translate('show_original_price', $i18n) ?></label>
