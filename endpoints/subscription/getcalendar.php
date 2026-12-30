@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../../includes/notify_days.php";
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/getdbkeys.php';
 require_once '../../includes/subscription_payers.php';
@@ -32,6 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $subscription = $result->fetchArray(SQLITE3_ASSOC); // Fetch the subscription details as an associative array
 
     if ($subscription) {
+        $subscription = notificationDaysPublic($subscription);
         // get payer name from household object
         $subscription['payer_user'] = payerNamesLabel(getPayersBySubscription($db, [$subscription])[$subscription['id']] ?? [], array_map(fn($m) => $m['name'] ?? '', $members));
         $subscription['category'] = payerNamesLabel(getCategoriesBySubscription($db, [$subscription])[$subscription['id']] ?? [], array_map(fn($c) => $c['name'] ?? '', $categories));

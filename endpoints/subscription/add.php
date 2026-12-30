@@ -1,4 +1,5 @@
 <?php
+require_once '../../includes/notify_days.php';
 error_reporting(E_ERROR | E_PARSE);
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
@@ -247,7 +248,19 @@ $logoUrl = validate($_POST['logo-url']);
 $logo = "";
 $logoError = "";
 $notify = isset($_POST['notifications']) ? true : false;
-$notifyDaysBefore = $_POST['notify_days_before'];
+$existingNotifyDays = null;
+if ($isEdit) {
+    $daysStmt = $db->prepare('SELECT notify_days_before FROM subscriptions WHERE id = :id AND user_id = :userId');
+    $daysStmt->bindValue(':id', $_POST['id'], SQLITE3_INTEGER);
+    $daysStmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $existingNotifyDays = $daysStmt->execute()->fetchArray(SQLITE3_ASSOC) ?: null;
+}
+try {
+    $notifyDaysBefore = notificationDaysStorage($_POST, $existingNotifyDays);
+} catch (InvalidArgumentException $e) {
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    exit;
+}
 $inactive = isset($_POST['inactive']) ? true : false;
 $cancellationDate = $_POST['cancellation_date'] ?? null;
 $replacementSubscriptionId = $_POST['replacement_subscription_id'];
@@ -423,7 +436,7 @@ if (!$isEdit) {
                         notify = :notify,
                         inactive = :inactive, 
                         url = :url, 
-                        notify_days_before = :notifyDaysBefore, 
+                        notify_days_before = :notifyDaysBefore,
                         cancellation_date = :cancellationDate, 
                         replacement_subscription_id = :replacement_subscription_id";
 
@@ -456,7 +469,7 @@ $stmt->bindParam(':folderId', $folderId, SQLITE3_INTEGER);
 $stmt->bindParam(':notify', $notify, SQLITE3_INTEGER);
 $stmt->bindParam(':inactive', $inactive, SQLITE3_INTEGER);
 $stmt->bindParam(':url', $url, SQLITE3_TEXT);
-$stmt->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_INTEGER);
+$stmt->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_TEXT);
 $stmt->bindParam(':cancellationDate', $cancellationDate, SQLITE3_TEXT);
 if ($isEdit) {
     $stmt->bindParam(':id', $id, SQLITE3_INTEGER);

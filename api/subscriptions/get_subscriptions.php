@@ -1,4 +1,5 @@
 <?php
+require_once '../../includes/notify_days.php';
 /*
 This API Endpoint accepts both POST and GET requests.
 It receives the following parameters:
@@ -15,7 +16,7 @@ It receives the following parameters:
 It returns a JSON object with the following properties:
 - success: whether the request was successful (boolean).
 - title: the title of the response (string).
-- subscriptions: an array of subscriptions.
+- subscriptions: an array of subscriptions. notify_days_before is the first sorted integer day; notify_days_list is an integer array for multiple days, null for one.
 - users: an array of all users, only present when all-user-subscription is used by user id 1.
 - notes: reserved for warning messages or additional information (array); currently always empty.
 
@@ -43,6 +44,7 @@ Example response:
             "url": "https://example.com",
             "inactive": 0,
             "notify_days_before": 1,
+            "notify_days_list": null,
             "user_id": 1,
             "cancelation_date": null,
             "cancellation_date": "",
@@ -72,7 +74,8 @@ Example response:
             "notify": 0,
             "url": "",
             "inactive": 1,
-            "notify_days_before": null,
+            "notify_days_before": -1,
+            "notify_days_list": null,
             "user_id": 2,
             "cancelation_date": null,
             "cancellation_date": "",
@@ -290,7 +293,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
     $payersBySubscription = getPayersBySubscription($db, $subscriptions);
     $categoriesBySubscription = getCategoriesBySubscription($db, $subscriptions);
     foreach ($subscriptions as $subscription) {
-        $subscriptionToReturn = $subscription;
+        $subscriptionToReturn = notificationDaysPublic($subscription);
         if (isset($_REQUEST['convert_currency']) && $_REQUEST['convert_currency'] === 'true' && $canConvertCurrency && $subscription['currency_id'] != $userCurrencyId) {
             $subscriptionToReturn['price'] = getPriceConverted($subscription['price'], $subscription['currency_id'], $db);
         } else {
@@ -312,6 +315,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         "success" => true,
         "title" => "subscriptions",
         "subscriptions" => $subscriptionsToReturn,
+        "notify_days_list_supported" => true,
         "notes" => []
     ];
 

@@ -110,7 +110,7 @@ wallos_test('API subscription actions: clone, renew, unmark paid and bulk edit, 
     assert_same(false, wallos_api_call($file, $bulk, ['api_key' => 'key-alice', 'action' => 'set_notify_days'] + $both)['success'] ?? null, 'value required');
     $response = wallos_api_call($file, $bulk, ['api_key' => 'key-alice', 'action' => 'set_notify_days', 'value' => '3'] + $both);
     assert_same(2, $response['count'] ?? null, 'both updated');
-    assert_same(2, $db->querySingle('SELECT COUNT(*) FROM subscriptions WHERE notify_days_before=3'), 'value stored');
+    assert_same(2, $db->querySingle("SELECT COUNT(*) FROM subscriptions WHERE notify_days_before='[3]'"), 'value stored');
     wallos_api_call($file, $bulk, ['api_key' => 'key-alice', 'action' => 'delete'] + $both);
     assert_same(0, $db->querySingle('SELECT COUNT(*) FROM subscriptions WHERE user_id=1'), 'bulk deleted');
 });

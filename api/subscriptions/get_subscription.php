@@ -1,4 +1,5 @@
 <?php
+require_once '../../includes/notify_days.php';
 /*
 This API Endpoint accepts both POST and GET requests.
 It receives the following parameters:
@@ -35,6 +36,7 @@ Example response:
     "url": "https://netflix.com",
     "inactive": 0,
     "notify_days_before": 2,
+    "notify_days_list": null,
     "user_id": 1,
     "cancelation_date": null,
     "cancellation_date": "",
@@ -98,6 +100,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
     $subStmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
     $subResult = $subStmt->execute();
     $subscription = $subResult->fetchArray(SQLITE3_ASSOC);
+    if ($subscription) $subscription = notificationDaysPublic($subscription);
 
     if (!$subscription) {
         echo json_encode([

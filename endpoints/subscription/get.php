@@ -1,4 +1,5 @@
 <?php
+require_once '../../includes/notify_days.php';
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/markdown.php';
 require_once '../../includes/subscription_payers.php';
@@ -39,7 +40,9 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
             $subscriptionData['notify'] = $row['notify'];
             $subscriptionData['inactive'] = $row['inactive'];
             $subscriptionData['url'] = htmlspecialchars_decode($row['url'] ?? "");
-            $subscriptionData['notify_days_before'] = $row['notify_days_before'];
+            $notificationDays = notificationDaysPublic($row);
+            $subscriptionData['notify_days_before'] = $notificationDays['notify_days_before'];
+            $subscriptionData['notify_days_list'] = $notificationDays['notify_days_list'];
             $subscriptionData['cancellation_date'] = $row['cancellation_date'];
             $subscriptionData['replacement_subscription_id'] = $row['replacement_subscription_id'];
             $subscriptionData['paid_at'] = $row['paid_at'];

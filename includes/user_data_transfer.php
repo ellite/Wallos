@@ -33,6 +33,7 @@ require_once __DIR__ . '/budget_period_calculations.php';
 require_once __DIR__ . '/subscription_payers.php';
 require_once __DIR__ . '/subscription_categories.php';
 require_once __DIR__ . '/logo_cleanup.php';
+require_once __DIR__ . '/notify_days.php';
 
 const WALLOS_DATA_FORMAT = 'wallos-user-data';
 const WALLOS_DATA_VERSION = 1;
@@ -129,6 +130,7 @@ function wallos_export_user_data($db, $userId, $logoDir, $embedImages = true)
     $links = getCategoriesBySubscription($db, $rows);
     $subscriptions = [];
     foreach ($rows as $row) {
+        $row = notificationDaysPublic($row);
         $cycle = (int) $row['cycle'];
         $subscriptions[] = [
             'id' => $row['id'],
@@ -146,6 +148,7 @@ function wallos_export_user_data($db, $userId, $logoDir, $embedImages = true)
             'inactive' => (bool) $row['inactive'],
             'notify' => (bool) $row['notify'],
             'notify_days_before' => $row['notify_days_before'],
+            'notify_days_list' => $row['notify_days_list'],
             'notes' => (string) $row['notes'],
             'url' => wallos_data_plain($row['url']),
             'payment_method_id' => isset($methodIds[$row['payment_method_id']]) ? $row['payment_method_id'] : null,
@@ -332,6 +335,14 @@ function wallos_import_user_data($db, $userId, $json, $logoDir)
         $files = wallos_import_user_files($db, $userId);
         $removed = (int) $db->querySingle('SELECT COUNT(*) FROM subscriptions WHERE user_id = ' . $userId);
         wallos_import_clear($db, $userId);
+        // Associative decoding cannot distinguish a JSON array from an object
+        // with consecutive numeric keys. Check the original JSON field type.
+        foreach ((array) (json_decode($json)->subscriptions ?? []) as $index => $subscription) {
+            if (is_object($subscription) && isset($subscription->notify_days_list)
+                && !is_array($subscription->notify_days_list)) {
+                throw new WallosImportException("subscriptions[$index].notify_days_list must be an array or null.");
+            }
+        }
         $summary = wallos_import_records($db, $userId, $data, $logoDir, $written);
         $db->exec('COMMIT');
     } catch (Throwable $error) {
@@ -513,6 +524,21 @@ function wallos_import_records($db, $userId, array $data, $logoDir, array &$writ
         $url = preg_match('/^\s*(javascript|data|vbscript|file):/i', $url) ? '' : htmlspecialchars(trim($url));
 
         $days = $subscription['notify_days_before'] ?? null;
+        // Preserve legacy integer days; null follows the existing global fallback.
+        if (!isset($subscription['notify_days_list']) && $days !== null && (!is_int($days) || $days < -1)) {
+            throw new WallosImportException("$where.notify_days_before must be an integer >= -1 or null.");
+        }
+        $days = json_encode([$days ?? -1]);
+        if (isset($subscription['notify_days_list'])) {
+            if (!is_array($subscription['notify_days_list'])) {
+                throw new WallosImportException("$where.notify_days_list must be an array or null.");
+            }
+            try {
+                $days = notificationDaysStorage(['notify_days_list' => $subscription['notify_days_list']]);
+            } catch (InvalidArgumentException $error) {
+                throw new WallosImportException("$where.notify_days_list: " . $error->getMessage());
+            }
+        }
         $textColor = $subscription['logo_text_color'] ?? null;
         $startDate = wallos_import_optional_date($subscription, 'start_date', $where);
 
@@ -531,7 +557,7 @@ function wallos_import_records($db, $userId, array $data, $logoDir, array &$writ
             'auto_renew' => $cycle !== 5 && ($subscription['auto_renew'] ?? true) ? 1 : 0,
             'inactive' => !empty($subscription['inactive']) ? 1 : 0,
             'notify' => !empty($subscription['notify']) ? 1 : 0,
-            'notify_days_before' => is_int($days) ? max(-1, min(365, $days)) : null,
+            'notify_days_before' => $days,
             'notes' => trim($notes),
             'url' => $url,
             'payment_method_id' => wallos_import_reference($subscription['payment_method_id'] ?? null, $methodMap, "$where.payment_method_id"),

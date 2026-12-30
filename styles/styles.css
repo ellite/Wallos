@@ -1881,6 +1881,39 @@ select {
   background-position: left 15px center;
 }
 
+/* Keep notification summaries within their share of the cancellation row. */
+#notify-days-cancellation-group > .inline > div {
+  min-width: 0;
+}
+
+#notify_days_select,
+#notify_days_select .multi-select-toggle,
+#notify-days-cancellation-group .date-wrapper,
+#notify-days-cancellation-group #cancellation_date {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#notify_days_select .multi-select-label {
+  text-overflow: clip;
+}
+
+#notify_days_select .multi-select-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#notify_days_select .notify-days-group {
+  margin-top: 4px;
+  padding: 8px 11px 4px;
+  border-top: 1px solid var(--input-border-color);
+  border-radius: 0;
+  font-size: 0.85em;
+  font-weight: 600;
+  cursor: default;
+  background: transparent;
+}
+
 .date-wrapper {
   display: flex;
   flex-grow: 0;
