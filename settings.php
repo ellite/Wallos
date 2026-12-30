@@ -1363,6 +1363,8 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
 
     <?php
     $apiKey = "";
+    // A keyless provider can be saved without an api_key, so the row decides this, not the key.
+    $hasCurrencyProvider = false;
     $sql = "SELECT api_key, provider FROM fixer WHERE user_id = :userId";
     $stmt = $db->prepare($sql);
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
@@ -1372,6 +1374,7 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
         if ($row) {
             $apiKey = $row['api_key'];
             $provider = $row['provider'];
+            $hasCurrencyProvider = true;
         } else {
             $provider = 0;
         }
@@ -1874,7 +1877,7 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                         <?php
                         if ($settings['convert_currency'])
                             echo ' checked';
-                        if ($apiKey == "")
+                        if (!$hasCurrencyProvider)
                             echo ' disabled';
                         ?>>
                     <label for="convertcurrency"><?= translate('convert_prices', $i18n) ?></label>
