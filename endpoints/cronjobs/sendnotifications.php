@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/notify_days.php';
 require_once __DIR__ . '/../../includes/http_client.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
@@ -398,19 +399,11 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
         $notifyOtherPayers = [];
         $i = 0;
         while ($rowSubscription = $resultSubscriptions->fetchArray(SQLITE3_ASSOC)) {
-            if ($rowSubscription['notify_days_before'] !== -1) {
-                $daysToCompare = $rowSubscription['notify_days_before'];
-            } else {
-                $daysToCompare = $days;
-            }
+            $daysToCompare = notificationDaysEffective($rowSubscription, (int) $days);
             $nextPaymentDate = new DateTime($rowSubscription['next_payment']);
+            $difference = notificationDaysUntil($currentDate, $rowSubscription['next_payment']);
 
-            $difference = $currentDate->diff($nextPaymentDate)->days;
-            if ($nextPaymentDate > $currentDate) {
-                $difference += 1;
-            }
-
-            if ($difference === $daysToCompare && $nextPaymentDate->format('Y-m-d') >= $currentDate->format('Y-m-d')) {
+            if ($difference >= 0 && in_array($difference, $daysToCompare, true)) {
                 $allPayerIds = getPayersBySubscription($db, [$rowSubscription])[$rowSubscription['id']] ?? [];
                 echo "Subscription: " . $rowSubscription['name'] . "<br />";
                 echo "Next payment date: " . $nextPaymentDate->format('Y-m-d') . "<br />";
@@ -425,7 +418,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                     'category' => payerNamesLabel(getCategoriesBySubscription($db, [$rowSubscription])[$rowSubscription['id']] ?? [], array_map(fn($category) => $category['name'], $categories)) ?: $categories[$rowSubscription['category_id']]['name'],
                     'payer' => payerNamesLabel($allPayerIds, array_map(fn($member) => $member['name'], $household)) ?: $household[$rowSubscription['payer_user_id']]['name'],
                     'date' => $rowSubscription['next_payment'],
-                    'days' => $daysToCompare,
+                    'days' => $difference,
                     'url' => $rowSubscription['url'],
                     'notes' => $rowSubscription['notes'],
                 ];
@@ -982,7 +975,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         foreach ($perUser as $subscription) {
                             // Ensure the payload is reset for each subscription
                             $payload = $webhook['payload'];
-                            $payload = str_replace("{{days_until}}", $days, $payload);
+                            $payload = str_replace("{{days_until}}", $subscription['days'], $payload);
                             $payload = str_replace("{{subscription_name}}", $subscription['name'], $payload);
                             $payload = str_replace("{{subscription_price}}", $subscription['formatted_price'], $payload);
                             $payload = str_replace("{{subscription_currency}}", $subscription['currency'], $payload);

@@ -644,19 +644,25 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
     <div class="form-group" id="notify-days-cancellation-group">
       <div class="inline">
         <div class="split66 mobile-split-50">
-          <label for="notify_days_before"><?= translate('notify_me', $i18n) ?></label>
-          <select id="notify_days_before" name="notify_days_before" disabled>
-            <option value="-1"><?= translate('default_value_from_settings', $i18n) ?></option>
-            <option value="0"><?= translate('on_due_date', $i18n) ?></option>
-            <option value="1">1 <?= translate('day_before', $i18n) ?></option>
+          <label for="notify_days_toggle"><?= translate('notify_me', $i18n) ?></label>
+          <div class="multi-select" id="notify_days_select" data-default-label="<?= htmlSafe(translate('notify_days_default_short', $i18n)) ?>" data-locale="<?= htmlSafe(str_replace('_', '-', $lang ?? 'en')) ?>" data-selected-label="<?= htmlSafe(translate('notify_days_selected', $i18n)) ?>" data-other-label="<?= htmlSafe(translate('notify_days_other', $i18n)) ?>" data-count-label="<?= htmlSafe(translate('notify_days_count', $i18n)) ?>">
+            <button type="button" class="multi-select-toggle" id="notify_days_toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="notify_days_options" disabled>
+              <span class="multi-select-label"></span>
+            </button>
+            <ul class="multi-select-options" id="notify_days_options" role="listbox" aria-multiselectable="true" hidden>
+            <li role="option" data-value="-1" data-none aria-selected="true"><span class="multi-select-check"></span><span class="multi-select-name"><?= translate('default_value_from_settings', $i18n) ?></span></li>
+            <li role="option" data-value="0" aria-selected="false"><span class="multi-select-check"></span><span class="multi-select-name"><?= translate('on_due_date', $i18n) ?></span></li>
+            <li role="option" data-value="1" aria-selected="false"><span class="multi-select-check"></span><span class="multi-select-name">1 <?= translate('day_before', $i18n) ?></span></li>
             <?php
             for ($i = 2; $i <= 180; $i++) {
               ?>
-              <option value="<?= $i ?>"><?= $i ?>   <?= translate('days_before', $i18n) ?></option>
+              <li role="option" data-value="<?= $i ?>" aria-selected="false"><span class="multi-select-check"></span><span class="multi-select-name"><?= $i ?>   <?= translate('days_before', $i18n) ?></span></li>
               <?php
             }
             ?>
-          </select>
+            </ul>
+            <input type="hidden" id="notify_days_before" name="notify_days_list" value="-1">
+          </div>
         </div>
         <div class="split33 mobile-split-50">
           <label for="cancellation_date"><?= translate('cancellation_notification', $i18n) ?></label>

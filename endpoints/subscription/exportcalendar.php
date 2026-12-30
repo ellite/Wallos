@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../../includes/notify_days.php";
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
 require_once '../../includes/getdbkeys.php';
@@ -30,6 +31,7 @@ if ($subscription) {
     $subscription['category'] = payerNamesLabel(getCategoriesBySubscription($db, [$subscription])[$subscription['id']] ?? [], array_map(fn($c) => $c['name'] ?? '', $categories));
     $subscription['payment_method'] = $payment_methods[$subscription['payment_method_id']]['name'];
     $subscription['currency'] = $currencies[$subscription['currency_id']]['symbol'];
+    $subscription = notificationDaysPublic($subscription);
     $subscription['trigger'] = $subscription['notify_days_before'] ? $subscription['notify_days_before'] : 1;
     $subscription['price'] = number_format($subscription['price'], 2);
 

@@ -47,7 +47,7 @@ function wallos_clone_subscription($db, $userId, $subscriptionId)
     $cloneStmt->bindValue(':notify', $subscriptionToClone['notify'], SQLITE3_INTEGER);
     $cloneStmt->bindValue(':url', $subscriptionToClone['url'], SQLITE3_TEXT);
     $cloneStmt->bindValue(':inactive', $subscriptionToClone['inactive'], SQLITE3_INTEGER);
-    $cloneStmt->bindValue(':notify_days_before', $subscriptionToClone['notify_days_before'], SQLITE3_INTEGER);
+    $cloneStmt->bindValue(':notify_days_before', $subscriptionToClone['notify_days_before'], SQLITE3_TEXT);
     $cloneStmt->bindValue(':user_id', $userId, SQLITE3_INTEGER);
     $cloneStmt->bindValue(':anchor_date', $subscriptionToClone['anchor_date'], SQLITE3_TEXT);
     $cloneStmt->bindValue(':cancellation_date', $subscriptionToClone['cancellation_date'], SQLITE3_TEXT);
@@ -95,6 +95,10 @@ function wallos_renew_subscription($db, $userId, $subscriptionId)
 function wallos_bulk_edit_subscriptions($db, $userId, $ids, $action, $value, $logoDir)
 {
     $ids = array_values(array_unique(array_filter(array_map('intval', (array) $ids))));
+    if ($action === 'set_notify_days' &&
+        (!(is_int($value) || (is_string($value) && preg_match('/^(?:-1|0|[1-9][0-9]*)$/D', $value))) || $value < -1 || $value > 180)) {
+        return false;
+    }
     $value = $value !== null ? (int) $value : null;
 
     if (empty($ids)) {
@@ -138,7 +142,7 @@ function wallos_bulk_edit_subscriptions($db, $userId, $ids, $action, $value, $lo
     if (isset($updates[$action])) {
         $stmt = $db->prepare("UPDATE subscriptions SET " . $updates[$action] . " WHERE id IN ($idList) AND user_id = :userId");
         if (strpos($updates[$action], ':value') !== false) {
-            $stmt->bindValue(':value', $value, SQLITE3_INTEGER);
+            $stmt->bindValue(':value', $action === 'set_notify_days' ? json_encode([$value]) : $value, $action === 'set_notify_days' ? SQLITE3_TEXT : SQLITE3_INTEGER);
         }
         $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
         if (!$stmt->execute()) {

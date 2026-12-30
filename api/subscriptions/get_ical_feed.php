@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../../includes/notify_days.php";
 /*
 This API Endpoint accepts both POST and GET requests.
 It receives the following parameters:
@@ -175,6 +176,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $subscription['category'] = $subscription['category_name'];
         $subscription['payment_method'] = $subscription['payment_method_name'];
         $subscription['currency'] = isset($currencies[$subscription['currency_id']]) ? $currencies[$subscription['currency_id']]['symbol'] : '';
+        $subscription = notificationDaysPublic($subscription);
         $subscription['trigger'] = ($subscription['notify_days_before'] == -1) ? $globalNotificationDays : ($subscription['notify_days_before'] ?: 1);
         $subscription['price'] = number_format($subscription['price'], 2);
 

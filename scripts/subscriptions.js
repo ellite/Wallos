@@ -9,11 +9,11 @@ function toggleSortOptions() {
 
 function toggleNotificationDays() {
   const notifyCheckbox = document.querySelector("#notifications");
-  const notifyDaysBefore = document.querySelector("#notify_days_before");
-  notifyDaysBefore.disabled = !notifyCheckbox.checked;
+  document.querySelector("#notify_days_toggle").disabled = !notifyCheckbox.checked;
+  if (!notifyCheckbox.checked) closeMultiSelect("notify_days_select");
 }
 
-// Multi-select used by the "Paid by" and "Category" fields. The hidden input
+// Multi-select used by the "Paid by", "Category" and notification day fields. The hidden input
 // carries the selected ids as a comma separated list, first one being the
 // primary one. At least one option always stays selected.
 function multiSelectElements(wrapperId) {
@@ -35,6 +35,11 @@ function setMultiSelection(wrapperId, ids) {
   const { wrapper, list, input } = multiSelectElements(wrapperId);
   const options = list.querySelectorAll("li[role='option']");
   let wanted = ids.map(String).filter(id => list.querySelector(`li[data-value="${id}"]`));
+  // Keep a legacy single day in the input without selecting Default. A new
+  // choice goes through the normal option filter and replaces the legacy day.
+  if (wrapperId === "notify_days_select" && ids.length === 1 && Number(ids[0]) > 180) {
+    wanted = [String(Number(ids[0]))];
+  }
   // The "none" option, where a list has one, never goes with another.
   const none = list.querySelector("li[data-none]");
   if (none && wanted.length > 1) {
@@ -43,12 +48,81 @@ function setMultiSelection(wrapperId, ids) {
   if (wanted.length === 0 && options.length > 0) {
     wanted.push((none || options[0]).dataset.value);
   }
+  if (wrapperId === "notify_days_select") wanted = [...new Set(wanted)].sort((a, b) => Number(a) - Number(b));
   options.forEach(option => {
     option.setAttribute("aria-selected", wanted.includes(option.dataset.value) ? "true" : "false");
   });
   input.value = wanted.join(",");
+  if (wrapperId === "notify_days_select") return refreshNotifyDaysSummary();
   const names = wanted.map(id => list.querySelector(`li[data-value="${id}"] .multi-select-name`).textContent.trim());
-  wrapper.querySelector(".multi-select-label").textContent = names.length > 0 ? names.join(", ") : wrapper.dataset.placeholder;
+  const summary = names.length > 0 ? names.join(", ") : wrapper.dataset.placeholder;
+  wrapper.querySelector(".multi-select-label").textContent = summary;
+}
+
+function setNotifyDaysFormData(formData) {
+  const days = getMultiSelection("notify_days_select").map(Number);
+  // The server preserves an existing legacy value only when the field is absent.
+  if (days.length === 1 && days[0] > 180) formData.delete("notify_days_list");
+  else formData.set("notify_days_list", JSON.stringify(days));
+}
+
+// Only the notification field compacts its summary; measure the rendered label's
+// own width so button padding, the arrow, fonts and sibling sizing are accounted for.
+function refreshNotifyDaysSummary() {
+  const { wrapper, toggle, list } = multiSelectElements("notify_days_select");
+  const label = wrapper.querySelector(".multi-select-label");
+  const names = getMultiSelection("notify_days_select").map(id => {
+    // Reuse the localized plural label for days beyond the picker range.
+    const optionId = Number(id) > 180 ? "180" : id;
+    const name = list.querySelector(`li[data-value="${optionId}"] .multi-select-name`).textContent.trim();
+    return optionId === id ? name : name.replace("180", id);
+  });
+  const full = names.join(", ");
+  toggle.title = full;
+  toggle.setAttribute("aria-label", full);
+  label.textContent = full;
+  if (!label.clientWidth || label.scrollWidth <= label.clientWidth) return;
+  if (names.length === 1) {
+    const id = getMultiSelection("notify_days_select")[0];
+    if (String(id) === "-1") label.textContent = wrapper.dataset.defaultLabel || "Default";
+    else if (Number(id) > 0) label.textContent = new Intl.NumberFormat(wrapper.dataset.locale?.split("-")[0] || undefined, { style: "unit", unit: "day", unitDisplay: "short" }).format(Number(id));
+    return;
+  }
+  let low = 1, high = names.length - 1, best = "";
+  while (low <= high) {
+    const shown = Math.floor((low + high) / 2);
+    label.textContent = `${names.slice(0, shown).join(", ")} +${names.length - shown}`;
+    if (label.scrollWidth <= label.clientWidth) {
+      best = label.textContent;
+      low = shown + 1;
+    } else high = shown - 1;
+  }
+  label.textContent = best || (wrapper.dataset.countLabel || "{n} selected").replace("{n}", names.length);
+  if (label.scrollWidth > label.clientWidth) label.textContent = `✓ ${names.length}`;
+}
+
+// Snapshot the order and headings on opening, never while an option is toggled.
+function arrangeNotifyDaysOptions() {
+  const { wrapper, list } = multiSelectElements("notify_days_select");
+  list.querySelectorAll(".notify-days-group").forEach(heading => heading.remove());
+  const options = Array.from(list.querySelectorAll("li[role='option']"));
+  const days = options.filter(option => option.dataset.value !== "-1")
+    .sort((a, b) => Number(a.dataset.value) - Number(b.dataset.value));
+  const selected = days.filter(option => option.getAttribute("aria-selected") === "true");
+  const remaining = days.filter(option => option.getAttribute("aria-selected") !== "true");
+  const heading = text => {
+    const row = document.createElement("li");
+    row.className = "notify-days-group";
+    row.setAttribute("role", "presentation");
+    row.textContent = text;
+    list.appendChild(row);
+  };
+  const defaultOption = options.find(option => option.dataset.value === "-1");
+  if (defaultOption) list.appendChild(defaultOption);
+  if (selected.length) heading((wrapper.dataset.selectedLabel || "Selected ({n})").replace("{n}", selected.length));
+  selected.forEach(option => list.appendChild(option));
+  if (selected.length && remaining.length) heading(wrapper.dataset.otherLabel || "Other options");
+  remaining.forEach(option => list.appendChild(option));
 }
 
 function toggleMultiOption(wrapperId, option) {
@@ -76,18 +150,25 @@ function closeMultiSelect(wrapperId) {
 
 function openMultiSelect(wrapperId) {
   const { wrapper, toggle, list } = multiSelectElements(wrapperId);
+  if (toggle.disabled) return;
+  if (wrapperId === "notify_days_select") {
+    if (wrapper.classList.contains("is-open")) return;
+    arrangeNotifyDaysOptions();
+    refreshNotifyDaysSummary();
+  }
   wrapper.classList.add("is-open");
   list.hidden = false;
   toggle.setAttribute("aria-expanded", "true");
-  const first = list.querySelector("li[aria-selected='true']") || list.querySelector("li");
-  if (first) {
-    first.focus();
-  }
+  const first = wrapperId === "notify_days_select" ? list.querySelector("li[role='option']")
+    : list.querySelector("li[aria-selected='true']") || list.querySelector("li");
+  if (first) first.focus();
+  if (wrapperId === "notify_days_select") list.scrollTop = 0;
 }
 
 function initMultiSelect(wrapperId) {
   const { wrapper, toggle, list } = multiSelectElements(wrapperId);
-  list.querySelectorAll("li").forEach(option => option.tabIndex = -1);
+  const optionSelector = wrapperId === "notify_days_select" ? "li[role='option']" : "li";
+  list.querySelectorAll(optionSelector).forEach(option => option.tabIndex = -1);
 
   toggle.addEventListener("click", () => {
     wrapper.classList.contains("is-open") ? closeMultiSelect(wrapperId) : openMultiSelect(wrapperId);
@@ -109,7 +190,7 @@ function initMultiSelect(wrapperId) {
   });
 
   list.addEventListener("keydown", event => {
-    const options = Array.from(list.querySelectorAll("li"));
+    const options = Array.from(list.querySelectorAll(optionSelector));
     const index = options.indexOf(document.activeElement);
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -127,7 +208,7 @@ function initMultiSelect(wrapperId) {
         event.stopPropagation();
       }
       closeMultiSelect(wrapperId);
-      toggle.focus();
+      if (event.key === "Escape" || wrapperId !== "notify_days_select") toggle.focus();
     }
   });
 
@@ -138,9 +219,20 @@ function initMultiSelect(wrapperId) {
   });
 
   setMultiSelection(wrapperId, getMultiSelection(wrapperId));
+  if (wrapperId === "notify_days_select") {
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(refreshNotifyDaysSummary);
+      observer.observe(wrapper.querySelector(".multi-select-label"));
+    }
+    window.addEventListener("resize", refreshNotifyDaysSummary);
+    if (document.fonts) {
+      document.fonts.ready.then(refreshNotifyDaysSummary);
+      document.fonts.addEventListener("loadingdone", refreshNotifyDaysSummary);
+    }
+  }
 }
 
-const multiSelectIds = ["payer_user_select", "category_select"];
+const multiSelectIds = ["payer_user_select", "category_select", "notify_days_select"];
 
 function initMultiSelects() {
   multiSelectIds.forEach(id => {
@@ -168,8 +260,7 @@ function resetForm() {
   autoRenew.checked = true;
   const startDate = document.querySelector("#start_date");
   startDate.value = new Date().toISOString().split('T')[0];
-  const notifyDaysBefore = document.querySelector("#notify_days_before");
-  notifyDaysBefore.disabled = true;
+  document.querySelector("#notify_days_toggle").disabled = true;
   const replacementSubscriptionIdSelect = document.querySelector("#replacement_subscription_id");
   excludeFromReplacements(null);
   replacementSubscriptionIdSelect.value = "0";
@@ -261,11 +352,8 @@ function fillEditFormFields(subscription) {
     notifications.checked = subscription.notify;
   }
 
-  const notifyDaysBefore = document.querySelector("#notify_days_before");
-  notifyDaysBefore.value = subscription.notify_days_before ?? 0;
-  if (subscription.notify === 1) {
-    notifyDaysBefore.disabled = false;
-  }
+  setMultiSelection("notify_days_select", subscription.notify_days_list ?? [subscription.notify_days_before ?? -1]);
+  toggleNotificationDays();
 
   const replacementSubscriptionIdSelect = document.querySelector("#replacement_subscription_id");
   excludeFromReplacements(subscription.id);
@@ -1022,11 +1110,10 @@ document.addEventListener('DOMContentLoaded', function () {
       if (freq) freq.value = 1;
       const cancellationDate = document.querySelector("#cancellation_date");
       if (cancellationDate) cancellationDate.value = "";
-      const notifyDays = document.querySelector("#notify_days_before");
-      if (notifyDays) notifyDays.value = -1;
     }
 
     const formData = new FormData(subscriptionForm);
+    setNotifyDaysFormData(formData);
 
     const fileInput = document.querySelector("#logo");
     const file = fileInput.files[0];

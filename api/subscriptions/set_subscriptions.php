@@ -1,4 +1,5 @@
 <?php
+require_once '../../includes/notify_days.php';
 /*
 This API Endpoint accepts POST requests only.
 It receives the following parameters:
@@ -27,7 +28,11 @@ For 'add' and 'edit' actions (all optional for 'edit'):
 - logo: direct image file upload for the logo.
 - remove_logo: for 'edit', 1 to leave the subscription without a logo (ignored when a new one is sent).
 - notify / notifications: whether to send payment notifications (1 or 0).
-- notify_days_before: how many days before to send notification (integer).
+- notify_days_before: integer -1 (global default) or 0..180; explicitly clears multiselect.
+- notify_days_list: JSON array of unique integers 0..180, or [-1] alone; overrides the scalar.
+  Null is treated as absent. Omitting both fields on edit preserves the selection.
+  Storage uses one JSON TEXT column; API/Web/MCP responses retain the scalar and optional array.
+  Omit both notification day parameters on edit to preserve the current selection.
 - inactive: whether the subscription is inactive (1 or 0).
 - cancellation_date: the cancellation date (YYYY-MM-DD).
 - replacement_subscription_id: the ID of the replacement subscription (integer).
@@ -374,7 +379,12 @@ switch ($action) {
         
         $notify = $_POST['notify'] ?? $_POST['notifications'] ?? '0';
         $notify = ($notify === '1' || $notify === 1) ? 1 : 0;
-        $notifyDaysBefore = isset($_POST['notify_days_before']) ? ($_POST['notify_days_before'] === '' ? null : intval($_POST['notify_days_before'])) : null;
+        try {
+            $notifyDaysBefore = notificationDaysStorage($_POST);
+        } catch (InvalidArgumentException $e) {
+            echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+            exit;
+        }
         
         $inactive = $_POST['inactive'] ?? '0';
         $inactive = ($inactive === '1' || $inactive === 1) ? 1 : 0;
@@ -573,7 +583,7 @@ switch ($action) {
         $stmtInsert->bindParam(':notify', $notify, SQLITE3_INTEGER);
         $stmtInsert->bindParam(':inactive', $inactive, SQLITE3_INTEGER);
         $stmtInsert->bindParam(':url', $url, SQLITE3_TEXT);
-        $stmtInsert->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_INTEGER);
+        $stmtInsert->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_TEXT);
         $stmtInsert->bindParam(':userId', $userId, SQLITE3_INTEGER);
         $stmtInsert->bindParam(':cancellationDate', $cancellationDate, SQLITE3_TEXT);
         $stmtInsert->bindParam(':replacement_subscription_id', $replacementSubscriptionId, SQLITE3_INTEGER);
@@ -696,9 +706,11 @@ switch ($action) {
             $notify = ($valNotify === '1' || $valNotify === 1) ? 1 : 0;
         }
 
-        $notifyDaysBefore = $subscription['notify_days_before'];
-        if (isset($_POST['notify_days_before'])) {
-            $notifyDaysBefore = $_POST['notify_days_before'] === '' ? null : intval($_POST['notify_days_before']);
+        try {
+            $notifyDaysBefore = notificationDaysStorage($_POST, $subscription);
+        } catch (InvalidArgumentException $e) {
+            echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+            exit;
         }
 
         $inactive = $subscription['inactive'];
@@ -921,7 +933,7 @@ switch ($action) {
         $stmtUpdate->bindParam(':notify', $notify, SQLITE3_INTEGER);
         $stmtUpdate->bindParam(':inactive', $inactive, SQLITE3_INTEGER);
         $stmtUpdate->bindParam(':url', $url, SQLITE3_TEXT);
-        $stmtUpdate->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_INTEGER);
+        $stmtUpdate->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_TEXT);
         $stmtUpdate->bindParam(':cancellationDate', $cancellationDate, SQLITE3_TEXT);
         $stmtUpdate->bindParam(':replacement_subscription_id', $replacementSubscriptionId, SQLITE3_INTEGER);
         $stmtUpdate->bindParam(':folderId', $folderId, SQLITE3_INTEGER);

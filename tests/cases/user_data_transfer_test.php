@@ -79,6 +79,73 @@ wallos_test('data export replaces another account\'s data, with new ids, and imp
     assert_same(1, count(glob($dirs['target'] . '/*.png')), 'the previous copy of the logo is removed');
 });
 
+wallos_test('notification day lists survive JSON export and import', function () {
+    [$db, $dirs] = wallos_transfer_fixture();
+    $db->exec("UPDATE subscriptions SET notify_days_before = '[0,3,7]' WHERE id = 500");
+    $data = wallos_export_user_data($db, 1, $dirs['source']);
+    assert_same([0, 3, 7], $data['subscriptions'][0]['notify_days_list'] ?? null, 'export is an array');
+    assert_true(array_key_exists('notify_days_list', $data['subscriptions'][1]), 'legacy row exports the field');
+    assert_same(null, $data['subscriptions'][1]['notify_days_list'], 'legacy row exports null');
+
+    wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
+    $row = $db->querySingle("SELECT notify_days_before FROM subscriptions WHERE user_id = 2 AND name LIKE 'Netflix%'", true);
+    assert_same('[0,3,7]', $row['notify_days_before'], 'canonical storage');
+    $copy = wallos_export_user_data($db, 2, $dirs['target']);
+    assert_same([0, 3, 7], $copy['subscriptions'][0]['notify_days_list'], 'list round-trips');
+
+    $data['subscriptions'][0]['notify_days_list'] = [7, 0, 3];
+    wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
+    assert_same('[0,3,7]', $db->querySingle("SELECT notify_days_before FROM subscriptions WHERE user_id = 2 AND name LIKE 'Netflix%'"), 'list normalized');
+});
+
+wallos_test('notification imports preserve legacy scalars and normalize single day lists', function () {
+    [$db, $dirs] = wallos_transfer_fixture();
+    $base = wallos_export_user_data($db, 1, $dirs['source']);
+    foreach ([null, -1, 0, 7, 365] as $days) {
+        foreach (['missing', 'null'] as $field) {
+            $data = $base;
+            $data['subscriptions'][0]['notify_days_before'] = $days;
+            unset($data['subscriptions'][0]['notify_days_list']);
+            if ($field === 'null') {
+                $data['subscriptions'][0]['notify_days_list'] = null;
+            }
+            wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
+            $row = $db->querySingle("SELECT notify_days_before FROM subscriptions WHERE user_id = 2 AND name LIKE 'Netflix%'", true);
+            assert_same(json_encode([$days ?? -1]), $row['notify_days_before'], "legacy scalar preserved: $field");
+        }
+    }
+    foreach ([-1, 0, 7, 180] as $day) {
+        $data = $base;
+        $data['subscriptions'][0]['notify_days_list'] = [$day];
+        wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
+        $row = $db->querySingle("SELECT notify_days_before FROM subscriptions WHERE user_id = 2 AND name LIKE 'Netflix%'", true);
+        assert_same(json_encode([$day]), $row['notify_days_before'], 'single list stored as JSON');
+    }
+});
+
+wallos_test('invalid notification lists roll back account replacement and written images', function () {
+    [$db, $dirs] = wallos_transfer_fixture();
+    $db->exec("UPDATE subscriptions SET notify_days_before = '[0,3,7]' WHERE id = 500");
+    $good = wallos_export_user_data($db, 1, $dirs['source']);
+    wallos_import_user_data($db, 2, json_encode($good), $dirs['target']);
+    $before = wallos_export_user_data($db, 2, $dirs['target']);
+    $files = glob($dirs['target'] . '/*');
+    foreach (['[0,3,7]', '', false, 0, [], [0, 0], [-1, 3], [-2], [181], ['3'], [3.5], [null], (object) ['day' => 3], (object) [0, 3]] as $invalid) {
+        $data = $good;
+        // Invalid array contents fail after the first subscription and image are inserted.
+        $data['subscriptions'][1]['notify_days_list'] = $invalid;
+        try {
+            wallos_import_user_data($db, 2, json_encode($data), $dirs['target']);
+            assert_true(false, 'invalid notification list accepted');
+        } catch (WallosImportException $error) {
+            assert_contains('notify_days_list', $error->getMessage(), 'field identified');
+        }
+        // Compare the full serialized export: the images map is a new object on each read.
+        assert_same(json_encode($before, JSON_THROW_ON_ERROR), json_encode(wallos_export_user_data($db, 2, $dirs['target']), JSON_THROW_ON_ERROR), 'account fully restored');
+        assert_same($files, glob($dirs['target'] . '/*'), 'new images removed and old image preserved');
+    }
+});
+
 wallos_test('an import takes the file\'s main currency and its rates', function () {
     [$db, $dirs] = wallos_transfer_fixture();
     $data = ['format' => 'wallos-user-data', 'version' => 1, 'main_currency' => 2, 'currencies' => [
