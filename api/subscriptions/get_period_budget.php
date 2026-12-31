@@ -127,7 +127,8 @@ $amountNeededFullPeriod = computeAmountNeededInPeriod(
     $activePeriod['start'],
     $activePeriod['end'],
     $db,
-    $userId
+    $userId,
+    false
 );
 
 $amountRemaining = max(0, $periodBudget - $amountNeededFromReference);

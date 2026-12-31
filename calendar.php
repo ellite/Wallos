@@ -3,6 +3,7 @@ require_once 'includes/header.php';
 require_once 'includes/currency_rates.php';
 require_once 'includes/ical_token.php';
 require_once 'includes/html_text.php';
+require_once 'includes/budget_period_calculations.php';
 
 // The export URL carries a calendar-only token, not the API key: the feed is
 // read-only, while the API key also authenticates every write endpoint.
@@ -289,7 +290,7 @@ if ($weekStartsSunday) {
         $convertedPrice = getPriceConverted($subscription['price'], $subscription['currency_id'], $db, $userId);
         $totalCostThisMonth += $convertedPrice;
         $paidSubscriptionIds[$subscription['id']] = true;
-        if ($occurrence->getTimestamp() >= $today) {
+        if (isPaymentStillDue($subscription, $occurrence, new DateTime('today'))) {
           $amountDueThisMonth += $convertedPrice;
         }
       }

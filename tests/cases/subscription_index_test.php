@@ -167,8 +167,8 @@ wallos_test('the dashboard renewal total stops on the last day of the calendar m
         ['price' => 100.0, 'cycle' => 5] + $subscription,
     ];
 
-    assert_equals(27.0, get_calendar_month_renewal_total($subscriptions, $today, $db, 1),
-        'the forecast counts 10 + 5 + 10 + 2 in the account currency regardless of the pay-period end');
+    assert_equals(127.0, get_calendar_month_renewal_total($subscriptions, $today, $db, 1),
+        'the forecast counts 10 + 5 + 10 + 2 and the one-time 100, in the account currency');
     assert_equals(0.0, get_calendar_month_renewal_total([], $today, $db, 1),
         'a month without upcoming renewals has a zero total');
 
