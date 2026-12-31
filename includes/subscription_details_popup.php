@@ -6,6 +6,7 @@
   Runs no queries of its own — on some pages $db is already closed here.
 */
 require_once __DIR__ . '/getdbkeys.php';
+require_once __DIR__ . '/html_text.php';
 ?>
 
 <div class="details-backdrop" id="details-backdrop" onClick="closeSubscriptionDetails()"></div>
@@ -126,21 +127,21 @@ $detailsLookups = [
   ],
 ];
 foreach ($categories as $categoryId => $category) {
-  $detailsLookups['categories']->{$categoryId} = $category['name'];
+  $detailsLookups['categories']->{$categoryId} = htmlToText($category['name']);
 }
 foreach ($folders as $folderId => $folder) {
   $detailsLookups['folders']->{$folderId} = [
-    'name' => $folder['name'],
+    'name' => htmlToText($folder['name']),
     'color' => $folder['color'],
   ];
 }
 foreach ($members as $memberId => $member) {
-  $detailsLookups['members']->{$memberId} = $member['name'];
+  $detailsLookups['members']->{$memberId} = htmlToText($member['name']);
 }
 foreach ($payment_methods as $paymentMethodId => $paymentMethod) {
   $paymentIconFolder = (strpos($paymentMethod['icon'], 'images/uploads/icons/') !== false) ? "" : "images/uploads/logos/";
   $detailsLookups['paymentMethods']->{$paymentMethodId} = [
-    'name' => $paymentMethod['name'],
+    'name' => htmlToText($paymentMethod['name']),
     'icon' => $paymentIconFolder . $paymentMethod['icon'],
   ];
 }
@@ -151,7 +152,7 @@ foreach ($currencies as $currencyId => $currency) {
   ];
 }
 foreach ($subscriptions as $detailsSubscription) {
-  $detailsLookups['subscriptionNames']->{$detailsSubscription['id']} = $detailsSubscription['name'];
+  $detailsLookups['subscriptionNames']->{$detailsSubscription['id']} = htmlToText($detailsSubscription['name']);
 }
 ?>
 <script>
