@@ -49,6 +49,19 @@ function getPriceConverted($price, $currency, $database)
 }
 
 /**
+ * Returns the price shown on a subscription row, converting recurring cycles to
+ * a monthly figure when the monthly-price setting is on while leaving one-time
+ * purchases (cycle 5) at their actual price (#1371).
+ */
+function getDisplayPrice($price, $cycle, $frequency, $settings)
+{
+    if (isset($settings['showMonthlyPrice']) && $settings['showMonthlyPrice'] === 'true' && (int) $cycle !== 5) {
+        return getPricePerMonth($cycle, $frequency, $price);
+    }
+    return $price;
+}
+
+/**
  * The value a subscription is ranked by when the list is sorted by price: its
  * price in the main currency, so AED 71.00 does not outrank GBP 55.00 just
  * because 71 > 55 (#861). Follows the monthly-price display setting, so the
@@ -60,7 +73,7 @@ function getSortPrice($rawPrice, $currencyId, $mainCurrencyId, $cycle, $frequenc
     if ($currencyId != $mainCurrencyId) {
         $price = floatval(getPriceConverted($price, $currencyId, $database));
     }
-    if (isset($settings['showMonthlyPrice']) && $settings['showMonthlyPrice'] === 'true') {
+    if (isset($settings['showMonthlyPrice']) && $settings['showMonthlyPrice'] === 'true' && (int) $cycle !== 5) {
         $price = getPricePerMonth($cycle, $frequency, $price);
     }
     return $price;

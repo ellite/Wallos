@@ -363,9 +363,7 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
         $print[$id]['price'] = getPriceConverted($print[$id]['price'], $currencyId, $db);
         $print[$id]['currency_code'] = $currencies[$mainCurrencyId]['code'];
       }
-      if (isset($settings['showMonthlyPrice']) && $settings['showMonthlyPrice'] === 'true') {
-        $print[$id]['price'] = getPricePerMonth($cycle, $frequency, $print[$id]['price']);
-      }
+      $print[$id]['price'] = getDisplayPrice($print[$id]['price'], $cycle, $frequency, $settings);
       if (isset($settings['showOriginalPrice']) && $settings['showOriginalPrice'] === 'true') {
         $print[$id]['original_price'] = floatval($subscription['price']);
         $print[$id]['original_currency_code'] = $currencies[$subscription['currency_id']]['code'];
