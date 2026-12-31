@@ -42,6 +42,8 @@ wallos_test('API login: gives the key for the right password and nothing else', 
 
 wallos_test('login: failed attempts count per account, however the name is typed', function () {
     $db = wallos_http_app()['db'];
+    // Every real account has a settings row; the login page reads the theme from it.
+    $db->exec('INSERT INTO settings (user_id) SELECT 2 WHERE NOT EXISTS (SELECT 1 FROM settings WHERE user_id = 2)');
     copy(WALLOS_ROOT . '/login.php', wallos_http_app()['root'] . '/login.php');
     $page = function ($username, $password) {
         [, , $status] = wallos_http_call('login.php', ['form' => http_build_query(['username' => $username, 'password' => $password])]);
