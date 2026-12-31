@@ -29,7 +29,6 @@ function onetime_monthly_price_load_helpers()
         'sortSubscriptionsByPrice',
         'calculateFolderStats',
         'addCategoryMonthlyCost',
-        'hasExchangeRate',
     ];
     foreach ($names as $name) {
         $start = strpos($source, 'function ' . $name . '(');

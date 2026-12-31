@@ -158,21 +158,6 @@ function formatDate($date, $lang = 'en')
 }
 
 /**
- * Whether there is a real rate for a currency other than the main one. A new
- * currency starts at 1, which without a rate provider is a placeholder.
- */
-function hasExchangeRate($currencyId, $db, $userId)
-{
-    $rate = (float) (wallos_currency_rates($db, $userId)[(int) $currencyId] ?? 0);
-    if ($rate <= 0) {
-        return false;
-    }
-
-    return $rate != 1.0
-        || (bool) $db->querySingle('SELECT COUNT(*) FROM fixer WHERE user_id = ' . (int) $userId);
-}
-
-/**
  * The monthly total of a category as [amount, currency id]: in the main
  * currency, or, when something in it cannot be converted, in the one currency
  * all of it is in. Null when neither works, as a sum of different currencies

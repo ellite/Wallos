@@ -363,7 +363,8 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
       $print[$id]['notes'] = $subscription['notes'];
       $print[$id]['replacement_subscription_id'] = $subscription['replacement_subscription_id'];
 
-      if (isset($settings['convertCurrency']) && $settings['convertCurrency'] === 'true' && $currencyId != $mainCurrencyId) {
+      if (isset($settings['convertCurrency']) && $settings['convertCurrency'] === 'true' && $currencyId != $mainCurrencyId
+          && hasExchangeRate($currencyId, $db, $userId)) {
         $print[$id]['price'] = getPriceConverted($print[$id]['price'], $currencyId, $db);
         $print[$id]['currency_code'] = $currencies[$mainCurrencyId]['code'];
       }

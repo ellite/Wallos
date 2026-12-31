@@ -74,3 +74,22 @@ wallos_test('a converted card shows the main currency, and the original below it
 
     $db->close();
 });
+
+wallos_test('a price with no exchange rate keeps its own currency', function () {
+    $db = wallos_test_open_database();
+    wallos_test_create_user($db, 1, 'alice');
+    $eur = wallos_test_currency_id(1, 0);
+    $usd = wallos_test_currency_id(1, 1);
+    $db->exec('DELETE FROM fixer');
+    $db->exec('UPDATE currencies SET rate = 1 WHERE user_id = 1');
+    $settings = ['convertCurrency' => 'true', 'convert_dashboard_prices' => 1];
+
+    assert_same(null, get_converted_dashboard_price(['price' => 11, 'currency_id' => $usd], $eur, $settings, $db, 1),
+        'the placeholder rate of a new currency is not used');
+    foreach (['subscriptions.php', 'endpoints/subscriptions/get.php'] as $file) {
+        assert_contains('&& hasExchangeRate($currencyId, $db, $userId)) {', file_get_contents(WALLOS_ROOT . '/' . $file),
+            "the subscriptions list in $file follows the same rule");
+    }
+
+    $db->close();
+});

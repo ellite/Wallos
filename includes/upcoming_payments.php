@@ -46,7 +46,8 @@ function get_converted_dashboard_price($subscription, $mainCurrencyId, $settings
 {
     if (($settings['convertCurrency'] ?? 'false') !== 'true'
         || empty($settings['convert_dashboard_prices'])
-        || $subscription['currency_id'] == $mainCurrencyId) {
+        || $subscription['currency_id'] == $mainCurrencyId
+        || !hasExchangeRate($subscription['currency_id'], $db, $userId)) {
         return null;
     }
 
