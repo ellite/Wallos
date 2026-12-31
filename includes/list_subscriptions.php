@@ -158,8 +158,44 @@ function formatDate($date, $lang = 'en')
 }
 
 /**
+ * Whether there is a real rate for a currency other than the main one. A new
+ * currency starts at 1, which without a rate provider is a placeholder.
+ */
+function hasExchangeRate($currencyId, $db, $userId)
+{
+    $rate = (float) (wallos_currency_rates($db, $userId)[(int) $currencyId] ?? 0);
+    if ($rate <= 0) {
+        return false;
+    }
+
+    return $rate != 1.0
+        || (bool) $db->querySingle('SELECT COUNT(*) FROM fixer WHERE user_id = ' . (int) $userId);
+}
+
+/**
+ * The monthly total of a category as [amount, currency id]: in the main
+ * currency, or, when something in it cannot be converted, in the one currency
+ * all of it is in. Null when neither works, as a sum of different currencies
+ * would be wrong.
+ */
+function categoryMonthlyTotal($category, $mainCurrencyId)
+{
+    if (empty($category['unconvertible'])) {
+        return [$category['monthly_total'] ?? 0, $mainCurrencyId];
+    }
+
+    return count($category['currencies']) === 1
+        ? [$category['monthly_original'], array_key_first($category['currencies'])]
+        : null;
+}
+
+/**
  * Split the monthly cost across all categories as Statistics does, even though
  * the list shows each card only once, under its primary category.
+ *
+ * Each category also notes which currencies went into it, and whether one of
+ * them has no exchange rate, for categoryMonthlyTotal() to decide what can be
+ * shown.
  */
 function addCategoryMonthlyCost(&$categories, $subscription, $categoryIds, $mainCurrencyId, $db)
 {
@@ -167,14 +203,25 @@ function addCategoryMonthlyCost(&$categories, $subscription, $categoryIds, $main
         return;
     }
 
+    $currencyId = (int) $subscription['currency_id'];
     $price = (float) $subscription['price'];
-    if ($subscription['currency_id'] != $mainCurrencyId) {
-        $price = wallos_convert_price($price, $subscription['currency_id'], $db, $subscription['user_id']);
+    $converted = $price;
+    $unconvertible = false;
+    if ($currencyId != $mainCurrencyId) {
+        $converted = wallos_convert_price($price, $currencyId, $db, $subscription['user_id']);
+        $unconvertible = !hasExchangeRate($currencyId, $db, $subscription['user_id']);
     }
-    $share = getPricePerMonth($subscription['cycle'], $subscription['frequency'], $price) / count($categoryIds);
+
+    $monthly = getPricePerMonth($subscription['cycle'], $subscription['frequency'], $price) / count($categoryIds);
+    $monthlyConverted = getPricePerMonth($subscription['cycle'], $subscription['frequency'], $converted) / count($categoryIds);
     foreach ($categoryIds as $categoryId) {
         if (isset($categories[$categoryId])) {
-            $categories[$categoryId]['monthly_total'] = ($categories[$categoryId]['monthly_total'] ?? 0) + $share;
+            $category = &$categories[$categoryId];
+            $category['monthly_total'] = ($category['monthly_total'] ?? 0) + $monthlyConverted;
+            $category['monthly_original'] = ($category['monthly_original'] ?? 0) + $monthly;
+            $category['currencies'][$currencyId] = true;
+            $category['unconvertible'] = ($category['unconvertible'] ?? false) || $unconvertible;
+            unset($category);
         }
     }
 }
@@ -213,9 +260,11 @@ function prepareSubscriptionsForDisplay($subscriptions, $sort, $categories, $mem
                 ? translate('no_category', $i18n)
                 : ($categories[$currentCategory]['name'] ?? "");
             if (!$subscription['one_time'] && isset($categories[$currentCategory], $currencies[$mainCurrencyId])) {
-                $total = $categories[$currentCategory]['monthly_total'] ?? 0;
-                $heading .= ' · ' . formatPrice($total, $currencies[$mainCurrencyId]['code'], $currencies)
-                    . ' / ' . translate('per_month', $i18n);
+                $total = categoryMonthlyTotal($categories[$currentCategory], $mainCurrencyId);
+                if ($total !== null && isset($currencies[$total[1]])) {
+                    $heading .= ' · ' . formatPrice($total[0], $currencies[$total[1]]['code'], $currencies)
+                        . ' / ' . translate('per_month', $i18n);
+                }
             }
             $headings[] = $heading;
         }

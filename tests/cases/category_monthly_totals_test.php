@@ -55,3 +55,48 @@ PHP;
     assert_same(['Paused · €0.00 / mois'], $headings[3], 'inactive costs are excluded');
     assert_same(['Lifetime', 'TV & Film'], $headings[4], 'no monthly label for lifetime purchases');
 });
+
+wallos_test('a category total is left out when different currencies cannot be converted', function () {
+    $file = wallos_test_database();
+    $db = new SQLite3($file);
+    wallos_test_create_user($db, 2, 'alice');
+    $db->exec('DELETE FROM fixer');
+    // Without a provider a currency keeps the 1 it was created with.
+    $db->exec('UPDATE currencies SET rate = 1 WHERE user_id = 2');
+    $db->close();
+
+    $script = <<<'PHP'
+chdir($argv[1]);
+require 'tests/bootstrap.php';
+$db = new SQLite3($argv[2]);
+$userId = 2;
+require 'includes/list_subscriptions.php';
+
+$main = $mainCurrencyId;
+$usd = wallos_test_currency_id($userId, 1);
+$categories = [7 => [], 8 => [], 9 => []];
+$monthly = ['price' => 10, 'cycle' => 3, 'frequency' => 1, 'inactive' => 0, 'user_id' => $userId];
+addCategoryMonthlyCost($categories, ['currency_id' => $main] + $monthly, [7], $main, $db);
+addCategoryMonthlyCost($categories, ['currency_id' => $usd] + $monthly, [7, 8], $main, $db);
+addCategoryMonthlyCost($categories, ['currency_id' => $main] + $monthly, [9], $main, $db);
+$totals = fn() => array_map(fn($category) => categoryMonthlyTotal($category, $main), $categories);
+$result = ['without' => $totals(), 'main' => $main, 'usd' => $usd];
+
+// With a provider saved, a rate of 1 is a real rate.
+$db->exec("INSERT INTO fixer (api_key, user_id, provider) VALUES ('', $userId, 2)");
+$categories = [7 => []];
+addCategoryMonthlyCost($categories, ['currency_id' => $main] + $monthly, [7], $main, $db);
+addCategoryMonthlyCost($categories, ['currency_id' => $usd] + $monthly, [7], $main, $db);
+$result['with'] = categoryMonthlyTotal($categories[7], $main);
+echo json_encode($result);
+PHP;
+    exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script)
+        . ' ' . escapeshellarg(WALLOS_ROOT) . ' ' . escapeshellarg($file), $output, $status);
+    assert_same(0, $status, 'list helpers ran');
+    $result = json_decode(implode("\n", $output), true, 512, JSON_THROW_ON_ERROR);
+
+    assert_same(null, $result['without'][7], 'mixed currencies without a rate show no total');
+    assert_equals([5, $result['usd']], $result['without'][8], 'one foreign currency is totalled in itself');
+    assert_equals([10, $result['main']], $result['without'][9], 'the main currency needs no rate');
+    assert_equals([20, $result['main']], $result['with'], 'with a provider both are converted');
+});
