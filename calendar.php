@@ -109,7 +109,7 @@ if ($periodView) {
 }
 
 $currenciesInUse = [];
-$numberOfSubscriptionsToPayThisMonth = 0;
+$paidSubscriptionIds = [];
 $totalCostThisMonth = 0;
 $amountDueThisMonth = 0;
 
@@ -287,7 +287,7 @@ if ($weekStartsSunday) {
         $paymentsByDate[$occurrence->format('Y-m-d')][] = $subscription;
         $convertedPrice = getPriceConverted($subscription['price'], $subscription['currency_id'], $db, $userId);
         $totalCostThisMonth += $convertedPrice;
-        $numberOfSubscriptionsToPayThisMonth++;
+        $paidSubscriptionIds[$subscription['id']] = true;
         if ($occurrence->getTimestamp() >= $today) {
           $amountDueThisMonth += $convertedPrice;
         }
@@ -399,7 +399,7 @@ if ($weekStartsSunday) {
       <div class="statistics">
         <div class="statistic">
           <span>
-            <?= $numberOfSubscriptionsToPayThisMonth ?></span>
+            <?= count($paidSubscriptionIds) ?></span>
           <div class="title"><?= translate("active_subscriptions", $i18n) ?></div>
         </div>
         <div class="statistic">
