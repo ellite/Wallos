@@ -66,3 +66,21 @@ wallos_test('the two ICS export code paths no longer HTML-decode notes before es
             $file . ': the DESCRIPTION line is folded to the RFC 5545 limit');
     }
 });
+
+wallos_test('the calendar reminder follows the subscription\'s notification setting', function () {
+    // The options offered by the form: -1 "default value from settings",
+    // 0 "on due date", otherwise that many days before.
+    assert_same('-P5D', icalAlarmTrigger(-1, 5), 'the default uses the days from the settings');
+    assert_same('-P0D', icalAlarmTrigger(-1, 0), 'a default of 0 is on the due date');
+    assert_same('-P0D', icalAlarmTrigger(0, 5), 'on due date is not moved a day earlier');
+    assert_same('-P3D', icalAlarmTrigger(3, 5), 'an explicit number of days is kept');
+    assert_same('-P1D', icalAlarmTrigger(null, 5), 'no stored value still means one day before');
+});
+
+wallos_test('the two ICS export code paths build the reminder the same way', function () {
+    foreach (['endpoints/subscription/exportcalendar.php', 'api/subscriptions/get_ical_feed.php'] as $file) {
+        $source = file_get_contents(WALLOS_ROOT . '/' . $file);
+        assert_contains("icalAlarmTrigger(\$subscription['notify_days_before'], \$globalNotificationDays)", $source,
+            "$file resolves the default and on due date options");
+    }
+});

@@ -175,7 +175,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $subscription['category'] = $subscription['category_name'];
         $subscription['payment_method'] = $subscription['payment_method_name'];
         $subscription['currency'] = isset($currencies[$subscription['currency_id']]) ? $currencies[$subscription['currency_id']]['symbol'] : '';
-        $subscription['trigger'] = ($subscription['notify_days_before'] == -1) ? $globalNotificationDays : ($subscription['notify_days_before'] ?: 1);
         $subscription['price'] = number_format($subscription['price'], 2);
 
         $uid = 'wallos-subscription-' . $subscription['id'] . '@wallos';
@@ -190,7 +189,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $dtstart = (new DateTime($subscription['next_payment']))->format('Ymd');
         $dtend = (new DateTime($subscription['next_payment']))->format('Ymd');
         $location = icalEscape(isset($subscription['url']) ? $subscription['url'] : '');
-        $alarm_trigger = '-P' . $subscription['trigger'] . 'D';
+        $alarm_trigger = icalAlarmTrigger($subscription['notify_days_before'], $globalNotificationDays);
 
         // Notes can now be multi-paragraph Markdown, so these lines
         // (especially DESCRIPTION) can genuinely exceed the RFC 5545
