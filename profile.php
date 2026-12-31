@@ -1,5 +1,6 @@
 <?php
 require_once 'includes/header.php';
+require_once 'includes/html_text.php';
 
 $canResetLocalPassword = false;
 if ($userData['local_password_set'] === null || (int) $userData['local_password_set'] === 0) {
@@ -88,23 +89,23 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                     <div class="grow">
                         <div class="form-group">
                             <label for="username"><?= translate('username', $i18n) ?>:</label>
-                            <input type="text" id="username" name="username" value="<?= htmlspecialchars($userData['username']) ?>"
+                            <input type="text" id="username" name="username" value="<?= htmlSafe($userData['username']) ?>"
                                 disabled>
                         </div>
                         <div class="form-group">
                             <label for="firstname"><?= translate('firstname', $i18n) ?>:</label>
                             <input type="text" id="firstname" name="firstname" autocomplete="given-name"
-                                value="<?= htmlspecialchars($userData['firstname']) ?>">
+                                value="<?= htmlSafe($userData['firstname']) ?>">
                         </div>
                         <div class="form-group">
                             <label for="lastname"><?= translate('lastname', $i18n) ?>:</label>
                             <input type="text" id="lastname" name="lastname" autocomplete="family-name"
-                                value="<?= htmlspecialchars($userData['lastname']) ?>">
+                                value="<?= htmlSafe($userData['lastname']) ?>">
                         </div>
                         <div class="form-group">
                             <label for="email"><?= translate('email', $i18n) ?>:</label>
                             <input type="email" id="email" name="email" autocomplete="email"
-                                value="<?= htmlspecialchars($userData['email']) ?>" required>
+                                value="<?= htmlSafe($userData['email']) ?>" required>
                         </div>
                         <?php require 'includes/profile_password_fields.php'; ?>
                         <?php
@@ -130,7 +131,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                                         $userData['currency_symbol'] = $currency['symbol'];
                                     }
                                     ?>
-                                    <option value="<?= $currency['id'] ?>" <?= $selected ?>><?= htmlspecialchars($currency['name']) ?></option>
+                                    <option value="<?= $currency['id'] ?>" <?= $selected ?>><?= htmlSafe($currency['name']) ?></option>
                                     <?php
                                 }
                                 ?>

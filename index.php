@@ -151,7 +151,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
             <?php
         }
     ?>
-    <h1><?= translate('hello', $i18n) ?> <?= htmlspecialchars($first_name) ?></h1>
+    <h1><?= translate('hello', $i18n) ?> <?= htmlSafe($first_name) ?></h1>
 
     <?php
     // If there are overdue subscriptions, display them

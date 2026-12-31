@@ -89,3 +89,19 @@ RUNNER);
     assert_same('Home & Work', $lookups['folders'][901]['name'] ?? null, 'folder name');
     assert_same('Card & Cash', $lookups['paymentMethods'][901]['name'] ?? null, 'payment method name');
 });
+
+wallos_test('settings, profile, admin and dashboard escape stored names once', function () {
+    $fields = [
+        'settings.php' => ["\$member['name']", "\$category['name']", "\$currency['symbol']", "\$currency['name']", "\$currency['code']", "\$payment['name']"],
+        'profile.php' => ["\$userData['username']", "\$userData['firstname']", "\$userData['lastname']", "\$userData['email']", "\$currency['name']"],
+        'admin.php' => ["\$user['username']", "\$user['email']"],
+        'index.php' => ["\$first_name"],
+    ];
+    foreach ($fields as $file => $names) {
+        $source = file_get_contents(WALLOS_ROOT . '/' . $file);
+        foreach ($names as $name) {
+            assert_contains('htmlSafe(' . $name . ')', $source, $file . ' escapes ' . $name . ' once');
+            assert_not_contains('htmlspecialchars(' . $name . ')', $source, $file . ' does not escape ' . $name . ' again');
+        }
+    }
+});

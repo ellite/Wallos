@@ -201,12 +201,12 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                 foreach ($household as $index => $member) {
                     ?>
                     <div class="form-group-inline" data-memberid="<?= $member['id'] ?>">
-                        <input type="text" name="member" autocomplete="off" value="<?= htmlspecialchars($member['name']) ?>"
+                        <input type="text" name="member" autocomplete="off" value="<?= htmlSafe($member['name']) ?>"
                             placeholder="Member">
                         <?php
                         if ($index !== 0) {
                             ?>
-                            <input type="text" name="email" autocomplete="off" value="<?= htmlspecialchars($member['email'] ?? "") ?>"
+                            <input type="text" name="email" autocomplete="off" value="<?= htmlSafe($member['email'] ?? "") ?>"
                                 placeholder="<?= translate("email", $i18n) ?>">
                             <?php
                         }
@@ -1144,7 +1144,7 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                         ?>
                         <div class="form-group-inline" data-categoryid="<?= $category['id'] ?>">
                             <div class=" drag-icon"><i class="fa-solid fa-grip-vertical"></i></div>
-                            <input type="text" name="category" autocomplete="off" value="<?= htmlspecialchars($category['name']) ?>"
+                            <input type="text" name="category" autocomplete="off" value="<?= htmlSafe($category['name']) ?>"
                                 placeholder="Category">
                             <button class="image-button medium" onClick="editCategory(<?= $category['id'] ?>)" name="save"
                                 title="<?= translate('save_category', $i18n) ?>">
@@ -1299,11 +1299,11 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                     ?>
 
                     <div class="form-group-inline" data-currencyid="<?= $currency['id'] ?>">
-                        <input type="text" class="short" name="symbol" autocomplete="off" value="<?= htmlspecialchars($currency['symbol']) ?>"
+                        <input type="text" class="short" name="symbol" autocomplete="off" value="<?= htmlSafe($currency['symbol']) ?>"
                             placeholder="$">
-                        <input type="text" name="currency" autocomplete="off" value="<?= htmlspecialchars($currency['name']) ?>"
+                        <input type="text" name="currency" autocomplete="off" value="<?= htmlSafe($currency['name']) ?>"
                             placeholder="Currency Name">
-                        <input type="text" name="code" autocomplete="off" value="<?= htmlspecialchars($currency['code']) ?>"
+                        <input type="text" name="code" autocomplete="off" value="<?= htmlSafe($currency['code']) ?>"
                             placeholder="Currency Code" <?= !$canDelete ? 'disabled' : '' ?>>
                         <button class="image-button medium" onClick="editCurrency(<?= $currency['id'] ?>)" name="save"
                             title="<?= translate('save_currency', $i18n) ?>">
@@ -1657,7 +1657,7 @@ $upcomingPaymentsLimit = normalize_upcoming_payments_limit($settings['upcoming_p
                     </div>
                     <img src="<?= $paymentIconFolder . $payment['icon'] ?>" alt="Logo" />
                     <span class="payment-name" contenteditable="true"
-                        title="<?= translate("rename_payment_method", $i18n) ?>"><?= htmlspecialchars($payment['name']) ?></span>
+                        title="<?= translate("rename_payment_method", $i18n) ?>"><?= htmlSafe($payment['name']) ?></span>
                     <?php
                     if (!$inUse) {
                         ?>

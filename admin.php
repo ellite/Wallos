@@ -1,5 +1,6 @@
 <?php
 require_once 'includes/header.php';
+require_once 'includes/html_text.php';
 require_once 'includes/oidc_settings.php';
 require_once 'includes/ssrf_helper.php';
 require_once 'includes/instance_config.php';
@@ -141,13 +142,13 @@ $loginDisabledAllowed = $userCount == 1 && $settings['registrations_open'] == 0;
                                 <div class="user-list-icon">
                                     <i class="fa-solid <?= $userIcon ?>"></i>
                                 </div>
-                                <?= htmlspecialchars($user['username']) ?>
+                                <?= htmlSafe($user['username']) ?>
                             </div>
                             <div title="<?= translate('email', $i18n) ?>">
                                 <div class="user-list-icon">
                                     <i class="fa-solid fa-at"></i>
                                 </div>
-                                <a href="mailto:<?= htmlspecialchars($user['email']) ?>"><?= htmlspecialchars($user['email']) ?></a>
+                                <a href="mailto:<?= htmlSafe($user['email']) ?>"><?= htmlSafe($user['email']) ?></a>
                             </div>
                         </div>
                         <div>
