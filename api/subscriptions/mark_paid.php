@@ -25,6 +25,7 @@ Example response:
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/api_helpers.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -37,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$apiKey = $_POST['api_key'] ?? $_POST['apiKey'] ?? null;
+$apiKey = wallos_api_key_from_headers() ?? $_POST['api_key'] ?? $_POST['apiKey'] ?? null;
 $subscriptionId = $_POST['id'] ?? $_POST['subscription_id'] ?? $_POST['subscriptionId'] ?? null;
 
 if (!$apiKey || !$subscriptionId) {

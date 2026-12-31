@@ -14,6 +14,7 @@ At least one budget-related field is required. Only the fields sent change.
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/api_helpers.php';
 require_once '../../includes/budget_period_calculations.php';
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -31,7 +32,7 @@ $rawBody = file_get_contents('php://input');
 $jsonData = json_decode($rawBody, true);
 $payload = is_array($jsonData) ? $jsonData : $_POST;
 
-$apiKey = $payload['api_key'] ?? $payload['apiKey'] ?? $_POST['api_key'] ?? $_POST['apiKey'] ?? null;
+$apiKey = wallos_api_key_from_headers() ?? $payload['api_key'] ?? $payload['apiKey'] ?? $_POST['api_key'] ?? $_POST['apiKey'] ?? null;
 
 if (!$apiKey) {
     echo json_encode([

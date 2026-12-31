@@ -7,6 +7,7 @@
 
 require_once __DIR__ . '/connect_endpoint.php';
 require_once __DIR__ . '/demo_mode.php';
+require_once __DIR__ . '/api_helpers.php';
 wallos_api_refuse_in_demo_mode();
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -21,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $stmt = $db->prepare('SELECT * FROM user WHERE api_key = :apiKey');
-$stmt->bindValue(':apiKey', (string) ($_POST['api_key'] ?? $_POST['apiKey'] ?? ''), SQLITE3_TEXT);
+$stmt->bindValue(':apiKey', (string) (wallos_api_key_from_headers() ?? $_POST['api_key'] ?? $_POST['apiKey'] ?? ''), SQLITE3_TEXT);
 $adminUser = $stmt->execute()->fetchArray(SQLITE3_ASSOC);
 
 if (!$adminUser || $adminUser['id'] !== 1) {
