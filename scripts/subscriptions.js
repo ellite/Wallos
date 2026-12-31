@@ -291,8 +291,6 @@ function fillEditFormFields(subscription) {
 function openEditSubscription(event, id) {
   event.stopPropagation();
   scrollTopBeforeOpening = window.scrollY;
-  const body = document.querySelector('body');
-  body.classList.add('no-scroll');
   const url = `endpoints/subscription/get.php?id=${id}`;
   fetch(url)
     .then((response) => {
@@ -308,6 +306,7 @@ function openEditSubscription(event, id) {
       } else {
         const subscription = data;
         fillEditFormFields(subscription);
+        document.body.classList.add('no-scroll');
       }
     })
     .catch((error) => {
