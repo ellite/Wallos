@@ -141,3 +141,36 @@ wallos_test('the dashboard supports the configured limits', function () {
 
     $db->close();
 });
+
+wallos_test('the dashboard renewal total stops on the last day of the calendar month', function () {
+    $db = wallos_test_open_database();
+    wallos_test_create_user($db, 1, 'renewals');
+    $eur = wallos_test_currency_id(1, 0);
+    $usd = wallos_test_currency_id(1, 1);
+    $today = new DateTime('2028-02-22 18:00:00');
+    $subscription = [
+        'price' => 5.0, 'currency_id' => $eur, 'next_payment' => '2028-02-22',
+        'cycle' => 2, 'frequency' => 1, 'inactive' => 0, 'auto_renew' => 1,
+    ];
+    $subscriptions = [
+        // Feb 22 and Feb 29, even when the dashboard is opened in the evening.
+        $subscription,
+        // Feb 22 is paid; Feb 29 still falls in the forecast.
+        ['paid_at' => '2028-02-21'] + $subscription,
+        // Convert the month-end annual payment to the account currency.
+        ['price' => 11.0, 'currency_id' => $usd, 'cycle' => 4, 'next_payment' => '2028-02-29'] + $subscription,
+        // Manual renewals occur once, even if another weekly date would fit.
+        ['price' => 2.0, 'auto_renew' => 0] + $subscription,
+        // The recorded next date is in March; no earlier weekly dates are due.
+        ['price' => 100.0, 'next_payment' => '2028-03-01'] + $subscription,
+        ['price' => 100.0, 'inactive' => 1] + $subscription,
+        ['price' => 100.0, 'cycle' => 5] + $subscription,
+    ];
+
+    assert_equals(27.0, get_calendar_month_renewal_total($subscriptions, $today, $db, 1),
+        'the forecast counts 10 + 5 + 10 + 2 in the account currency regardless of the pay-period end');
+    assert_equals(0.0, get_calendar_month_renewal_total([], $today, $db, 1),
+        'a month without upcoming renewals has a zero total');
+
+    $db->close();
+});
