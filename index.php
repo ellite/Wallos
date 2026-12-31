@@ -28,6 +28,23 @@ function formatPrice($price, $currencyCode, $currencies)
     return $formattedPrice;
 }
 
+function formatDashboardPrice($subscription, $mainCurrencyId, $settings, $currencies, $db, $userId)
+{
+    $originalPrice = formatPrice($subscription['price'], $currencies[$subscription['currency_id']]['code'], $currencies);
+    $convertedPrice = get_converted_dashboard_price($subscription, $mainCurrencyId, $settings, $db, $userId);
+
+    if ($convertedPrice === null) {
+        return $originalPrice;
+    }
+
+    $displayPrice = formatPrice($convertedPrice, $currencies[$mainCurrencyId]['code'], $currencies);
+    if ($settings['showOriginalPrice'] === 'true') {
+        $displayPrice .= ' <span class="original_price">(' . $originalPrice . ')</span>';
+    }
+
+    return $displayPrice;
+}
+
 function formatDate($date, $lang = 'en')
 {
     $currentYear = date('Y');
@@ -167,11 +184,9 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
 
                     foreach ($overdueSubscriptions as $subscription) {
                         $subscriptionName = htmlSafe($subscription['name']);
-                        $subscriptionPrice = $subscription['price'];
-                        $subscriptionCurrency = $subscription['currency_id'];
                         $subscriptionNextPayment = $subscription['next_payment'];
                         $subscriptionDisplayNextPayment = formatDate($subscriptionNextPayment, $lang);
-                        $subscriptionDisplayPrice = formatPrice($subscriptionPrice, $currencies[$subscriptionCurrency]['code'], $currencies);
+                        $subscriptionDisplayPrice = formatDashboardPrice($subscription, $userData['main_currency'], $settings, $currencies, $db, $userId);
 
                         ?>
                         <div class="subscription-item" onClick="showSubscriptionDetails(event, <?= $subscription['id'] ?>)" data-id="<?= $subscription['id'] ?>">
@@ -214,11 +229,9 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                 } else {
                     foreach ($upcomingSubscriptions as $subscription) {
                         $subscriptionName = htmlSafe($subscription['name']);
-                        $subscriptionPrice = $subscription['price'];
-                        $subscriptionCurrency = $subscription['currency_id'];
                         $subscriptionNextPayment = $subscription['next_payment'];
                         $subscriptionDisplayNextPayment = formatDate($subscriptionNextPayment, $lang);
-                        $subscriptionDisplayPrice = formatPrice($subscriptionPrice, $currencies[$subscriptionCurrency]['code'], $currencies);
+                        $subscriptionDisplayPrice = formatDashboardPrice($subscription, $userData['main_currency'], $settings, $currencies, $db, $userId);
 
                         ?>
                         <div class="subscription-item" onClick="showSubscriptionDetails(event, <?= $subscription['id'] ?>)" data-id="<?= $subscription['id'] ?>">
@@ -253,10 +266,8 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                         <?php
                         foreach ($upcomingCancellations as $subscription) {
                             $subscriptionName = htmlSafe($subscription['name']);
-                            $subscriptionPrice = $subscription['price'];
-                            $subscriptionCurrency = $subscription['currency_id'];
                             $subscriptionDisplayCancellationDate = formatDate($subscription['cancellation_date'], $lang);
-                            $subscriptionDisplayPrice = formatPrice($subscriptionPrice, $currencies[$subscriptionCurrency]['code'], $currencies);
+                            $subscriptionDisplayPrice = formatDashboardPrice($subscription, $userData['main_currency'], $settings, $currencies, $db, $userId);
 
                             ?>
                             <div class="subscription-item" onClick="showSubscriptionDetails(event, <?= $subscription['id'] ?>)" data-id="<?= $subscription['id'] ?>">

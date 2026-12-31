@@ -8,6 +8,7 @@ It receives the following parameters:
 - monthly_price: (optional) '1' or '0' (show monthly prices).
 - convert_currency: (optional) '1' or '0' (convert to main currency).
 - show_original_price: (optional) '1' or '0' (show original prices next to converted).
+- convert_dashboard_prices: (optional) '1' or '0' (with convert_currency, also convert the prices on the dashboard).
 - mobile_nav: (optional) '1' or '0' (use mobile navigation menu).
 - show_subscription_progress: (optional) '1' or '0' (show subscription progress bars).
 - week_starts_sunday: (optional) '1' or '0' (start calendar weeks on Sunday).
@@ -210,6 +211,7 @@ $binarySettings = [
     'hide_disabled' => 'hide_disabled',
     'disabled_to_bottom' => 'disabled_to_bottom',
     'show_original_price' => 'show_original_price',
+    'convert_dashboard_prices' => 'convert_dashboard_prices',
     'mobile_nav' => 'mobile_nav',
     'show_subscription_progress' => 'show_subscription_progress',
     'week_starts_sunday' => 'week_starts_sunday',
