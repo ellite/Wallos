@@ -323,6 +323,7 @@ $i18n = [
     "save_custom_css" => "Salvar CSS Personalizado",
     "calculate_monthly_price" => "Calcular e exibir o custo mensal para todas as assinaturas",
     "convert_prices" => "Sempre converter e exibir preços na moeda principal (mais lento)",
+    "convert_dashboard_prices" => "Converter também os preços no painel",
     "show_original_price" => "Também mostrar o preço original quando conversões ou cálculos são feitos",
     "experience" => "Experiência",
     "show_subscription_progress" => "Mostrar progresso da assinatura",

@@ -324,6 +324,7 @@ $i18n = [
     "save_custom_css" => "Uložit vlastní CSS",
     "calculate_monthly_price" => "Vypočítávat a zobrazovat měsíční ceny pro všechna předplatná",
     "convert_prices" => "Vždy převádět a zobrazovat ceny v mé hlavní měně (pomalejší)",
+    "convert_dashboard_prices" => "Převádět ceny také na nástěnce",
     "show_original_price" => "Při převodech nebo výpočtech zobrazovat také původní cenu.",
     "experience" => "Zážitek",
     "show_subscription_progress" => "Zobrazovat průběh předplatného",

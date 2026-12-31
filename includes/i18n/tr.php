@@ -323,6 +323,7 @@ $i18n = [
     "save_custom_css" => "Özel CSS'yi Kaydet",
     "calculate_monthly_price" => "Tüm aboneliklerin aylık fiyatını hesaplayın ve gösterin",
     "convert_prices" => "Fiyatları her zaman ana para birimimde dönüştürün ve gösterin (daha yavaş)",
+    "convert_dashboard_prices" => "Gösterge panelindeki fiyatları da dönüştür",
     "show_original_price" => "Dönüşümler veya hesaplamalar yapıldığında orijinal fiyatı da göster",
     "experience" => "Deneyim",
     "show_subscription_progress" => "Aboneliklerin ilerlemesini göster",

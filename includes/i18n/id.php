@@ -324,6 +324,7 @@ $i18n = [
     "save_custom_css" => "Simpan CSS Kustom",
     "calculate_monthly_price" => "Hitung dan tampilkan harga bulanan untuk semua langganan",
     "convert_prices" => "Selalu konversi dan tampilkan harga dalam mata uang utama saya (lebih lambat)",
+    "convert_dashboard_prices" => "Konversi juga harga di dasbor",
     "show_original_price" => "Juga tampilkan harga asli saat konversi atau perhitungan dilakukan",
     "experience" => "Pengalaman",
     "show_subscription_progress" => "Tampilkan progres langganan",

@@ -323,6 +323,7 @@ $i18n = [
     "save_custom_css" => "Sačuvaj prilagođeni CSS",
     "calculate_monthly_price" => "Izračunaj i prikaži mesečnu cenu za sve pretplate",
     "convert_prices" => "Uvek konvertuj i prikaži cene u mojoj glavnoj valuti (sporije)",
+    "convert_dashboard_prices" => "Konvertuj i cene na kontrolnoj tabli",
     "show_original_price" => "Prikaži i originalnu cenu kada se vrše konverzije ili proračuni",
     "experience" => "Iskustvo",
     "show_subscription_progress" => "Prikaži napredak pretplate",

@@ -324,6 +324,7 @@ $i18n = [
     "save_custom_css" => "Desar CSS Personalitzat",
     "calculate_monthly_price" => "Calcular i mostrar el preu mensual de totes les subscripcions",
     "convert_prices" => "Convertir i mostrar sempre els preus en la meva divisa principal (més lent)",
+    "convert_dashboard_prices" => "Convertir també els preus del tauler",
     "show_original_price" => "Mostrar també el preu original quan es realitzin conversions o càlculs",
     "experience" => "Experiència",
     "show_subscription_progress" => "Mostrar el progrés de la subscripció",

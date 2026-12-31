@@ -323,6 +323,7 @@ $i18n = [
     "save_custom_css" => "Enregistrer le CSS personnalisé",
     "calculate_monthly_price" => "Calculer et afficher le prix mensuel pour tous les abonnements",
     "convert_prices" => "Convertir toujours et afficher les prix dans ma devise principale (plus lent)",
+    "convert_dashboard_prices" => "Convertir aussi les prix du tableau de bord",
     "show_original_price" => "Afficher également le prix original lorsque des conversions ou des calculs sont effectués",
     "experience" => "Expérience",
     "show_subscription_progress" => "Afficher la progression de l'abonnement",

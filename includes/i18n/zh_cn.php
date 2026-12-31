@@ -331,6 +331,7 @@ $i18n = [
     "save_custom_css" => "保存自定义 CSS",
     "calculate_monthly_price" => "计算并显示所有订阅的月度价格",
     "convert_prices" => "始终按我的主要货币转换和显示价格（较慢）",
+    "convert_dashboard_prices" => "同时转换仪表板上的价格",
     "show_original_price" => "当进行转换或计算时，同步显示原始价格",
     "experience" => "体验",
     "show_subscription_progress" => "显示订阅进度",

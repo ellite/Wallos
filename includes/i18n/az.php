@@ -348,6 +348,7 @@ $i18n = [
     "save_custom_css" => "Xüsusi CSS-i yadda saxla",
     "calculate_monthly_price" => "Bütün abunələr üçün aylıq qiyməti hesabla və göstər",
     "convert_prices" => "Qiymətləri həmişə əsas valyutama çevirib göstər (daha yavaş)",
+    "convert_dashboard_prices" => "Əsas paneldəki qiymətləri də çevir",
     "show_original_price" => "Çevirmə və ya hesablama aparılanda ilkin qiyməti də göstər",
     "experience" => "Təcrübə",
     "show_subscription_progress" => "Abunənin gedişatını göstər",

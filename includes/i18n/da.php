@@ -324,6 +324,7 @@ $i18n = [
     "save_custom_css" => "Gem brugerdefineret CSS",
     "calculate_monthly_price" => "Beregn og vis månedlig pris for alle abonnementer",
     "convert_prices" => "Konverter og vis altid priser i min hovedvaluta (langsommere)",
+    "convert_dashboard_prices" => "Konverter også priserne på oversigten",
     "show_original_price" => "Vis også original pris ved konvertering eller beregning",
     "experience" => "Oplevelse",
     "show_subscription_progress" => "Vis abonnementsfremskridt",

@@ -324,6 +324,7 @@ $i18n = [
     "save_custom_css" => "Egyéni CSS mentése", 
     "calculate_monthly_price" => "Számolja ki és jelenítse meg a havi árat minden előfizetésnél", 
     "convert_prices" => "Mindig váltsa át és mutassa az árakat a fő pénznememben (lassabb)", 
+    "convert_dashboard_prices" => "Az irányítópult árainak átváltása is",
     "show_original_price" => "Mutassa az eredeti árat is, ha átváltás vagy számítás történik", 
     "experience" => "Élmény", 
     "show_subscription_progress" => "Előfizetés folyamatának mutatása", 

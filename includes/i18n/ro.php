@@ -324,6 +324,7 @@ $i18n = [
     "save_custom_css" => "Salvează CSS personalizat",
     "calculate_monthly_price" => "Calculează și afișează prețul lunar pentru toate abonamentele",
     "convert_prices" => "Convertește și afișează întotdeauna prețurile în moneda mea principală (mai lent)",
+    "convert_dashboard_prices" => "Convertește și prețurile din tabloul de bord",
     "show_original_price" => "Afișează și prețul inițial atunci când se efectuează conversii sau calcule.",
     "experience" => "Experiență",
     "show_subscription_progress" => "Afișează progresul abonamentului",

@@ -322,6 +322,7 @@ $i18n = [
     "save_custom_css" => "Guardar CSS Personalizado",
     "calculate_monthly_price" => "Calcular e mostrar preço mensal para todas as subscrições",
     "convert_prices" => "Converter e mostrar todas as subscrições na moeda principal (mais lento)",
+    "convert_dashboard_prices" => "Converter também os preços no painel",
     "show_original_price" => "Também mostrar o preço original quando são feitas conversões ou cálculos",
     "experience" => "Experiência",
     "show_subscription_progress" => "Mostrar progresso da subscrição",

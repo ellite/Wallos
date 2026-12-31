@@ -348,6 +348,7 @@ $i18n = [
     "save_custom_css" => "カスタムCSSを保存",
     "calculate_monthly_price" => "すべての定期購入の月額料金を計算して表示する",
     "convert_prices" => "常にメイン通貨で価格を換算して表示する (遅い)",
+    "convert_dashboard_prices" => "ダッシュボードの価格も換算する",
     "show_original_price" => "変換や計算が行われるときに元の価格も表示する",
     "experience" => "体験",
     "show_subscription_progress" => "定期購入の進捗を表示する",

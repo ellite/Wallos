@@ -324,6 +324,7 @@ $i18n = [
     "save_custom_css" => "Lưu CSS tùy chỉnh",
     "calculate_monthly_price" => "Tính toán và hiển thị giá hàng tháng cho tất cả các đăng ký",
     "convert_prices" => "Luôn chuyển đổi và hiển thị giá theo tiền tệ chính của tôi (chậm hơn)",
+    "convert_dashboard_prices" => "Chuyển đổi cả giá trên trang tổng quan",
     "show_original_price" => "Cũng hiển thị giá gốc khi thực hiện chuyển đổi hoặc tính toán",
     "experience" => "Trải nghiệm",
     "show_subscription_progress" => "Hiển thị tiến độ đăng ký",

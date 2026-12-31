@@ -348,6 +348,7 @@ $i18n = [
     "save_custom_css" => "حفظ CSS المخصص",
     "calculate_monthly_price" => "حساب السعر الشهري وعرضه لجميع الاشتراكات",
     "convert_prices" => "تحويل الأسعار دائمًا وعرضها بعملتي الرئيسية (أبطأ)",
+    "convert_dashboard_prices" => "تحويل الأسعار في لوحة التحكم أيضًا",
     "show_original_price" => "عرض السعر الأصلي أيضًا عند إجراء تحويلات أو عمليات حسابية",
     "experience" => "تجربة الاستخدام",
     "show_subscription_progress" => "عرض تقدم الاشتراك",

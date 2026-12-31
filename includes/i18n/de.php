@@ -339,6 +339,7 @@ $i18n = [
     "reset_custom_colors" => "Benutzerdefinierte Farben zurücksetzen",
     "calculate_monthly_price" => "Berechne und zeige monatlichen Preis für alle Abonnements an",
     "convert_prices" => "Preise immer in meine Hauptwährung umrechnen und darin anzeigen (langsamer)",
+    "convert_dashboard_prices" => "Preise auch auf dem Dashboard umrechnen",
     "show_original_price" => "Originalpreis anzeigen, wenn Umrechnungen oder Berechnungen durchgeführt werden",
     "experience" => "Erfahrung",
     "show_subscription_progress" => "Abonnementfortschritt anzeigen",

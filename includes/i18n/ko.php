@@ -348,6 +348,7 @@ $i18n = [
     "save_custom_css" => "사용자 지정 CSS 저장",
     "calculate_monthly_price" => "모든 구독료를 월간 금액으로 환산하여 표시합니다.",
     "convert_prices" => "모든 금액을 기본 통화로 환산하여 표시합니다. (느릴 수 있음)",
+    "convert_dashboard_prices" => "대시보드의 금액도 환산",
     "show_original_price" => "금액을 환산하거나 계산한 경우 원래 금액도 함께 표시합니다.",
     "experience" => "경험",
     "show_subscription_progress" => "구독 진행도 표시",

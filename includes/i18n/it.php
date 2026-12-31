@@ -329,6 +329,7 @@ $i18n = [
     "save_custom_css" => "Salva CSS personalizzato",
     "calculate_monthly_price" => 'Calcola e mostra il prezzo mensile per tutti gli abbonamenti',
     "convert_prices" => 'Converti sempre e mostra i prezzi nella mia valuta principale (più lento)',
+    "convert_dashboard_prices" => "Converti anche i prezzi nella dashboard",
     "show_original_price" => "Mostra anche il prezzo originale quando vengono effettuate conversioni o calcoli",
     "experience" => 'Esperienza',
     "show_subscription_progress" => 'Mostra il progresso dell\'abbonamento',

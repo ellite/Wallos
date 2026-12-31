@@ -323,6 +323,7 @@ $i18n = [
     "save_custom_css" => "Zapisz niestandardowy CSS",
     "calculate_monthly_price" => "Oblicz i pokaż miesięczną cenę wszystkich subskrypcji",
     "convert_prices" => "Zawsze przeliczaj i pokazuj ceny w mojej głównej walucie (wolniej)",
+    "convert_dashboard_prices" => "Przeliczaj także ceny na pulpicie",
     "show_original_price" => "Pokaż również oryginalną cenę, gdy dokonywane są przeliczenia lub obliczenia",
     "experience" => "Doświadczenie",
     "show_subscription_progress" => "Pokaż postęp subskrypcji",

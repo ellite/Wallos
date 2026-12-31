@@ -324,6 +324,7 @@ $i18n = [
     "save_custom_css" => "Aangepaste CSS opslaan",
     "calculate_monthly_price" => "Bereken en toon maandelijkse prijs voor alle abonnementen",
     "convert_prices" => "Converteer en toon prijzen altijd in mijn basisvaluta (langzamer)",
+    "convert_dashboard_prices" => "Ook de prijzen op het dashboard converteren",
     "show_original_price" => "Toon ook originele prijs bij conversies of berekeningen",
     "experience" => "Ervaring",
     "show_subscription_progress" => "Toon abonnementsvoortgang",
