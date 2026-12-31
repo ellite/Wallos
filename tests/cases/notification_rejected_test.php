@@ -88,7 +88,7 @@ PHP
     $service = notification_rejected_server($root, "$root/service.php");
 
     // Telegram and Pushover have fixed addresses; point the copies at the stand-in.
-    foreach (glob("$root/endpoints/{notifications,cronjobs}/*.php", GLOB_BRACE) as $file) {
+    foreach (array_merge(glob("$root/endpoints/notifications/*.php"), glob("$root/endpoints/cronjobs/*.php")) as $file) {
         file_put_contents($file, str_replace(
             ['https://api.telegram.org', 'https://api.pushover.net'],
             ["$service/telegram", "$service/pushover"],
