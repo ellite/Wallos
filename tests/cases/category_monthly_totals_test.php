@@ -100,3 +100,38 @@ PHP;
     assert_equals([10, $result['main']], $result['without'][9], 'the main currency needs no rate');
     assert_equals([20, $result['main']], $result['with'], 'with a provider both are converted');
 });
+
+wallos_test('a folder card has no total when its currencies cannot be converted', function () {
+    $file = wallos_test_database();
+    $db = new SQLite3($file);
+    wallos_test_create_user($db, 2, 'alice');
+    $db->exec('DELETE FROM fixer');
+    $db->exec('UPDATE currencies SET rate = 1 WHERE user_id = 2');
+    $db->close();
+
+    $script = <<<'PHP'
+chdir($argv[1]);
+require 'tests/bootstrap.php';
+$db = new SQLite3($argv[2]);
+$userId = 2;
+require 'includes/list_subscriptions.php';
+
+$main = $mainCurrencyId;
+$usd = wallos_test_currency_id($userId, 1);
+foreach ([[1, $main], [1, $usd], [2, $usd], [3, $main]] as [$folder, $currency]) {
+    $db->exec("INSERT INTO subscriptions (user_id, name, price, currency_id, next_payment, cycle, frequency, inactive, folder_id)
+               VALUES ($userId, 'x', 10, $currency, '2027-01-01', 3, 1, 0, $folder)");
+}
+$stats = calculateFolderStats($db, $userId, [1 => [], 2 => [], 3 => [], 4 => []], $main);
+echo json_encode(['totals' => array_map(fn($stat) => categoryMonthlyTotal($stat, $main), $stats), 'main' => $main, 'usd' => $usd]);
+PHP;
+    exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script)
+        . ' ' . escapeshellarg(WALLOS_ROOT) . ' ' . escapeshellarg($file), $output, $status);
+    assert_same(0, $status, 'folder helpers ran');
+    $result = json_decode(implode("\n", $output), true, 512, JSON_THROW_ON_ERROR);
+
+    assert_same(null, $result['totals'][1], 'mixed currencies');
+    assert_equals([10, $result['usd']], $result['totals'][2], 'one foreign currency');
+    assert_equals([10, $result['main']], $result['totals'][3], 'main currency');
+    assert_equals([0, $result['main']], $result['totals'][4], 'empty folder');
+});

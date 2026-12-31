@@ -823,6 +823,7 @@ function updateFolderCards(folders) {
     const total = card.querySelector('.folder-card-total');
     if (total && total.firstChild && total.firstChild.nodeType === Node.TEXT_NODE) {
       total.firstChild.nodeValue = ` ${folders[folderId].total} `;
+      total.hidden = folders[folderId].total === "";
     }
   });
 }

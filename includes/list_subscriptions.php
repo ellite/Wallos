@@ -288,8 +288,8 @@ function prepareSubscriptionsForDisplay($subscriptions, $sort, $categories, $mem
  * titles) already worked out so the client only has to lay them out.
  */
 /**
- * Subscription count and monthly total (in the main currency) of every folder,
- * regardless of the active list filters, so the folder cards stay accurate when
+ * Subscription count and monthly cost of every folder (categoryMonthlyTotal()
+ * says what of it can be shown), regardless of the active list filters, so the folder cards stay accurate when
  * the list is refreshed through AJAX.
  */
 function calculateFolderStats($db, $userId, $folders, $mainCurrencyId)
@@ -299,7 +299,7 @@ function calculateFolderStats($db, $userId, $folders, $mainCurrencyId)
         $stats[$folderId] = ['count' => 0, 'monthly_total' => 0];
     }
 
-    $stmt = $db->prepare("SELECT price, currency_id, cycle, frequency, inactive, folder_id FROM subscriptions WHERE user_id = :userId AND folder_id IS NOT NULL");
+    $stmt = $db->prepare("SELECT price, currency_id, cycle, frequency, inactive, folder_id, user_id FROM subscriptions WHERE user_id = :userId AND folder_id IS NOT NULL");
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
     while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
@@ -308,13 +308,8 @@ function calculateFolderStats($db, $userId, $folders, $mainCurrencyId)
             continue;
         }
         $stats[$folderId]['count']++;
-        if (!$row['inactive']) {
-            $price = floatval($row['price']);
-            if ($row['currency_id'] != $mainCurrencyId) {
-                $price = getPriceConverted($price, $row['currency_id'], $db);
-            }
-            $stats[$folderId]['monthly_total'] += getPricePerMonth($row['cycle'], $row['frequency'], $price);
-        }
+        // A folder is totalled by the same rules as a category.
+        addCategoryMonthlyCost($stats, $row, [$folderId], $mainCurrencyId, $db);
     }
 
     return $stats;
@@ -327,9 +322,11 @@ function buildFolderStats($db, $userId, $folders, $mainCurrencyId, $currencies, 
 {
     $payload = [];
     foreach (calculateFolderStats($db, $userId, $folders, $mainCurrencyId) as $folderId => $stat) {
+        $total = categoryMonthlyTotal($stat, $mainCurrencyId);
         $payload[$folderId] = [
             'meta' => $stat['count'] . ' ' . htmlToText(translate('subscriptions', $i18n)),
-            'total' => htmlToText(formatPrice($stat['monthly_total'], $currencies[$mainCurrencyId]['code'], $currencies)),
+            // Empty when there is no total to show.
+            'total' => $total === null ? '' : htmlToText(formatPrice($total[0], $currencies[$total[1]]['code'], $currencies)),
         ];
     }
 

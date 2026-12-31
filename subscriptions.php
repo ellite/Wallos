@@ -286,7 +286,7 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
             $selectedClass = ' selected';
           }
         }
-        $folderMonthlyTotal = $folderStats[$folder['id']]['monthly_total'] ?? 0;
+        $folderTotal = categoryMonthlyTotal($folderStats[$folder['id']] ?? [], $mainCurrencyId);
         ?>
         <button type="button" class="folder-card<?= $selectedClass ?>" data-folderid="<?= $folder['id'] ?>"
           style="--folder-color: <?= htmlspecialchars($folder['color']) ?>">
@@ -295,8 +295,8 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
             <span class="folder-card-check"><i class="fa-solid fa-circle-check"></i></span>
           </span>
           <span class="folder-card-meta"><?= $folderStats[$folder['id']]['count'] ?? 0 ?> <?= translate('subscriptions', $i18n) ?></span>
-          <span class="folder-card-total">
-            <?= formatPrice($folderMonthlyTotal, $currencies[$mainCurrencyId]['code'], $currencies) ?>
+          <span class="folder-card-total" <?= $folderTotal === null ? 'hidden' : '' ?>>
+            <?= $folderTotal === null ? '' : formatPrice($folderTotal[0], $currencies[$folderTotal[1]]['code'], $currencies) ?>
             <span class="folder-card-total-period">/ <?= translate('per_month', $i18n) ?></span>
           </span>
         </button>
