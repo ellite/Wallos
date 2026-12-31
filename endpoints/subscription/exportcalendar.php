@@ -5,6 +5,7 @@ require_once '../../includes/getdbkeys.php';
 require_once '../../includes/subscription_payers.php';
 require_once '../../includes/subscription_categories.php';
 require_once '../../includes/ical_helper.php';
+require_once '../../includes/instance_config.php';
 
 $postData = file_get_contents("php://input");
 $data = json_decode($postData, true);
@@ -59,6 +60,7 @@ if ($subscription) {
     $summaryLine = icalFold('SUMMARY:' . $summary);
     $descriptionLine = icalFold('DESCRIPTION:' . $description);
     $locationLine = icalFold('LOCATION:' . $location);
+    $urlLine = icalInstanceUrlLine(wallos_get_admin_settings($db));
 
     $icsContent = <<<ICS
         BEGIN:VCALENDAR
@@ -73,7 +75,7 @@ if ($subscription) {
         $descriptionLine
         DTSTART;VALUE=DATE:$dtstart
         DTEND;VALUE=DATE:$dtend
-        $locationLine
+        {$locationLine}{$urlLine}
         STATUS:CONFIRMED
         TRANSP:OPAQUE
         BEGIN:VALARM

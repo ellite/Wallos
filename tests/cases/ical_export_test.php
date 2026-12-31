@@ -84,3 +84,16 @@ wallos_test('the two ICS export code paths build the reminder the same way', fun
             "$file resolves the default and on due date options");
     }
 });
+
+wallos_test('calendar events link to the instance when a server URL is set', function () {
+    assert_same('', icalInstanceUrlLine(['server_url' => '']), 'nothing without a server URL');
+    assert_same('', icalInstanceUrlLine(false), 'nothing without settings');
+    assert_same("\nURL:https://wallos.example.com", icalInstanceUrlLine(['server_url' => ' https://wallos.example.com ']), 'trimmed');
+    assert_same("\nURL:https://a.test/ATTENDEE:x", icalInstanceUrlLine(['server_url' => "https://a.test/\r\nATTENDEE:x"]), 'cannot start another property');
+
+    foreach (['endpoints/subscription/exportcalendar.php', 'api/subscriptions/get_ical_feed.php'] as $file) {
+        $source = file_get_contents(WALLOS_ROOT . '/' . $file);
+        assert_contains('icalInstanceUrlLine(wallos_get_admin_settings($db))', $source, "$file builds the line");
+        assert_contains('{$locationLine}{$urlLine}', $source, "$file writes it");
+    }
+});

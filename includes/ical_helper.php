@@ -82,4 +82,21 @@ function icalAlarmTrigger($notifyDaysBefore, $defaultDays)
     return '-P' . ($days === -1 ? (int) $defaultDays : $days) . 'D';
 }
 
+/**
+ * The URL property that links an event to this instance, or nothing when no
+ * server URL is configured. It starts with its own line break, so that not even
+ * a blank line is emitted without one. A URI value is not text-escaped, but
+ * control characters are stripped so that it cannot end the property and add
+ * other calendar content.
+ *
+ * @param array|false $adminSettings as wallos_get_admin_settings() returns them
+ * @return string
+ */
+function icalInstanceUrlLine($adminSettings)
+{
+    $url = preg_replace('/[\x00-\x1F\x7F]/', '', trim((string) ($adminSettings['server_url'] ?? '')));
+
+    return $url === '' ? '' : "\n" . icalFold('URL:' . $url);
+}
+
 ?>

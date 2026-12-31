@@ -169,14 +169,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
     header('Content-Type: text/calendar; charset=utf-8');
     header('Content-Disposition: attachment; filename="subscriptions.ics"');
 
-    // The instance's public URL, as configured in the admin page (or by the
-    // deployment). The URL property is only added to the events when it is set.
-    // A URI value is not text-escaped, but control characters (CR/LF) are
-    // stripped so the value can never terminate the property and inject
-    // other calendar content.
-    $adminSettings = wallos_get_admin_settings($db);
-    $serverUrl = trim((string) ($adminSettings['server_url'] ?? ''));
-    $serverUrl = preg_replace('/[\x00-\x1F\x7F]/', '', $serverUrl);
+    $urlLine = icalInstanceUrlLine(wallos_get_admin_settings($db));
 
     $icsContent = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Wallos//iCalendar//EN\nNAME:Wallos\nX-WR-CALNAME:Wallos\n";
 
@@ -207,10 +200,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $summaryLine = icalFold('SUMMARY:' . $summary);
         $descriptionLine = icalFold('DESCRIPTION:' . $description);
         $locationLine = icalFold('LOCATION:' . $location);
-        // Starts with its own line break, so nothing (not even a blank line)
-        // is emitted when server_url is empty.
-        $urlLine = $serverUrl !== '' ? "\n" . icalFold('URL:' . $serverUrl) : '';
-
         $icsContent .= <<<ICS
         BEGIN:VEVENT
         UID:$uid
