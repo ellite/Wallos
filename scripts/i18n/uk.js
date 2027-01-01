@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Не вдалося видалити рекомендацію",
   failed_save_user: "Не вдалося зберегти дані користувача",
   failed_regenerate_api_key: "Не вдалося повторно згенерувати ключ API",
+  current_password: "Поточний пароль",
   backup_failed: "Не вдалося створити резервну копію",
   no_file_selected: "Файл не вибрано",
   restore_failed: "Не вдалося відновити дані",

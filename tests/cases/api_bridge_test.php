@@ -353,7 +353,7 @@ wallos_test('API account extras: calendar token, new key, usage and login links'
     assert_same(false, $response['password_reset'] ?? null, 'no mail server, no reset link');
     assert_true(is_bool($response['registration'] ?? null), 'says whether registration is open');
 
-    [$response] = wallos_http_call('api/users/regenerate_api_key.php', ['form' => [], 'key' => 'key-bob']);
+    [$response] = wallos_http_call('api/users/regenerate_api_key.php', ['json' => ['current_password' => 'secret-bob'], 'key' => 'key-bob']);
     $new = $response['apiKey'] ?? '';
     assert_same(64, strlen($new), 'new key: ' . ($response['message'] ?? 'no response'));
     assert_same($new, $db->querySingle('SELECT api_key FROM user WHERE id = 2'), 'stored for the key owner');
@@ -371,20 +371,24 @@ wallos_test('API database backup and restore are for the administrator, with the
     assert_same(false, $response['success'] ?? null, 'password required');
     [$response] = $backup('key-bob', ['current_password' => 'secret-bob']);
     assert_same(false, $response['success'] ?? null, 'not an administrator');
-    [, $headers] = $backup('key-admin', ['current_password' => 'secret-admin']);
-    assert_contains('application/zip', $headers, 'a zip for the administrator');
+    if (class_exists('ZipArchive')) {
+        [, $headers] = $backup('key-admin', ['current_password' => 'secret-admin']);
+        assert_contains('application/zip', $headers, 'a zip for the administrator');
+    }
 
     // An archive with no database in it is turned down, so nothing is replaced.
-    $zip = new ZipArchive();
-    $zip->open("$root/empty.zip", ZipArchive::CREATE);
-    $zip->addFromString('readme.txt', 'x');
-    $zip->close();
-    $restore = fn($key, $form) => wallos_http_call('api/admin/restore.php',
-        ['form' => $form + ['file' => new CURLFile("$root/empty.zip")], 'key' => $key])[0];
-    assert_same(false, $restore('key-admin', [])['success'] ?? null, 'password required');
-    assert_same(false, $restore('key-bob', ['current_password' => 'secret-bob'])['success'] ?? null, 'not an administrator');
-    $response = $restore('key-admin', ['current_password' => 'secret-admin']);
-    assert_contains('wallos.db', $response['message'] ?? '', 'reached the web restore');
+    if (class_exists('ZipArchive')) {
+        $zip = new ZipArchive();
+        $zip->open("$root/empty.zip", ZipArchive::CREATE);
+        $zip->addFromString('readme.txt', 'x');
+        $zip->close();
+        $restore = fn($key, $form) => wallos_http_call('api/admin/restore.php',
+            ['form' => $form + ['file' => new CURLFile("$root/empty.zip")], 'key' => $key])[0];
+        assert_same(false, $restore('key-admin', [])['success'] ?? null, 'password required');
+        assert_same(false, $restore('key-bob', ['current_password' => 'secret-bob'])['success'] ?? null, 'not an administrator');
+        $response = $restore('key-admin', ['current_password' => 'secret-admin']);
+        assert_contains('wallos.db', $response['message'] ?? '', 'reached the web restore');
+    }
 });
 
 wallos_test('API account deletion needs the password and only deletes your own', function () {

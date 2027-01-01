@@ -173,7 +173,7 @@ wallos_test('the dated totals agree: calendar, budget period and monthly cost AP
             $calendar += count(getSubscriptionOccurrencesInRange($row, new DateTime($from), new DateTime($to)))
                 * wallos_convert_price($row['price'], $row['currency_id'], $db, 1);
         }
-        $period = computeAmountNeededInPeriod(array_values($rows), new DateTime($from), new DateTime($to), $db, 1);
+        $period = computeAmountNeededInPeriod(array_values($rows), new DateTime($from), new DateTime($to), $db, 1, false);
         assert_equals($expected, round($calendar, 2), "calendar, $from");
         assert_equals($expected, round(is_array($period) ? $period['amount'] : $period, 2), "period, $from");
         assert_equals($expected, free_trial_monthly_cost(array_values($rows), (int) substr($from, 0, 4), (int) substr($from, 5, 2)), "monthly cost, $from");
@@ -481,9 +481,9 @@ wallos_test('the migration adds the column once and leaves what is there without
     $db = new SQLite3(':memory:');
     $db->enableExceptions(true);
     $db->exec("CREATE TABLE subscriptions (id INTEGER, name TEXT); INSERT INTO subscriptions VALUES (1, 'Old')");
-    require WALLOS_ROOT . '/migrations/000079.php';
+    require WALLOS_ROOT . '/migrations/000081.php';
     $db->exec("UPDATE subscriptions SET trial_end_date = '2027-01-15'");
-    require WALLOS_ROOT . '/migrations/000079.php';
+    require WALLOS_ROOT . '/migrations/000081.php';
     assert_same('2027-01-15', $db->querySingle('SELECT trial_end_date FROM subscriptions'), 'running it again changes nothing');
     $db->exec("INSERT INTO subscriptions (id) VALUES (2)");
     assert_same(null, $db->querySingle('SELECT trial_end_date FROM subscriptions WHERE id = 2'), 'empty unless set');
@@ -502,4 +502,39 @@ wallos_test('every language has the trial texts', function () {
         }
         assert_same(3, substr_count($i18n['notification_trial_line'] ?? '', '%s'), "$language: the reminder keeps its three values");
     }
+});
+
+wallos_test('category and folder totals leave a running trial out', function () {
+    $file = wallos_test_database();
+    $db = new SQLite3($file);
+    wallos_test_create_user($db, 2, 'alice');
+    $db->close();
+
+    $script = <<<'PHP'
+chdir($argv[1]);
+require 'tests/bootstrap.php';
+$db = new SQLite3($argv[2]);
+$userId = 2;
+require 'includes/list_subscriptions.php';
+
+$main = $mainCurrencyId;
+$today = date('Y-m-d');
+$tomorrow = date('Y-m-d', strtotime('+1 day'));
+foreach ([[10, "NULL"], [25, "'$tomorrow'"], [3, "'$today'"]] as [$price, $trialEnd]) {
+    $db->exec("INSERT INTO subscriptions (user_id, name, price, currency_id, next_payment, cycle, frequency, inactive, folder_id, trial_end_date)
+               VALUES ($userId, 'x', $price, $main, '$tomorrow', 3, 1, 0, 1, $trialEnd)");
+}
+$categories = [7 => []];
+$rows = $db->query('SELECT * FROM subscriptions');
+while ($row = $rows->fetchArray(SQLITE3_ASSOC)) {
+    addCategoryMonthlyCost($categories, $row, [7], $main, $db);
+}
+$folders = calculateFolderStats($db, $userId, [1 => []], $main);
+echo json_encode([$categories[7]['monthly_total'], $folders[1]['monthly_total']]);
+PHP;
+    exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script)
+        . ' ' . escapeshellarg(WALLOS_ROOT) . ' ' . escapeshellarg($file), $output, $status);
+    assert_same(0, $status, 'list helpers ran');
+    // 10, and 3 from the trial that ended today. Not the 25 that start tomorrow.
+    assert_equals([13, 13], json_decode(implode("\n", $output), true), 'category and folder total');
 });

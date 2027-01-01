@@ -80,7 +80,7 @@ wallos_test('changing or resetting the password ends other sessions, and a re-bo
 
 wallos_test('every login site binds the credential stamp, and both password writes re-bind', function () {
     foreach (['login.php' => 2, 'totp.php' => 1, 'includes/remember_me.php' => 1, 'includes/oidc/oidc_login.php' => 1,
-        'endpoints/user/save_user.php' => 1, 'passwordreset.php' => 1] as $path => $count) {
+        'endpoints/user/save_user.php' => 2, 'passwordreset.php' => 1] as $path => $count) {
         $source = file_get_contents(WALLOS_ROOT . '/' . $path);
         assert_same($count, substr_count($source, 'wallos_session_bind_credentials($db)'), $path . ' binds the stamp');
     }

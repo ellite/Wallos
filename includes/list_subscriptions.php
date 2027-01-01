@@ -49,6 +49,19 @@ function getPriceConverted($price, $currency, $database)
 }
 
 /**
+ * Returns the price shown on a subscription row, converting recurring cycles to
+ * a monthly figure when the monthly-price setting is on while leaving one-time
+ * purchases (cycle 5) at their actual price (#1371).
+ */
+function getDisplayPrice($price, $cycle, $frequency, $settings)
+{
+    if (isset($settings['showMonthlyPrice']) && $settings['showMonthlyPrice'] === 'true' && (int) $cycle !== 5) {
+        return getPricePerMonth($cycle, $frequency, $price);
+    }
+    return $price;
+}
+
+/**
  * The value a subscription is ranked by when the list is sorted by price: its
  * price in the main currency, so AED 71.00 does not outrank GBP 55.00 just
  * because 71 > 55 (#861). Follows the monthly-price display setting, so the
@@ -60,7 +73,7 @@ function getSortPrice($rawPrice, $currencyId, $mainCurrencyId, $cycle, $frequenc
     if ($currencyId != $mainCurrencyId) {
         $price = floatval(getPriceConverted($price, $currencyId, $database));
     }
-    if (isset($settings['showMonthlyPrice']) && $settings['showMonthlyPrice'] === 'true') {
+    if (isset($settings['showMonthlyPrice']) && $settings['showMonthlyPrice'] === 'true' && (int) $cycle !== 5) {
         $price = getPricePerMonth($cycle, $frequency, $price);
     }
     return $price;
@@ -145,6 +158,60 @@ function formatDate($date, $lang = 'en')
 }
 
 /**
+ * The monthly total of a category as [amount, currency id]: in the main
+ * currency, or, when something in it cannot be converted, in the one currency
+ * all of it is in. Null when neither works, as a sum of different currencies
+ * would be wrong.
+ */
+function categoryMonthlyTotal($category, $mainCurrencyId)
+{
+    if (empty($category['unconvertible'])) {
+        return [$category['monthly_total'] ?? 0, $mainCurrencyId];
+    }
+
+    return count($category['currencies']) === 1
+        ? [$category['monthly_original'], array_key_first($category['currencies'])]
+        : null;
+}
+
+/**
+ * Split the monthly cost across all categories as Statistics does, even though
+ * the list shows each card only once, under its primary category.
+ *
+ * Each category also notes which currencies went into it, and whether one of
+ * them has no exchange rate, for categoryMonthlyTotal() to decide what can be
+ * shown.
+ */
+function addCategoryMonthlyCost(&$categories, $subscription, $categoryIds, $mainCurrencyId, $db)
+{
+    if ($subscription['inactive'] || $subscription['cycle'] == 5 || !$categoryIds || wallos_in_trial($subscription)) {
+        return;
+    }
+
+    $currencyId = (int) $subscription['currency_id'];
+    $price = (float) $subscription['price'];
+    $converted = $price;
+    $unconvertible = false;
+    if ($currencyId != $mainCurrencyId) {
+        $converted = wallos_convert_price($price, $currencyId, $db, $subscription['user_id']);
+        $unconvertible = !hasExchangeRate($currencyId, $db, $subscription['user_id']);
+    }
+
+    $monthly = getPricePerMonth($subscription['cycle'], $subscription['frequency'], $price) / count($categoryIds);
+    $monthlyConverted = getPricePerMonth($subscription['cycle'], $subscription['frequency'], $converted) / count($categoryIds);
+    foreach ($categoryIds as $categoryId) {
+        if (isset($categories[$categoryId])) {
+            $category = &$categories[$categoryId];
+            $category['monthly_total'] = ($category['monthly_total'] ?? 0) + $monthlyConverted;
+            $category['monthly_original'] = ($category['monthly_original'] ?? 0) + $monthly;
+            $category['currencies'][$currencyId] = true;
+            $category['unconvertible'] = ($category['unconvertible'] ?? false) || $unconvertible;
+            unset($category);
+        }
+    }
+}
+
+/**
  * Orders the list the way it is displayed and works out the section headings
  * that precede each subscription (lifetime purchases, or the category / payer /
  * payment-method group, depending on the sort). Shared by the server-rendered
@@ -152,7 +219,7 @@ function formatDate($date, $lang = 'en')
  *
  * Each returned subscription gets a 'headings' array of plain-text titles.
  */
-function prepareSubscriptionsForDisplay($subscriptions, $sort, $categories, $members, $i18n, $disabledToBottom)
+function prepareSubscriptionsForDisplay($subscriptions, $sort, $categories, $members, $i18n, $disabledToBottom, $currencies = [], $mainCurrencyId = null)
 {
     if ($sort === "price") {
         // Ranked by the main-currency value (sort_price), not the raw number (#861).
@@ -173,10 +240,18 @@ function prepareSubscriptionsForDisplay($subscriptions, $sort, $categories, $mem
             $oneTimeSectionShown = true;
         }
         if ($sort == "category_id" && $subscription['category_id'] != $currentCategory) {
-            $headings[] = $subscription['category_id'] == 1
-                ? translate('no_category', $i18n)
-                : ($categories[$subscription['category_id'] ?? ""]['name'] ?? "");
             $currentCategory = $subscription['category_id'];
+            $heading = $currentCategory == 1
+                ? translate('no_category', $i18n)
+                : ($categories[$currentCategory]['name'] ?? "");
+            if (!$subscription['one_time'] && isset($categories[$currentCategory], $currencies[$mainCurrencyId])) {
+                $total = categoryMonthlyTotal($categories[$currentCategory], $mainCurrencyId);
+                if ($total !== null && isset($currencies[$total[1]])) {
+                    $heading .= ' · ' . formatPrice($total[0], $currencies[$total[1]]['code'], $currencies)
+                        . ' / ' . translate('per_month', $i18n);
+                }
+            }
+            $headings[] = $heading;
         }
         if ($sort == "payer_user_id" && $subscription['payer_user_id'] != $currentPayerUserId) {
             $headings[] = $members[$subscription['payer_user_id'] ?? ""]['name'] ?? "";
@@ -198,8 +273,8 @@ function prepareSubscriptionsForDisplay($subscriptions, $sort, $categories, $mem
  * titles) already worked out so the client only has to lay them out.
  */
 /**
- * Subscription count and monthly total (in the main currency) of every folder,
- * regardless of the active list filters, so the folder cards stay accurate when
+ * Subscription count and monthly cost of every folder (categoryMonthlyTotal()
+ * says what of it can be shown), regardless of the active list filters, so the folder cards stay accurate when
  * the list is refreshed through AJAX.
  */
 function calculateFolderStats($db, $userId, $folders, $mainCurrencyId)
@@ -209,7 +284,7 @@ function calculateFolderStats($db, $userId, $folders, $mainCurrencyId)
         $stats[$folderId] = ['count' => 0, 'monthly_total' => 0];
     }
 
-    $stmt = $db->prepare("SELECT price, currency_id, cycle, frequency, inactive, folder_id, trial_end_date FROM subscriptions WHERE user_id = :userId AND folder_id IS NOT NULL");
+    $stmt = $db->prepare("SELECT price, currency_id, cycle, frequency, inactive, folder_id, user_id, trial_end_date FROM subscriptions WHERE user_id = :userId AND folder_id IS NOT NULL");
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
     while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
@@ -218,13 +293,8 @@ function calculateFolderStats($db, $userId, $folders, $mainCurrencyId)
             continue;
         }
         $stats[$folderId]['count']++;
-        if (!$row['inactive'] && !wallos_in_trial($row)) {
-            $price = floatval($row['price']);
-            if ($row['currency_id'] != $mainCurrencyId) {
-                $price = getPriceConverted($price, $row['currency_id'], $db);
-            }
-            $stats[$folderId]['monthly_total'] += getPricePerMonth($row['cycle'], $row['frequency'], $price);
-        }
+        // A folder is totalled by the same rules as a category.
+        addCategoryMonthlyCost($stats, $row, [$folderId], $mainCurrencyId, $db);
     }
 
     return $stats;
@@ -237,19 +307,21 @@ function buildFolderStats($db, $userId, $folders, $mainCurrencyId, $currencies, 
 {
     $payload = [];
     foreach (calculateFolderStats($db, $userId, $folders, $mainCurrencyId) as $folderId => $stat) {
+        $total = categoryMonthlyTotal($stat, $mainCurrencyId);
         $payload[$folderId] = [
             'meta' => $stat['count'] . ' ' . htmlToText(translate('subscriptions', $i18n)),
-            'total' => htmlToText(formatPrice($stat['monthly_total'], $currencies[$mainCurrencyId]['code'], $currencies)),
+            // Empty when there is no total to show.
+            'total' => $total === null ? '' : htmlToText(formatPrice($total[0], $currencies[$total[1]]['code'], $currencies)),
         ];
     }
 
     return $payload;
 }
 
-function buildSubscriptionsPayload($subscriptions, $sort, $categories, $folders, $members, $i18n, $disabledToBottom, $showSubscriptionProgress, $currencies, $lang)
+function buildSubscriptionsPayload($subscriptions, $sort, $categories, $folders, $members, $i18n, $disabledToBottom, $showSubscriptionProgress, $currencies, $lang, $mainCurrencyId = null)
 {
     $items = [];
-    foreach (prepareSubscriptionsForDisplay($subscriptions, $sort, $categories, $members, $i18n, $disabledToBottom) as $subscription) {
+    foreach (prepareSubscriptionsForDisplay($subscriptions, $sort, $categories, $members, $i18n, $disabledToBottom, $currencies, $mainCurrencyId) as $subscription) {
         $oneTime = (bool) $subscription['one_time'];
         $autoRenew = (int) $subscription['auto_renew'] === 1;
         $hasOriginal = isset($subscription['original_price']) && $subscription['original_price'] != $subscription['price'];
@@ -292,9 +364,9 @@ function buildSubscriptionsPayload($subscriptions, $sort, $categories, $folders,
     return $items;
 }
 
-function printSubscriptions($subscriptions, $sort, $categories, $folders, $members, $i18n, $colorTheme, $imagePath, $disabledToBottom, $mobileNavigation, $showSubscriptionProgress, $currencies, $lang)
+function printSubscriptions($subscriptions, $sort, $categories, $folders, $members, $i18n, $colorTheme, $imagePath, $disabledToBottom, $mobileNavigation, $showSubscriptionProgress, $currencies, $lang, $mainCurrencyId = null)
 {
-    $subscriptions = prepareSubscriptionsForDisplay($subscriptions, $sort, $categories, $members, $i18n, $disabledToBottom);
+    $subscriptions = prepareSubscriptionsForDisplay($subscriptions, $sort, $categories, $members, $i18n, $disabledToBottom, $currencies, $mainCurrencyId);
 
     foreach ($subscriptions as $subscription) {
         foreach ($subscription['headings'] as $heading) {

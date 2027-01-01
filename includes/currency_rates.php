@@ -109,3 +109,18 @@ function wallos_convert_price($price, $currencyId, $db, $userId = null)
 
     return (float) $price / $rate;
 }
+
+/**
+ * Whether there is a real rate for a currency other than the main one. A new
+ * currency starts at 1, which without a rate provider is a placeholder.
+ */
+function hasExchangeRate($currencyId, $db, $userId)
+{
+    $rate = (float) (wallos_currency_rates($db, $userId)[(int) $currencyId] ?? 0);
+    if ($rate <= 0) {
+        return false;
+    }
+
+    return $rate != 1.0
+        || (bool) $db->querySingle('SELECT COUNT(*) FROM fixer WHERE user_id = ' . (int) $userId);
+}

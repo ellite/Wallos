@@ -369,8 +369,38 @@ if (!function_exists('convertPriceToMainCurrency')) {
     }
 }
 
+if (!function_exists('isPaymentStillDue')) {
+    /**
+     * Whether an occurrence is still to be paid as of $today, the one rule behind
+     * every "amount due": not in the past, not before the recorded next payment
+     * (a schedule walked backwards only reconstructs what came before), and not
+     * the next payment once that has been marked as paid.
+     */
+    function isPaymentStillDue(array $subscription, DateTime $occurrence, DateTime $today)
+    {
+        $date = $occurrence->format('Y-m-d');
+        $nextPayment = trim($subscription['next_payment'] ?? '');
+        if ($date < $today->format('Y-m-d') || $date < $nextPayment) {
+            return false;
+        }
+
+        return $date !== $nextPayment || !isPaidThisCycle(
+            $subscription['paid_at'] ?? null,
+            $subscription['cycle'],
+            $subscription['frequency'],
+            $nextPayment,
+            $subscription['anchor_date'] ?? null,
+            createDateAtMidnight($today)
+        );
+    }
+}
+
 if (!function_exists('computeAmountNeededInPeriod')) {
-    function computeAmountNeededInPeriod(array $subscriptions, DateTime $today, DateTime $periodEnd, SQLite3 $database, $userId)
+    /**
+     * What the active subscriptions cost from $today to $periodEnd. With
+     * $onlyStillDue false it is everything scheduled in that range, paid or not.
+     */
+    function computeAmountNeededInPeriod(array $subscriptions, DateTime $today, DateTime $periodEnd, SQLite3 $database, $userId, $onlyStillDue = true)
     {
         $rangeStart = createDateAtMidnight($today);
         $amountNeeded = 0.0;
@@ -382,6 +412,9 @@ if (!function_exists('computeAmountNeededInPeriod')) {
             }
 
             $occurrences = getSubscriptionOccurrencesInRange($subscription, $rangeStart, $periodEnd);
+            if ($onlyStillDue) {
+                $occurrences = array_filter($occurrences, fn($occurrence) => isPaymentStillDue($subscription, $occurrence, $rangeStart));
+            }
             if (empty($occurrences)) {
                 continue;
             }

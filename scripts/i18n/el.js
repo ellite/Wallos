@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Αποτυχία διαγραφής σύστασης",
   failed_save_user: "Αποτυχία αποθήκευσης δεδομένων χρήστη",
   failed_regenerate_api_key: "Αποτυχία αναδημιουργίας κλειδιού API",
+  current_password: "Τρέχων κωδικός πρόσβασης",
   backup_failed: "Αποτυχία δημιουργίας αντιγράφου ασφαλείας",
   no_file_selected: "Δεν επιλέχθηκε αρχείο",
   restore_failed: "Αποτυχία επαναφοράς",

@@ -66,6 +66,9 @@ if ($action === 'verify') {
         require_once __DIR__ . '/../../libs/constant_time_encoding/EncoderInterface.php';
         require_once __DIR__ . '/../../libs/constant_time_encoding/Base32.php';
 
+        require_once __DIR__ . '/../../includes/local_password.php';
+        wallos_require_current_password($db, $userId, (string) ($data['current_password'] ?? ''), $i18n);
+
         $secret = $data['totpSecret'];
         $totp_code = $data['totpCode'];
 
@@ -155,6 +158,8 @@ if ($action === 'verify') {
                     "message" => translate('error', $i18n)
                 ]));
             }
+
+            wallos_revoke_other_login_tokens($db, $userId);
 
             die(json_encode([
                 "success" => true,

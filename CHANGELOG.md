@@ -1,5 +1,55 @@
 # Changelog
 
+## [6.3.0](https://github.com/ellite/Wallos/compare/v6.2.1...v6.3.0) (2026-12-31)
+
+
+### Features
+
+* **dashboard:** add an option to convert the prices to the main currency ([550aed2](https://github.com/ellite/Wallos/commit/550aed2ea246df85c88290a00ccc4030e11a531f)), closes [#1142](https://github.com/ellite/Wallos/issues/1142)
+* include the server URL in single subscription calendar exports too ([88c2a12](https://github.com/ellite/Wallos/commit/88c2a1263ad1e9af5b61868bd41faa3c479bd8dc))
+* show the amount still due this calendar month on the dashboard ([#1362](https://github.com/ellite/Wallos/issues/1362), by davidcelekli) ([39c6d20](https://github.com/ellite/Wallos/commit/39c6d20a28685e6218cd538bfd36e9036bf928e9))
+
+
+### Bug Fixes
+
+* **ai:** treat one-time purchases as lifetime in on-demand recommendations ([164073c](https://github.com/ellite/Wallos/commit/164073cd6b496d6b50aa5cee0679e7021aad2342))
+* apply the category total rule to folder cards ([29d75e0](https://github.com/ellite/Wallos/commit/29d75e00c9d91bae30f5dd8b79bb0288a14dfaba))
+* **ci:** refresh the image's system packages daily instead of reusing a cached layer ([842f824](https://github.com/ellite/Wallos/commit/842f82419ffaf988186594bf7d5e4f76505bdd22))
+* **i18n:** add the current password and login limit strings to the other languages ([16c298c](https://github.com/ellite/Wallos/commit/16c298ce47be51a05bacc9a37f87d92ddf3b8c4b))
+* keep a price in its own currency when there is no exchange rate to convert it ([de634ff](https://github.com/ellite/Wallos/commit/de634ffdce15d93245317c7326912efe802f510e))
+* leave a category total off when its currencies cannot be converted ([2b2fbd8](https://github.com/ellite/Wallos/commit/2b2fbd8121a40815be5cf05aeee5d68bde65fdad))
+* **notifications:** report a refused notification as failed, not sent ([98538bb](https://github.com/ellite/Wallos/commit/98538bbc9a2ea1322dcaf13ebb4408ee0b52738c))
+* rewrite account names that were stored escaped twice ([2cc34d2](https://github.com/ellite/Wallos/commit/2cc34d23d9fb12d709ff458a9e6eec0c6522ed1b))
+* **settings:** keep the convert prices setting usable with keyless providers ([a1c8691](https://github.com/ellite/Wallos/commit/a1c8691001e6c87b51c5071f52ccd93ce9737b15))
+* stop escaping stored names twice on the settings, profile, admin and dashboard pages ([a00ab63](https://github.com/ellite/Wallos/commit/a00ab63cefe1b30fda5ac47b3f45c9d895b3ebef))
+* translate the dashboard price conversion setting ([069e357](https://github.com/ellite/Wallos/commit/069e3571212285b30b43cf962b95a3d1f8d4d0d4))
+* use one amount due rule everywhere, counting one-time purchases and leaving out paid payments ([8c8f8bf](https://github.com/ellite/Wallos/commit/8c8f8bfd99261936d713f46e0dff4b362a4cdfb7))
+
+## [6.2.1](https://github.com/ellite/Wallos/compare/v6.2.0...v6.2.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* keep the account id in the cancellation cron so later channels are checked against the right user ([f49ac09](https://github.com/ellite/Wallos/commit/f49ac092a017982be5c0b3ba248acbd92b29f8c3))
+* **security:** apply the standard-user internal address setting to SMTP servers ([3ed06dd](https://github.com/ellite/Wallos/commit/3ed06ddc32133edf0b81457afaf7e166d0ac8e0a))
+* **security:** connect to the validated address for user SMTP servers to stop DNS rebinding ([c768165](https://github.com/ellite/Wallos/commit/c768165791e04a7fdf8415cf821d6fc48cfcf0c0))
+* **security:** enforce session identity check in cronjobs validate.php ([2ac5f26](https://github.com/ellite/Wallos/commit/2ac5f263ce22242ea3227f2d7b64b6ccb5020cc6))
+* **security:** expire remember-me tokens and require current password for sensitive account actions ([16311aa](https://github.com/ellite/Wallos/commit/16311aab78e8e049b739baf9267974f8ae440cc4))
+* **security:** prevent SSRF bypass when outbound HTTP proxy is configured ([f684fd1](https://github.com/ellite/Wallos/commit/f684fd15cb6b8cf4421969e85bbfbb284f3d0a72))
+* **security:** refuse webhook hosts that curl would decode into a different name ([754c822](https://github.com/ellite/Wallos/commit/754c8223a09e7c90d85fe28f9b74f0a6e37bd66c))
+
+## [6.2.0](https://github.com/ellite/Wallos/compare/v6.1.1...v6.2.0) (2026-12-16)
+
+
+### Features
+
+* api/users/register.php, no_users in login options, and registration shared by the page and the endpoint ([0f40dbc](https://github.com/ellite/Wallos/commit/0f40dbc3d04bb63aea56cdd5d7044c7e526324fc))
+
+
+### Bug Fixes
+
+* **ui:** keep list view columns aligned when a subscription has no payment method ([0db9201](https://github.com/ellite/Wallos/commit/0db9201918d103550aa3e81b13389a25d2741578))
+
 ## [6.1.1](https://github.com/ellite/Wallos/compare/v6.1.0...v6.1.1) (2026-12-13)
 
 

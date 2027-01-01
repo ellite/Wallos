@@ -90,6 +90,9 @@ jobs:
       # necessary for multi-platform images
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+      - name: Date for the package layer
+        id: date
+        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Build and push by digest
         id: build
         uses: docker/build-push-action@v6
@@ -97,6 +100,8 @@ jobs:
           context: .
           # always resolve php:8.3-fpm-alpine fresh, so a rebuild picks up base image security fixes
           pull: true
+          # and install packages again each day, even while that image is unchanged
+          build-args: APK_REFRESH=${{ steps.date.outputs.today }}
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
           # PRs never push and never log into a registry, so don't build image

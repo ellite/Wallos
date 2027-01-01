@@ -194,7 +194,7 @@ wallos_test('a language written as a BCP-47 tag finds its file', function () {
 wallos_test('the seeding paths no longer carry an English list of their own', function () {
     // Three copies of the same list is how the English one survived being
     // fixed twice before. The names live in one file now.
-    foreach (['registration.php', 'endpoints/admin/adduser.php', 'includes/oidc/oidc_create_user.php'] as $file) {
+    foreach (['includes/register_user.php', 'endpoints/admin/adduser.php', 'includes/oidc/oidc_create_user.php'] as $file) {
         $source = file_get_contents(WALLOS_ROOT . '/' . $file);
 
         assert_contains('default_categories($language)', $source,
@@ -212,8 +212,8 @@ wallos_test('the seeding paths no longer carry an English list of their own', fu
     // The first account is the one the loop above cannot describe: it is not
     // seeded at all, it is renamed.
     assert_contains('localize_default_names($db, $userId, $language)',
-        file_get_contents(WALLOS_ROOT . '/registration.php'),
-        'registration.php localizes the rows the first account inherits');
+        file_get_contents(WALLOS_ROOT . '/includes/register_user.php'),
+        'register_user.php localizes the rows the first account inherits');
 });
 
 wallos_test('the first account is renamed into its language, rows and all', function () {
