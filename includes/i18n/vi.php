@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard
     "hello" => "Xin chào",
     "upcoming_payments" => "Các khoản thanh toán sắp tới",
+    "edit_dashboard_widgets" => "Chỉnh sửa tiện ích",
+    "dashboard_widget_editor_help" => "Chọn tiện ích cần hiển thị. Kéo hoặc dùng mũi tên để sắp xếp lại.",
+    "move_dashboard_widget_up" => "Di chuyển %s lên",
+    "move_dashboard_widget_down" => "Di chuyển %s xuống",
+    "dashboard_widget_position" => "Đã chuyển {widget} đến vị trí {position} trên {total}.",
+    "dashboard_widget_save_failed" => "Không thể lưu bố cục bảng điều khiển.",
     "upcoming_cancellations" => "Hủy bỏ sắp tới",
     "upcoming_payments_to_show" => "Các khoản thanh toán sắp tới cần hiển thị",
     "no_upcoming_payments" => "Bạn không có khoản thanh toán nào sắp tới",

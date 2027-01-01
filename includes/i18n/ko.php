@@ -55,6 +55,12 @@ $i18n = [
     // Dashboard
     "hello" => "안녕하세요!",
     "upcoming_payments" => "결제 예정",
+    "edit_dashboard_widgets" => "위젯 편집",
+    "dashboard_widget_editor_help" => "표시할 위젯을 선택하세요. 끌거나 화살표를 사용해 순서를 바꿉니다.",
+    "move_dashboard_widget_up" => "%s 위로 이동",
+    "move_dashboard_widget_down" => "%s 아래로 이동",
+    "dashboard_widget_position" => "{widget}을(를) {total}개 중 {position}번째로 옮겼습니다.",
+    "dashboard_widget_save_failed" => "대시보드 배치를 저장할 수 없습니다.",
     "upcoming_cancellations" => "취소 예정",
     "upcoming_payments_to_show" => "표시할 예정된 결제",
     "no_upcoming_payments" => "예정된 결제가 없습니다.",

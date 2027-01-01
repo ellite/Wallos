@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard
     "hello" => "Привіт",
     "upcoming_payments" => "Предстоять платежі",
+    "edit_dashboard_widgets" => "Редагувати віджети",
+    "dashboard_widget_editor_help" => "Виберіть віджети для показу. Перетягуйте їх або скористайтеся стрілками, щоб змінити порядок.",
+    "move_dashboard_widget_up" => "Перемістити %s вгору",
+    "move_dashboard_widget_down" => "Перемістити %s вниз",
+    "dashboard_widget_position" => "{widget}: позиція {position} з {total}.",
+    "dashboard_widget_save_failed" => "Не вдалося зберегти розташування віджетів.",
     "upcoming_cancellations" => "Предстоящі скасування",
     "upcoming_payments_to_show" => "Показувані майбутні платежі",
     "no_upcoming_payments" => "У вас немає предстоять платежів",

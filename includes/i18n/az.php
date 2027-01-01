@@ -55,6 +55,12 @@ $i18n = [
     // Dashboard
     "hello" => "Salam",
     "upcoming_payments" => "Yaxınlaşan ödənişlər",
+    "edit_dashboard_widgets" => "Vidcetləri redaktə et",
+    "dashboard_widget_editor_help" => "Göstəriləcək vidcetləri seçin. Sırasını dəyişmək üçün sürüşdürün və ya oxlardan istifadə edin.",
+    "move_dashboard_widget_up" => "%s vidcetini yuxarı köçür",
+    "move_dashboard_widget_down" => "%s vidcetini aşağı köçür",
+    "dashboard_widget_position" => "{widget} {total} mövqedən {position}-ci mövqeyə köçürüldü.",
+    "dashboard_widget_save_failed" => "İdarə panelinin düzülüşü yadda saxlanılmadı.",
     "upcoming_cancellations" => "Yaxınlaşan ləğvetmələr",
     "upcoming_payments_to_show" => "Göstəriləcək yaxınlaşan ödənişlər",
     "no_upcoming_payments" => "Yaxınlaşan ödənişiniz yoxdur",

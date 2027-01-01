@@ -55,6 +55,12 @@ $i18n = [
     // Dashboard
     "hello" => "こんにちは",
     "upcoming_payments" => "今後の支払い",
+    "edit_dashboard_widgets" => "ウィジェットを編集",
+    "dashboard_widget_editor_help" => "表示するウィジェットを選択してください。ドラッグするか矢印で並べ替えます。",
+    "move_dashboard_widget_up" => "%sを上へ移動",
+    "move_dashboard_widget_down" => "%sを下へ移動",
+    "dashboard_widget_position" => "{widget}を{total}件中{position}番目に移動しました。",
+    "dashboard_widget_save_failed" => "ダッシュボードの配置を保存できませんでした。",
     "upcoming_cancellations" => "今後のキャンセル",
     "upcoming_payments_to_show" => "表示する今後の支払い",
     "no_upcoming_payments" => "今後の支払いはありません",

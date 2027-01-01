@@ -57,6 +57,12 @@ $i18n = [
     // Dashboard
     "hello" => "Ciao",
     "upcoming_payments" => "Pagamenti in arrivo",
+    "edit_dashboard_widgets" => "Modifica widget",
+    "dashboard_widget_editor_help" => "Seleziona i widget da mostrare. Trascinali o usa le frecce per riordinarli.",
+    "move_dashboard_widget_up" => "Sposta %s in alto",
+    "move_dashboard_widget_down" => "Sposta %s in basso",
+    "dashboard_widget_position" => "{widget} spostato in posizione {position} di {total}.",
+    "dashboard_widget_save_failed" => "Impossibile salvare la disposizione della dashboard.",
     "upcoming_cancellations" => "Cancellazioni in arrivo",
     "upcoming_payments_to_show" => "Pagamenti in arrivo da mostrare",
     "no_upcoming_payments" => "Non hai pagamenti in arrivo",

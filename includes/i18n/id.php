@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard
     "hello" => "Halo",
     "upcoming_payments" => "Pembayaran Mendatang",
+    "edit_dashboard_widgets" => "Edit widget",
+    "dashboard_widget_editor_help" => "Pilih widget yang ingin ditampilkan. Seret atau gunakan panah untuk mengurutkan ulang.",
+    "move_dashboard_widget_up" => "Pindahkan %s ke atas",
+    "move_dashboard_widget_down" => "Pindahkan %s ke bawah",
+    "dashboard_widget_position" => "{widget} dipindahkan ke posisi {position} dari {total}.",
+    "dashboard_widget_save_failed" => "Tata letak dasbor tidak dapat disimpan.",
     "upcoming_cancellations" => "Pembatalan Mendatang",
     "upcoming_payments_to_show" => "Pembayaran mendatang yang ditampilkan",
     "no_upcoming_payments" => "Anda tidak memiliki pembayaran mendatang",

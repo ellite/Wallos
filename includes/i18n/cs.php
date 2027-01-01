@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard
     "hello" => "Ahoj",
     "upcoming_payments" => "Plánované platby",
+    "edit_dashboard_widgets" => "Upravit widgety",
+    "dashboard_widget_editor_help" => "Vyberte widgety k zobrazení. Pořadí změníte přetažením nebo šipkami.",
+    "move_dashboard_widget_up" => "Posunout %s nahoru",
+    "move_dashboard_widget_down" => "Posunout %s dolů",
+    "dashboard_widget_position" => "{widget} přesunut na pozici {position} z {total}.",
+    "dashboard_widget_save_failed" => "Rozložení přehledu se nepodařilo uložit.",
     "upcoming_cancellations" => "Plánovaná zrušení",
     "upcoming_payments_to_show" => "Zobrazené plánované platby",
     "no_upcoming_payments" => "Žádné plánované platby",

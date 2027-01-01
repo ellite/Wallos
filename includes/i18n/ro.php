@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard
     "hello" => "Salut",
     "upcoming_payments" => "Plăți scadente",
+    "edit_dashboard_widgets" => "Editează widgeturile",
+    "dashboard_widget_editor_help" => "Selectați widgeturile de afișat. Trageți-le sau folosiți săgețile pentru a le reordona.",
+    "move_dashboard_widget_up" => "Mută %s în sus",
+    "move_dashboard_widget_down" => "Mută %s în jos",
+    "dashboard_widget_position" => "{widget} a fost mutat pe poziția {position} din {total}.",
+    "dashboard_widget_save_failed" => "Aranjamentul panoului nu a putut fi salvat.",
     "upcoming_cancellations" => "Anulări viitoare",
     "upcoming_payments_to_show" => "Plăți scadente de afișat",
     "no_upcoming_payments" => "Nu există plăți scadente",

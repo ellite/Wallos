@@ -59,7 +59,7 @@ wallos_test('the dashboard widget migration defaults to null and keeps a saved l
     $db = new SQLite3(':memory:');
     $db->exec('CREATE TABLE settings (user_id INTEGER, convert_dashboard_prices BOOLEAN DEFAULT 0)');
     $db->exec('INSERT INTO settings VALUES (1, 1)');
-    require WALLOS_ROOT . '/migrations/000081.php';
+    require WALLOS_ROOT . '/migrations/000082.php';
     $db->exec('INSERT INTO settings (user_id) VALUES (2)');
 
     assert_same(null, $db->querySingle('SELECT dashboard_widget_layout FROM settings WHERE user_id = 1'),
@@ -70,7 +70,7 @@ wallos_test('the dashboard widget migration defaults to null and keeps a saved l
         'the currency preference survives the migration');
 
     $db->exec("UPDATE settings SET dashboard_widget_layout = '[]' WHERE user_id = 1");
-    require WALLOS_ROOT . '/migrations/000081.php';
+    require WALLOS_ROOT . '/migrations/000082.php';
     assert_same('[]', $db->querySingle('SELECT dashboard_widget_layout FROM settings WHERE user_id = 1'),
         'rerunning the migration leaves the preference intact');
     $db->close();

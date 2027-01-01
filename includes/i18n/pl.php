@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard
     "hello" => "Cześć",
     "upcoming_payments" => "Nadchodzące płatności",
+    "edit_dashboard_widgets" => "Edytuj widżety",
+    "dashboard_widget_editor_help" => "Wybierz widżety do wyświetlenia. Przeciągnij je lub użyj strzałek, aby zmienić kolejność.",
+    "move_dashboard_widget_up" => "Przesuń %s w górę",
+    "move_dashboard_widget_down" => "Przesuń %s w dół",
+    "dashboard_widget_position" => "{widget} przeniesiono na pozycję {position} z {total}.",
+    "dashboard_widget_save_failed" => "Nie udało się zapisać układu pulpitu.",
     "upcoming_cancellations" => "Nadchodzące anulowania",
     "upcoming_payments_to_show" => "Wyświetlane nadchodzące płatności",
     "no_upcoming_payments" => "Nie masz żadnych nadchodzących płatności",

@@ -56,6 +56,12 @@ $i18n = [
     // Dashboard
     "hello" => "你好",
     "upcoming_payments" => "即将到期的付款",
+    "edit_dashboard_widgets" => "编辑小组件",
+    "dashboard_widget_editor_help" => "选择要显示的小组件。拖动或使用箭头调整顺序。",
+    "move_dashboard_widget_up" => "上移%s",
+    "move_dashboard_widget_down" => "下移%s",
+    "dashboard_widget_position" => "{widget}已移至第 {position} 位，共 {total} 个。",
+    "dashboard_widget_save_failed" => "无法保存仪表板布局。",
     "upcoming_cancellations" => "即将取消",
     "upcoming_payments_to_show" => "要显示的即将到期付款",
     "no_upcoming_payments" => "您没有任何即将到期的付款",

@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard
     "hello" => "Zdravo",
     "upcoming_payments" => "Predstojeće uplate",
+    "edit_dashboard_widgets" => "Uredi vidžete",
+    "dashboard_widget_editor_help" => "Izaberite vidžete za prikaz. Prevucite ih ili koristite strelice za promenu redosleda.",
+    "move_dashboard_widget_up" => "Pomeri %s gore",
+    "move_dashboard_widget_down" => "Pomeri %s dole",
+    "dashboard_widget_position" => "{widget} je pomeren na poziciju {position} od {total}.",
+    "dashboard_widget_save_failed" => "Nije moguće sačuvati raspored kontrolne table.",
     "upcoming_cancellations" => "Predstojeća otkazivanja",
     "upcoming_payments_to_show" => "Prikazane predstojeće uplate",
     "no_upcoming_payments" => "Nemate predstojećih uplata",

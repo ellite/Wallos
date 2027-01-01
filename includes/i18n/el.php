@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard
     "hello" => "Γειά σου",
     "upcoming_payments" => "Επερχόμενες Πληρωμές",
+    "edit_dashboard_widgets" => "Επεξεργασία γραφικών στοιχείων",
+    "dashboard_widget_editor_help" => "Επιλέξτε τα γραφικά στοιχεία που θα εμφανίζονται. Σύρετέ τα ή χρησιμοποιήστε τα βέλη για αναδιάταξη.",
+    "move_dashboard_widget_up" => "Μετακίνηση %s πάνω",
+    "move_dashboard_widget_down" => "Μετακίνηση %s κάτω",
+    "dashboard_widget_position" => "Το {widget} μετακινήθηκε στη θέση {position} από {total}.",
+    "dashboard_widget_save_failed" => "Δεν ήταν δυνατή η αποθήκευση της διάταξης.",
     "upcoming_cancellations" => "Επερχόμενες Ακυρώσεις",
     "upcoming_payments_to_show" => "Επερχόμενες πληρωμές προς εμφάνιση",
     "no_upcoming_payments" => "Δεν έχετε καμία επερχόμενη πληρωμή",

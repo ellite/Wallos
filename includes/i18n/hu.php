@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard 
     "hello" => "Üdvözlöm", 
     "upcoming_payments" => "Közelgő fizetések", 
+    "edit_dashboard_widgets" => "Modulok szerkesztése",
+    "dashboard_widget_editor_help" => "Válassza ki a megjelenítendő modulokat. Az átrendezéshez húzza őket, vagy használja a nyilakat.",
+    "move_dashboard_widget_up" => "%s mozgatása felfelé",
+    "move_dashboard_widget_down" => "%s mozgatása lefelé",
+    "dashboard_widget_position" => "{widget} áthelyezve: {position}. hely, összesen {total}.",
+    "dashboard_widget_save_failed" => "Az irányítópult elrendezését nem sikerült menteni.",
     "upcoming_cancellations" => "Közelgő lemondások",
     "upcoming_payments_to_show" => "Megjelenítendő közelgő fizetések",
     "no_upcoming_payments" => "Nincsenek közelgő fizetései", 

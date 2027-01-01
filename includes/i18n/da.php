@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard
     "hello" => "Hej",
     "upcoming_payments" => "Kommende betalinger",
+    "edit_dashboard_widgets" => "Rediger widgets",
+    "dashboard_widget_editor_help" => "Vælg de widgets, der skal vises. Træk dem eller brug pilene for at ændre rækkefølgen.",
+    "move_dashboard_widget_up" => "Flyt %s op",
+    "move_dashboard_widget_down" => "Flyt %s ned",
+    "dashboard_widget_position" => "{widget} blev flyttet til position {position} af {total}.",
+    "dashboard_widget_save_failed" => "Kunne ikke gemme oversigtens layout.",
     "upcoming_cancellations" => "Kommende annulleringer",
     "upcoming_payments_to_show" => "Kommende betalinger, der vises",
     "no_upcoming_payments" => "Du har ingen kommende betalinger",

@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard
     "hello" => "Merhaba",
     "upcoming_payments" => "Yaklaşan Ödemeler",
+    "edit_dashboard_widgets" => "Bileşenleri düzenle",
+    "dashboard_widget_editor_help" => "Gösterilecek bileşenleri seçin. Sıralamak için sürükleyin veya okları kullanın.",
+    "move_dashboard_widget_up" => "%s bileşenini yukarı taşı",
+    "move_dashboard_widget_down" => "%s bileşenini aşağı taşı",
+    "dashboard_widget_position" => "{widget}, {total} içinde {position}. sıraya taşındı.",
+    "dashboard_widget_save_failed" => "Pano düzeni kaydedilemedi.",
     "upcoming_cancellations" => "Yaklaşan İptaller",
     "upcoming_payments_to_show" => "Gösterilecek yaklaşan ödemeler",
     "no_upcoming_payments" => "Yaklaşan ödemeniz yok",

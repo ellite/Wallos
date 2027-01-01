@@ -55,6 +55,12 @@ $i18n = [
     // لوحة التحكم
     "hello" => "مرحبًا",
     "upcoming_payments" => "المدفوعات القادمة",
+    "edit_dashboard_widgets" => "تعديل الأدوات",
+    "dashboard_widget_editor_help" => "اختر الأدوات التي تريد إظهارها. اسحبها أو استخدم الأسهم لإعادة ترتيبها.",
+    "move_dashboard_widget_up" => "نقل %s إلى الأعلى",
+    "move_dashboard_widget_down" => "نقل %s إلى الأسفل",
+    "dashboard_widget_position" => "تم نقل {widget} إلى الموضع {position} من {total}.",
+    "dashboard_widget_save_failed" => "تعذر حفظ تخطيط لوحة التحكم.",
     "upcoming_cancellations" => "الإلغاءات القادمة",
     "upcoming_payments_to_show" => "المدفوعات القادمة المعروضة",
     "no_upcoming_payments" => "ليس لديك أي مدفوعات قادمة",

@@ -53,6 +53,12 @@ $i18n = [
     // Dashboard
     "hello" => "Hola",
     "upcoming_payments" => "Pròxims Pagaments",
+    "edit_dashboard_widgets" => "Edita els ginys",
+    "dashboard_widget_editor_help" => "Seleccioneu els ginys que voleu mostrar. Arrossegueu-los o feu servir les fletxes per reordenar-los.",
+    "move_dashboard_widget_up" => "Mou %s amunt",
+    "move_dashboard_widget_down" => "Mou %s avall",
+    "dashboard_widget_position" => "{widget} s'ha mogut a la posició {position} de {total}.",
+    "dashboard_widget_save_failed" => "No s'ha pogut desar la disposició del tauler.",
     "upcoming_cancellations" => "Pròximes Cancel·lacions",
     "upcoming_payments_to_show" => "Pròxims pagaments a mostrar",
     "no_upcoming_payments" => "No tens pròxims pagaments",

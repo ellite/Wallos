@@ -55,6 +55,12 @@ $i18n = [
     // Dashboard
     "hello" => "नमस्ते",
     "upcoming_payments" => "आने वाले भुगतान",
+    "edit_dashboard_widgets" => "विजेट संपादित करें",
+    "dashboard_widget_editor_help" => "दिखाने के लिए विजेट चुनें। क्रम बदलने के लिए खींचें या तीरों का उपयोग करें।",
+    "move_dashboard_widget_up" => "%s को ऊपर ले जाएँ",
+    "move_dashboard_widget_down" => "%s को नीचे ले जाएँ",
+    "dashboard_widget_position" => "{widget} को {total} में से {position} स्थान पर ले जाया गया।",
+    "dashboard_widget_save_failed" => "डैशबोर्ड का लेआउट सहेजा नहीं जा सका।",
     "upcoming_cancellations" => "आने वाले रद्दीकरण",
     "upcoming_payments_to_show" => "दिखाए जाने वाले आने वाले भुगतान",
     "no_upcoming_payments" => "आपका कोई भी भुगतान आने वाला नहीं है",
