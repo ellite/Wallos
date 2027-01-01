@@ -3,13 +3,20 @@
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
 require_once '../../includes/ssrf_helper.php';
+require_once '../../includes/instance_config.php';
 
 $postData = file_get_contents("php://input");
 $data = json_decode($postData, true);
 
+// An empty host means the instance server, if the deployment configured
+// one, the same as it does to the test button and the cron. Validate the
+// resolved server, but store the submitted host so a later instance change
+// still applies.
+$ntfySettings = wallos_ntfy_settings($db, $data["host"] ?? "", $data["headers"] ?? "");
+
 if (
     !isset($data["topic"]) || $data["topic"] == "" ||
-    !isset($data["host"]) || $data["host"] == ""
+    $ntfySettings['host'] === ""
 ) {
     $response = [
         "success" => false,
@@ -18,12 +25,12 @@ if (
     echo json_encode($response);
 } else {
     $enabled = $data["enabled"];
-    $host = $data["host"];
+    $host = $data["host"] ?? "";
     $topic = $data["topic"];
-    $headers = $data["headers"];
+    $headers = $data["headers"] ?? "";
     $ignore_ssl = $data["ignore_ssl"];
 
-    $url = rtrim($host, '/') . '/' . ltrim($topic, '/');
+    $url = rtrim($ntfySettings['host'], '/') . '/' . ltrim($topic, '/');
     // Validate URL scheme
     $parsedUrl = parse_url($url);
     if (

@@ -2,14 +2,19 @@
 
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
+require_once '../../includes/instance_config.php';
 
 
 $postData = file_get_contents("php://input");
 $data = json_decode($postData, true);
 
+// An empty application token means the instance application, if the
+// deployment configured one, the same as it does to the test button and the
+// cron. The user key stays personal and required. The submitted token is
+// what gets stored, so a later instance change still applies.
 if (
     !isset($data["user_key"]) || $data["user_key"] == "" ||
-    !isset($data["token"]) || $data["token"] == ""
+    wallos_pushover_token($db, $data["token"] ?? "") === ""
 ) {
     $response = [
         "success" => false,
@@ -19,7 +24,7 @@ if (
 } else {
     $enabled = $data["enabled"];
     $user_key = $data["user_key"];
-    $token = $data["token"];
+    $token = $data["token"] ?? "";
 
     $query = "SELECT COUNT(*) FROM pushover_notifications WHERE user_id = :userId";
     $stmt = $db->prepare($query);
@@ -40,7 +45,7 @@ if (
                               VALUES (:enabled, :user_key, :token, :userId)";
         } else {
             $query = "UPDATE pushover_notifications
-                              SET enabled = :enabled, user_key = :user_key, token = :token, user_id = :userId";
+                              SET enabled = :enabled, user_key = :user_key, token = :token WHERE user_id = :userId";
         }
 
         $stmt = $db->prepare($query);
