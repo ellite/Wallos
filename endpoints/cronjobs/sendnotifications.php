@@ -412,7 +412,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
             if ($difference === $daysToCompare && $nextPaymentDate->format('Y-m-d') >= $currentDate->format('Y-m-d')) {
                 $allPayerIds = getPayersBySubscription($db, [$rowSubscription])[$rowSubscription['id']] ?? [];
-                echo "Subscription: " . $rowSubscription['name'] . "<br />";
+                echo "Subscription: " . htmlspecialchars((string) $rowSubscription['name'], ENT_QUOTES, 'UTF-8', false) . "<br />";
                 echo "Next payment date: " . $nextPaymentDate->format('Y-m-d') . "<br />";
                 echo "Current date: " . $currentDate->format('Y-m-d') . "<br />";
                 echo "Difference: " . $difference . "<br /><br />";
@@ -1027,7 +1027,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                             if ($response === false || $httpCode >= 400) {
                                 echo "Error sending notifications: " . curl_error($ch) . "<br />";
                             } else {
-                                echo "Webhook Notification sent for subscription: " . $subscription['name'] . "<br />";
+                                echo "Webhook Notification sent for subscription: " . htmlspecialchars((string) $subscription['name'], ENT_QUOTES, 'UTF-8', false) . "<br />";
                             }
 
                             unset($ch);
