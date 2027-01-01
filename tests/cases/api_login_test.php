@@ -136,3 +136,17 @@ wallos_test('API login: refused where only single sign-on is allowed', function 
     assert_same('password_login_disabled', $response['code'] ?? null, 'no password sign-in');
     assert_same(false, isset($response['api_key']), 'no key');
 });
+
+wallos_test('login throttle: signing in to a case variant leaves the other account its failures', function () {
+    require_once WALLOS_ROOT . '/includes/login_throttle.php';
+    $db = wallos_test_open_database();
+    for ($i = 0; $i < 4; $i++) {
+        wallos_login_record_failure($db, 'alice', '192.0.2.1');
+    }
+    wallos_login_clear_failures($db, 'Alice', '192.0.2.1');
+    assert_same(4, $db->querySingle('SELECT COUNT(*) FROM login_attempts'), 'nothing of alice is cleared');
+    wallos_login_record_failure($db, 'alice', '192.0.2.1');
+    assert_same(true, wallos_login_is_throttled($db, 'alice', '192.0.2.1'), 'the fifth failure locks alice');
+    assert_same(false, wallos_login_is_throttled($db, 'Alice', '192.0.2.1'), 'and not the other account');
+    $db->close();
+});
