@@ -2,7 +2,7 @@
 
 const DASHBOARD_WIDGET_TITLES = [
     'overdue' => 'overdue_renewals',
-    'upcoming' => 'upcoming_payments_and_cancellations',
+    'upcoming' => 'upcoming_payments',
     'ai' => 'ai_recommendations',
     'monthly_budget' => 'monthly_budget',
     'period_budget' => 'period_budget',

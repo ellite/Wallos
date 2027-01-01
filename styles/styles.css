@@ -3940,7 +3940,10 @@ input[type="radio"]:checked+label::after {
 }
 
 .dashboard-widget-visibility label {
+  box-sizing: border-box;
+  width: 100%;
   min-height: 44px;
+  overflow-wrap: anywhere;
 }
 
 .dashboard-widget-list button.image-button {

@@ -189,6 +189,9 @@ $dashboardWidgets = dashboard_widget_layout($settings['dashboard_widget_layout']
                     $titleKey = $widgetId === 'period_budget' && !(isset($periodBudget) && $periodBudget > 0)
                         ? 'payment_period' : DASHBOARD_WIDGET_TITLES[$widgetId];
                     $title = translate($titleKey, $i18n);
+                    if ($widgetId === 'upcoming') {
+                        $title .= ' / ' . translate('upcoming_cancellations', $i18n);
+                    }
                     ?>
                     <li data-widget-id="<?= $widgetId ?>">
                         <span class="drag-icon" aria-hidden="true" hidden><i class="fa-solid fa-grip-vertical"></i></span>
@@ -207,6 +210,8 @@ $dashboardWidgets = dashboard_widget_layout($settings['dashboard_widget_layout']
                     </li>
                 <?php } ?>
             </ul>
+            <span class="sr-only" role="status"
+                  data-announcement="<?= htmlSafe(translate('dashboard_widget_position', $i18n)) ?>"></span>
             <div class="dashboard-widget-actions">
                 <button type="button" class="button secondary-button" data-cancel><?= htmlSafe(translate('cancel', $i18n)) ?></button>
                 <button type="submit" class="button"><?= htmlSafe(translate('save', $i18n)) ?></button>

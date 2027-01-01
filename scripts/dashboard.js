@@ -59,6 +59,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const fields = form.querySelector("fieldset");
   const cancel = form.querySelector("[data-cancel]");
   const save = form.querySelector('[type="submit"]');
+  const status = form.querySelector('[role="status"]');
   const savedOrder = Array.from(list.children);
 
   function updateMoveButtons() {
@@ -68,21 +69,32 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  function announcePosition(row) {
+    const widgets = Array.from(list.children);
+    const values = {
+      widget: row.querySelector("label").textContent,
+      position: widgets.indexOf(row) + 1,
+      total: widgets.length,
+    };
+    status.textContent = status.dataset.announcement.replace(/\{(widget|position|total)\}/g, (_, name) => values[name]);
+  }
+
   const sortable = window.Sortable ? window.Sortable.create(list, {
     handle: ".drag-icon",
     ghostClass: "sortable-ghost",
     delay: 180,
     delayOnTouchOnly: true,
     touchStartThreshold: 5,
-    onEnd: updateMoveButtons,
+    onEnd: function (event) {
+      updateMoveButtons();
+      if (event.oldIndex !== event.newIndex) announcePosition(event.item);
+    },
   }) : null;
   if (sortable) {
     list.querySelectorAll(".drag-icon").forEach(handle => { handle.hidden = false; });
   }
 
   function closeEditor() {
-    list.append(...savedOrder);
-    form.reset();
     form.hidden = true;
     edit.setAttribute("aria-expanded", "false");
     edit.focus();
@@ -93,12 +105,19 @@ document.addEventListener("DOMContentLoaded", function () {
       closeEditor();
       return;
     }
+    // Browsers can restore a draft's checked state during history navigation.
+    list.append(...savedOrder);
+    form.reset();
+    status.textContent = "";
     updateMoveButtons();
     form.hidden = false;
     edit.setAttribute("aria-expanded", "true");
     list.querySelector('input[type="checkbox"]').focus();
   });
   cancel.addEventListener("click", closeEditor);
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted && !form.hidden) closeEditor();
+  });
   list.addEventListener("click", function (event) {
     const button = event.target.closest("[data-move]");
     if (!button || button.getAttribute("aria-disabled") === "true") return;
@@ -111,6 +130,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     updateMoveButtons();
     button.focus();
+    announcePosition(row);
   });
 
   form.addEventListener("submit", async function (event) {

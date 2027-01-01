@@ -87,7 +87,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
     $settings = $result->fetchArray(SQLITE3_ASSOC);
 
     if ($settings) {
-        unset($settings['user_id']);
+        // The dashboard editor owns this web-only JSON value. Keep it out of the settings API response.
+        unset($settings['user_id'], $settings['dashboard_widget_layout']);
     }
 
     $sql = "SELECT * FROM custom_colors WHERE user_id = :userId";
