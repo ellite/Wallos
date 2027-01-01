@@ -457,6 +457,7 @@ $i18n = [
     "disable_password_login" => "Zakázat přihlašování pomocí hesla",
     "require_email_verified_linking" => "Vyžadovat ověřený e-mail pro propojení účtu",
     "oidc_email_not_verified" => "Přihlášení selhalo: e-mailová adresa nebyla ověřena poskytovatelem identity.",
+    "oidc_link_required" => "Chcete-li propojit jednotné přihlášení se svým stávajícím účtem, přihlaste se jednou uživatelským jménem a heslem do Wallos.",
     "smtp_settings" => "Nastavení SMTP",
     "smtp_usage_info" => "Bude použito pro obnovení hesla a další systémové e-maily.",
     "security_settings" => "Nastavení zabezpečení",

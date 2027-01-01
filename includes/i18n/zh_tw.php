@@ -456,6 +456,7 @@ $i18n = [
     "disable_password_login" => "停用密碼登入",
     "require_email_verified_linking" => "帳號關聯需要已驗證的電子郵件",
     "oidc_email_not_verified" => "登入失敗：您的電子郵件地址未經身份提供商驗證。",
+    "oidc_link_required" => "若要將單一登入連結到您現有的帳號，請使用 Wallos 使用者名稱與密碼登入一次。",
     "smtp_settings" => "SMTP 設定",
     "smtp_usage_info" => "用於密碼重設和其他系統郵件。",
     "security_settings" => "安全設定",

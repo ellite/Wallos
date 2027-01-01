@@ -478,6 +478,7 @@ $i18n = [
     "disable_password_login" => "Passwort-Login deaktivieren",
     "require_email_verified_linking" => "Verifizierte E-Mail für Kontoverknüpfung erforderlich",
     "oidc_email_not_verified" => "Anmeldung fehlgeschlagen: Ihre E-Mail-Adresse wurde vom Identitätsanbieter nicht verifiziert.",
+    "oidc_link_required" => "Um Single Sign-On mit Ihrem bestehenden Konto zu verbinden, melden Sie sich einmal mit Ihrem Wallos-Benutzernamen und Passwort an.",
     "smtp_settings" => "SMTP Einstellungen",
     "smtp_usage_info" => "Wird für die Passwortwiederherstellung und andere System-E-Mails verwendet",
     "security_settings" => "Sicherheitseinstellungen",

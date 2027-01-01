@@ -2,6 +2,7 @@
 require_once 'includes/connect.php';
 require_once 'includes/checkuser.php';
 require_once 'includes/login_token_hash.php';
+require_once 'includes/oidc/pending_link.php';
 
 require_once 'includes/i18n/languages.php';
 require_once 'includes/i18n/getlang.php';
@@ -71,6 +72,7 @@ if (isset($_POST['one-time-code'])) {
         $_SESSION['main_currency'] = $user['main_currency'];
         $_SESSION['userId'] = $user['id'];
         wallos_session_bind_credentials($db);
+        wallos_oidc_complete_link($db, $user['id']);
 
         if (!empty($_SESSION['pending_remember_me'])) {
             $token = bin2hex(random_bytes(32));

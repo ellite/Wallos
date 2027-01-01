@@ -457,6 +457,7 @@ $i18n = [
     "disable_password_login" => "Jelszavas bejelentkezés letiltása",
     "require_email_verified_linking" => "Ellenőrzött e-mail cím szükséges a fiókkapcsoláshoz",
     "oidc_email_not_verified" => "Bejelentkezés sikertelen: az e-mail-cím nincs hitelesítve az identitásszolgáltató által.",
+    "oidc_link_required" => "Az egyszeri bejelentkezés meglévő fiókjához kapcsolásához jelentkezzen be egyszer a Wallos felhasználónevével és jelszavával.",
     "smtp_settings" => "SMTP Beállítások", 
     "smtp_usage_info" => "Jelszó-helyreállításhoz és más rendszer e-mailekhez lesz használva.", 
     "security_settings" => "Biztonsági beállítások", 

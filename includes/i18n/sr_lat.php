@@ -455,6 +455,7 @@ $i18n = [
     "disable_password_login" => "Onemoguči prijavu z geslom",
     "require_email_verified_linking" => "Zahtevaj verifikovanu e-poštu za povezivanje naloga",
     "oidc_email_not_verified" => "Prijava neuspešna: e-mail adresa nije verifikovana od strane provajdera identiteta.",
+    "oidc_link_required" => "Da biste povezali jedinstvenu prijavu sa postojećim nalogom, prijavite se jednom svojim Wallos korisničkim imenom i lozinkom.",
     "smtp_settings" => "SMTP podešavanja",
     "smtp_usage_info" => "Koristiće se za oporavak lozinke i druge sistemske e-poruke.",
     "security_settings" => "Podešavanja bezbednosti",

@@ -457,6 +457,7 @@ $i18n = [
     "disable_password_login" => "Wachtwoordlogin uitschakelen",
     "require_email_verified_linking" => "Geverifieerd e-mailadres vereisen voor accountkoppeling",
     "oidc_email_not_verified" => "Aanmelding mislukt: uw e-mailadres is niet geverifieerd door de identiteitsprovider.",
+    "oidc_link_required" => "Om single sign-on aan uw bestaande account te koppelen, logt u eenmalig in met uw Wallos-gebruikersnaam en -wachtwoord.",
     "smtp_settings" => "SMTP-instellingen",
     "smtp_usage_info" => "Wordt gebruikt voor wachtwoordherstel en andere systeem e-mails.",
     "security_settings" => "Beveiligingsinstellingen",

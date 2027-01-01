@@ -455,6 +455,7 @@ $i18n = [
     "disable_password_login" => "Wyłącz logowanie za pomocą hasła",
     "require_email_verified_linking" => "Wymagaj zweryfikowanego e-maila do łączenia kont",
     "oidc_email_not_verified" => "Logowanie nie powiodło się: adres e-mail nie został zweryfikowany przez dostawcę tożsamości.",
+    "oidc_link_required" => "Aby połączyć logowanie jednokrotne z istniejącym kontem, zaloguj się raz nazwą użytkownika i hasłem Wallos.",
     "smtp_settings" => "Ustawienia SMTP",
     "smtp_usage_info" => "Będzie używany do odzyskiwania hasła i innych e-maili systemowych.",
     "security_settings" => "Ustawienia zabezpieczeń",

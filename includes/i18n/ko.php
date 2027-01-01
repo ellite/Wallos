@@ -484,6 +484,7 @@ $i18n = [
     "disable_password_login" => "비밀번호 로그인 비활성화",
     "require_email_verified_linking" => "계정 연결 시 인증된 이메일 요구",
     "oidc_email_not_verified" => "로그인 실패: 이메일 주소가 신원 제공자에 의해 인증되지 않았습니다.",
+    "oidc_link_required" => "싱글 사인온을 기존 계정에 연결하려면 Wallos 사용자 이름과 비밀번호로 한 번 로그인하세요.",
     "smtp_settings" => "SMTP 설정",
     "smtp_usage_info" => "비밀번호 재설정 및 기타 시스템 메일에 사용됩니다.",
     "security_settings" => "보안 설정",

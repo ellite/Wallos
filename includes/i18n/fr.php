@@ -455,6 +455,7 @@ $i18n = [
     "disable_password_login" => "Désactiver la connexion par mot de passe",
     "require_email_verified_linking" => "Exiger un e-mail vérifié pour la liaison de compte",
     "oidc_email_not_verified" => "Échec de la connexion : votre adresse e-mail n'a pas été vérifiée par le fournisseur d'identité.",
+    "oidc_link_required" => "Pour associer l'authentification unique à votre compte existant, connectez-vous une fois avec votre nom d'utilisateur et votre mot de passe Wallos.",
     "smtp_settings" => "Paramètres SMTP",
     "smtp_usage_info" => "Sera utilisé pour la récupération du mot de passe et d'autres e-mails système.",
     "security_settings" => "Paramètres de sécurité",
