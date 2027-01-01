@@ -2,6 +2,8 @@
 /**
  * Starts the application from a throwaway copy with a fresh database. One server
  * per run, and one more for each set of environment variables asked for.
+ * A variable set to null is removed from the server's environment instead
+ * of inherited, so a case can isolate itself from the runner's variables.
  */
 function wallos_http_app(array $env = [])
 {
@@ -44,7 +46,13 @@ function wallos_http_app(array $env = [])
     $socket = stream_socket_server('tcp://127.0.0.1:0');
     $address = stream_socket_get_name($socket, false);
     fclose($socket);
-    $process = proc_open([PHP_BINARY, '-S', $address, '-t', $root], [1 => ['file', "$root/server.log", 'a'], 2 => ['file', "$root/server.log", 'a']], $pipes, null, $env ? $env + getenv() : null);
+    $processEnv = null;
+    if ($env) {
+        $processEnv = array_filter($env + getenv(), function ($value) {
+            return $value !== null && $value !== false;
+        });
+    }
+    $process = proc_open([PHP_BINARY, '-S', $address, '-t', $root], [1 => ['file', "$root/server.log", 'a'], 2 => ['file', "$root/server.log", 'a']], $pipes, null, $processEnv);
     register_shutdown_function(fn() => proc_terminate($process));
     for ($i = 0; $i < 100 && !@fsockopen(...explode(':', $address)); $i++) {
         usleep(50000);

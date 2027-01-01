@@ -11,7 +11,11 @@
 
   These cases drive the endpoints over HTTP for two accounts (the admin and
   bob, from the API bridge harness) and read the rows back, because the
-  promises that matter are about what is persisted:
+  promises that matter are about what is persisted. They run against their
+  own copy of the application and database, with every WALLOS_* instance
+  variable removed from both the server and this process, so they neither
+  disturb the shared HTTP application's rows and keys nor depend on the
+  environment the suite was started with:
 
     - with no instance value, an empty field is still refused and nothing
       is written;
@@ -102,16 +106,91 @@ function instance_save_channels()
 }
 
 /**
- * Puts the shared HTTP application's database into a known state: the two
- * harness accounts, no notification rows for either, no instance fallback
- * and no SSRF allowlist. Returns the database and the admin row to restore.
+ * The WALLOS_* variables that can own an instance value, including the
+ * _FILE forms. The environment wins over the database for these, so a
+ * runner that happens to have them set would change what these cases
+ * resolve no matter what the database says.
+ */
+function instance_save_env_names()
+{
+    $names = [];
+    foreach (wallos_instance_config_variables() as $variable) {
+        $names[] = $variable;
+        $names[] = $variable . '_FILE';
+    }
+
+    return $names;
+}
+
+/**
+ * Environment for this fixture's own application copy: every instance
+ * variable unset. A distinct set also gives the harness a distinct
+ * database, so resetting keys and deleting channel rows here cannot
+ * touch the shared application's state.
+ */
+function instance_save_env()
+{
+    $env = [];
+    foreach (instance_save_env_names() as $name) {
+        $env[$name] = null;
+    }
+
+    return $env;
+}
+
+/**
+ * Clears the instance variables in this process too, because the
+ * resolve callbacks below read the environment directly. Returns what
+ * was there, for teardown to put back exactly.
+ */
+function instance_save_clear_env()
+{
+    $saved = [];
+    foreach (instance_save_env_names() as $name) {
+        $saved[$name] = [
+            'getenv' => getenv($name),
+            'env' => array_key_exists($name, $_ENV) ? $_ENV[$name] : null,
+            'env_set' => array_key_exists($name, $_ENV),
+            'server' => array_key_exists($name, $_SERVER) ? $_SERVER[$name] : null,
+            'server_set' => array_key_exists($name, $_SERVER),
+        ];
+        putenv($name);
+        unset($_ENV[$name], $_SERVER[$name]);
+    }
+
+    return $saved;
+}
+
+function instance_save_restore_env($saved)
+{
+    foreach ($saved as $name => $value) {
+        if ($value['getenv'] === false) {
+            putenv($name);
+        } else {
+            putenv($name . '=' . $value['getenv']);
+        }
+        if ($value['env_set']) {
+            $_ENV[$name] = $value['env'];
+        } else {
+            unset($_ENV[$name]);
+        }
+        if ($value['server_set']) {
+            $_SERVER[$name] = $value['server'];
+        } else {
+            unset($_SERVER[$name]);
+        }
+    }
+}
+
+/**
+ * Puts this fixture's own database into a known state: the two harness
+ * accounts, no notification rows for either, no instance fallback and
+ * no SSRF allowlist. Returns the database and the saved environment.
  */
 function instance_save_setup()
 {
-    $db = wallos_http_app()['db'];
-    $columns = 'telegram_bot_token, ntfy_server, ntfy_headers, gotify_server, pushover_token, '
-        . 'local_webhook_notifications_allowlist, allow_standard_users_local_webhooks';
-    $original = $db->querySingle("SELECT $columns FROM admin WHERE id = 1", true);
+    $savedEnv = instance_save_clear_env();
+    $db = wallos_http_app(instance_save_env())['db'];
 
     $db->exec("UPDATE user SET api_key = 'key-admin' WHERE id = 1");
     $db->exec("UPDATE user SET api_key = 'key-bob' WHERE id = 2");
@@ -122,29 +201,15 @@ function instance_save_setup()
         . "gotify_server = '', pushover_token = '', local_webhook_notifications_allowlist = '', "
         . 'allow_standard_users_local_webhooks = 0 WHERE id = 1');
 
-    return [$db, is_array($original) ? $original : []];
+    return [$db, $savedEnv];
 }
 
-function instance_save_teardown($db, $original)
+function instance_save_teardown($db, $savedEnv)
 {
     foreach (instance_save_channels() as $channel) {
         $db->exec('DELETE FROM ' . $channel['table'] . ' WHERE user_id IN (1, 2)');
     }
-
-    if ($original === []) {
-        return;
-    }
-
-    $assignments = [];
-    foreach (array_keys($original) as $column) {
-        $assignments[] = "$column = :$column";
-    }
-    $stmt = $db->prepare('UPDATE admin SET ' . implode(', ', $assignments) . ' WHERE id = 1');
-    foreach ($original as $column => $value) {
-        $type = $value === null ? SQLITE3_NULL : (is_int($value) ? SQLITE3_INTEGER : SQLITE3_TEXT);
-        $stmt->bindValue(":$column", $value, $type);
-    }
-    $stmt->execute();
+    instance_save_restore_env($savedEnv);
 }
 
 function instance_save_set_instance($db, $channel, $value)
@@ -158,7 +223,7 @@ function instance_save_call($channelName, $key, $body)
 {
     [$response] = wallos_http_call(
         'api/notifications/set_notification_settings.php?channel=' . $channelName,
-        ['json' => $body, 'key' => $key]
+        ['json' => $body, 'key' => $key, 'env' => instance_save_env()]
     );
 
     return $response;
@@ -178,7 +243,7 @@ foreach (instance_save_channels() as $channelName => $channel) {
     wallos_test(
         "saving $channelName settings follows the instance fallback without freezing it",
         function () use ($channelName, $channel) {
-            [$db, $original] = instance_save_setup();
+            [$db, $savedEnv] = instance_save_setup();
 
             try {
                 $shared = $channel['shared_column'];
@@ -278,7 +343,7 @@ foreach (instance_save_channels() as $channelName => $channel) {
                 assert_same($adminPersonal, instance_save_row($db, $channel, 1)[$personal] ?? null,
                     "$channelName: and the admin's row is unchanged");
             } finally {
-                instance_save_teardown($db, $original);
+                instance_save_teardown($db, $savedEnv);
             }
         }
     );
@@ -290,7 +355,7 @@ foreach (['ntfy', 'gotify'] as $channelName) {
     wallos_test(
         "saving $channelName settings SSRF-checks the resolved server, instance or personal",
         function () use ($channelName, $channel) {
-            [$db, $original] = instance_save_setup();
+            [$db, $savedEnv] = instance_save_setup();
 
             try {
                 $shared = $channel['shared_column'];
@@ -336,7 +401,7 @@ foreach (['ntfy', 'gotify'] as $channelName) {
                 assert_same('', instance_save_row($db, $channel, 1)[$shared] ?? null,
                     "$channelName: the admin's row was never rewritten");
             } finally {
-                instance_save_teardown($db, $original);
+                instance_save_teardown($db, $savedEnv);
             }
         }
     );
