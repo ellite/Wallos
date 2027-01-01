@@ -299,3 +299,33 @@ wallos_test('failed email reset keeps OIDC-only state and allows retry with the 
     assert_same(0, $db->querySingle('SELECT COUNT(*) FROM password_resets'), 'successful reset consumes email proof');
     $db->close();
 });
+
+wallos_test('single sign-on links an existing account only after its password', function () {
+    require_once WALLOS_ROOT . '/includes/oidc/pending_link.php';
+    $db = wallos_test_open_database();
+    $db->exec("INSERT INTO user (id, username, email, password, main_currency) VALUES (7, 'bob', 'carol@example.com', 'x', 1)");
+    $sub = function () use ($db) {
+        return $db->querySingle('SELECT oidc_sub FROM user WHERE id = 7');
+    };
+    $_SESSION = [];
+
+    wallos_oidc_request_link(7, 'carol-sub');
+    assert_same(null, $sub(), 'nothing is linked yet');
+    wallos_oidc_complete_link($db, 8);
+    assert_same(null, $sub(), 'someone else signing in links nothing');
+    assert_same(null, wallos_oidc_pending_link(), 'and ends the request');
+
+    wallos_oidc_request_link(7, 'carol-sub');
+    $_SESSION['oidc_link']['at'] -= WALLOS_OIDC_LINK_SECONDS + 1;
+    wallos_oidc_complete_link($db, 7);
+    assert_same(null, $sub(), 'an old request has lapsed');
+
+    wallos_oidc_request_link(7, 'carol-sub');
+    wallos_oidc_complete_link($db, 7);
+    assert_same('carol-sub', $sub(), 'linked once the account has signed in');
+
+    $callback = file_get_contents(WALLOS_ROOT . '/includes/oidc/handle_oidc_callback.php');
+    assert_contains("\$userData['local_password_set'] !== 0", $callback, 'matching address alone is not enough');
+    $_SESSION = [];
+    $db->close();
+});

@@ -1,5 +1,35 @@
 # Changelog
 
+## [6.3.4](https://github.com/ellite/Wallos/compare/v6.3.3...v6.3.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** link single sign-on to an existing account only after its password (reported by MAYASEVEN Netwalker) ([f1ea463](https://github.com/ellite/Wallos/commit/f1ea463f53fffe6fc337e3dcf48d61400d194f44))
+* **security:** never run scripts from the cron pages and escape what they print (GHSA-q6f3-m4gp-5q4q, reported by tuananh1704) ([0e2bd5e](https://github.com/ellite/Wallos/commit/0e2bd5ea502ec82e47e6e08a353fa9d5e3a6ad01))
+
+## [6.3.3](https://github.com/ellite/Wallos/compare/v6.3.2...v6.3.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** keep login failures apart for usernames that differ only in case ([e8a04f3](https://github.com/ellite/Wallos/commit/e8a04f329d718fa5d5c7a9245eebb38f42545cf7))
+
+## [6.3.2](https://github.com/ellite/Wallos/compare/v6.3.1...v6.3.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** give every uploaded picture a unique name so one account cannot overwrite another's (reported by Chester Lin) ([2a89473](https://github.com/ellite/Wallos/commit/2a894734bd080a943f3e830c43f3cee61638c37d))
+
+## [6.3.1](https://github.com/ellite/Wallos/compare/v6.3.0...v6.3.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** stop serving the database directory, including SQLite's journal (GHSA-xm63-h555-wm8r, reported by skybleak333) ([98ab068](https://github.com/ellite/Wallos/commit/98ab06893695f2b08816ce48ce506aef62315ec2))
+* **security:** store only a digest of stay-logged-in tokens and end the ones stored readable ([16064d5](https://github.com/ellite/Wallos/commit/16064d548b6af9a9bfa4266de3afbea059202cb4))
+
 ## [6.3.0](https://github.com/ellite/Wallos/compare/v6.2.1...v6.3.0) (2026-12-31)
 
 

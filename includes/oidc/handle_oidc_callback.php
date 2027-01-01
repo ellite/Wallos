@@ -122,6 +122,15 @@ if ($userData) {
     $stmt->bindValue(':email', $email, SQLITE3_TEXT);
     $result = $stmt->execute();
     $userData = $result->fetchArray(SQLITE3_ASSOC);
+    // Only an account that single sign-on created itself, which has no password
+    // anyone could sign in with, is linked by its address alone.
+    if ($userData && $userData['local_password_set'] !== 0) {
+        require_once __DIR__ . '/pending_link.php';
+        wallos_oidc_request_link($userData['id'], $oidcSub);
+        header("Location: login.php?error=oidc_link_required");
+        exit();
+    }
+
     if ($userData) {
         // Update existing user with OIDC sub
         $stmt = $db->prepare('UPDATE user SET oidc_sub = :oidcSub WHERE id = :userId');

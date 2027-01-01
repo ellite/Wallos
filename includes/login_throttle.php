@@ -9,6 +9,9 @@
   the password is right. Keying on the address as well as the username keeps a
   stranger from locking the owner out of their own account.
 
+  The username is the stored one, compared exactly: "alice" and "Alice" can be
+  two accounts, and signing in to one must not clear the failures of the other.
+
   The address is REMOTE_ADDR. Behind a reverse proxy that is the proxy, which
   makes the per-address limit shared by every client behind it.
 */
@@ -40,7 +43,7 @@ function wallos_login_is_throttled($db, $username, $ip)
 
     $stmt = $db->prepare('SELECT COUNT(*) FROM login_attempts WHERE ip = :ip AND username = :username AND attempted_at > :since');
     $stmt->bindValue(':ip', $ip, SQLITE3_TEXT);
-    $stmt->bindValue(':username', strtolower((string) $username), SQLITE3_TEXT);
+    $stmt->bindValue(':username', (string) $username, SQLITE3_TEXT);
     $stmt->bindValue(':since', $since, SQLITE3_INTEGER);
     $result = $stmt->execute();
     $row = $result ? $result->fetchArray(SQLITE3_NUM) : false;
@@ -54,7 +57,7 @@ function wallos_login_record_failure($db, $username, $ip)
     if ($stmt === false) {
         return;
     }
-    $stmt->bindValue(':username', strtolower((string) $username), SQLITE3_TEXT);
+    $stmt->bindValue(':username', (string) $username, SQLITE3_TEXT);
     $stmt->bindValue(':ip', $ip, SQLITE3_TEXT);
     $stmt->bindValue(':at', time(), SQLITE3_INTEGER);
     $stmt->execute();
@@ -71,6 +74,6 @@ function wallos_login_clear_failures($db, $username, $ip)
         return;
     }
     $stmt->bindValue(':ip', $ip, SQLITE3_TEXT);
-    $stmt->bindValue(':username', strtolower((string) $username), SQLITE3_TEXT);
+    $stmt->bindValue(':username', (string) $username, SQLITE3_TEXT);
     $stmt->execute();
 }

@@ -457,6 +457,7 @@ $i18n = [
     "disable_password_login" => "Nonaktifkan masuk dengan kata sandi",
     "require_email_verified_linking" => "Wajibkan email terverifikasi untuk menautkan akun",
     "oidc_email_not_verified" => "Login gagal: alamat email Anda belum diverifikasi oleh penyedia identitas.",
+    "oidc_link_required" => "Untuk menghubungkan single sign-on ke akun Anda yang sudah ada, masuk sekali dengan nama pengguna dan kata sandi Wallos Anda.",
     "smtp_settings" => "Pengaturan SMTP",
     "smtp_usage_info" => "Akan digunakan untuk pemulihan kata sandi dan email sistem lainnya.",
     "security_settings" => "Pengaturan Keamanan",

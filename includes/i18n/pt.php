@@ -454,6 +454,7 @@ $i18n = [
     "disable_password_login" => "Desactivar login por password",
     "require_email_verified_linking" => "Exigir e-mail verificado para vinculação de conta",
     "oidc_email_not_verified" => "Falha no início de sessão: o seu endereço de e-mail não foi verificado pelo fornecedor de identidade.",
+    "oidc_link_required" => "Para ligar o início de sessão único à sua conta existente, inicie sessão uma vez com o seu nome de utilizador e palavra-passe do Wallos.",
     "smtp_settings" => "Definições SMTP",
     "smtp_usage_info" => "Será usado para recuperações de password e outros emails do sistema.",
     "security_settings" => "Configurações de Segurança",

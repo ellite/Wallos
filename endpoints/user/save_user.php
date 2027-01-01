@@ -143,6 +143,8 @@ $row = $result->fetchArray(SQLITE3_ASSOC);
 $mainCurrencyId = $row['main_currency'];
 $storedLanguage = $row['language'] ?? 'en';
 
+require_once __DIR__ . '/../../includes/upload_filename.php';
+
 function sanitizeFilename($filename)
 {
     $filename = preg_replace("/[^a-zA-Z0-9\s]/", "", $filename);
@@ -162,11 +164,10 @@ function resizeAndUploadAvatar($uploadedFile, $uploadDir, $name)
     $targetWidth = 80;
     $targetHeight = 80;
 
-    $timestamp = time();
     $originalFileName = $uploadedFile['name'];
     $fileExtension = strtolower(pathinfo($originalFileName, PATHINFO_EXTENSION));
     $fileExtension = validateFileExtension($fileExtension) ? $fileExtension : 'png';
-    $fileName = $timestamp . '-avatars-' . sanitizeFilename($name) . '.' . $fileExtension;
+    $fileName = wallos_upload_filename(sanitizeFilename($name), $fileExtension, 'avatars');
     $uploadFile = $uploadDir . $fileName;
 
     if (move_uploaded_file($uploadedFile['tmp_name'], $uploadFile)) {
@@ -368,11 +369,7 @@ if (
         // A new password ends every other remember-me login. The one this
         // browser is using is kept so the person who just changed it is not
         // signed out.
-        $keepToken = (string) ($_SESSION['token'] ?? '');
-        $stmt = $db->prepare("DELETE FROM login_tokens WHERE user_id = :userId AND token != :token");
-        $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
-        $stmt->bindValue(':token', $keepToken, SQLITE3_TEXT);
-        $stmt->execute();
+        wallos_revoke_other_login_tokens($db, $userId);
 
         // Every other signed-in session is ended by the new credential stamp;
         // this one is re-stamped so the person who changed it stays in.

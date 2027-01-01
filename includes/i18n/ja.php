@@ -497,6 +497,7 @@ $i18n = [
     "disable_password_login" => "パスワードログインを無効にする",
     "require_email_verified_linking" => "アカウント連携には確認済みメールアドレスが必要",
     "oidc_email_not_verified" => "ログインに失敗しました：メールアドレスがIDプロバイダーによって確認されていません。",
+    "oidc_link_required" => "シングルサインオンを既存のアカウントに連携するには、Wallos のユーザー名とパスワードで一度ログインしてください。",
     "smtp_settings" => "SMTP設定",
     "smtp_usage_info" => "パスワードの回復やその他のシステム電子メールに使用されます。",
     "security_settings" => "セキュリティ設定",

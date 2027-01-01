@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/login_token_hash.php';
+
 function wallos_profile_password_error($user, $currentPassword)
 {
     if ($user && isset($user['local_password_set']) && (int) $user['local_password_set'] === 0) {
@@ -46,6 +48,6 @@ function wallos_revoke_other_login_tokens($db, $userId)
 {
     $stmt = $db->prepare('DELETE FROM login_tokens WHERE user_id = :userId AND token != :token');
     $stmt->bindValue(':userId', (int) $userId, SQLITE3_INTEGER);
-    $stmt->bindValue(':token', (string) ($_SESSION['token'] ?? ''), SQLITE3_TEXT);
+    $stmt->bindValue(':token', wallos_hash_login_token($_SESSION['token'] ?? ''), SQLITE3_TEXT);
     $stmt->execute();
 }

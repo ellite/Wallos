@@ -455,6 +455,7 @@ $i18n = [
     "disable_password_login" => "Parola ile giriş devre dışı bırakılsın",
     "require_email_verified_linking" => "Hesap bağlamak için doğrulanmış e-posta gerekli",
     "oidc_email_not_verified" => "Giriş başarısız: e-posta adresiniz kimlik sağlayıcı tarafından doğrulanmamış.",
+    "oidc_link_required" => "Tek oturum açmayı mevcut hesabınıza bağlamak için Wallos kullanıcı adınız ve parolanızla bir kez giriş yapın.",
     "smtp_settings" => "SMTP Ayarları",
     "smtp_usage_info" => "Şifre kurtarma ve diğer sistem e-postaları için kullanılacaktır.",
     "security_settings" => "Güvenlik Ayarları",
