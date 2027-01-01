@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Öneri silinemedi",
   failed_save_user: "Kullanıcı verileri kaydedilemedi",
   failed_regenerate_api_key: "API anahtarı yeniden oluşturulamadı",
+  current_password: "Mevcut Şifre",
   backup_failed: "Yedekleme başarısız oldu",
   no_file_selected: "Dosya seçilmedi",
   restore_failed: "Geri yükleme başarısız oldu",

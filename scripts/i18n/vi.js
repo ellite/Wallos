@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Không thể xóa đề xuất",
   failed_save_user: "Không thể lưu dữ liệu người dùng",
   failed_regenerate_api_key: "Không thể tạo lại khóa API",
+  current_password: "Mật khẩu hiện tại",
   backup_failed: "Sao lưu thất bại",
   no_file_selected: "Chưa chọn tệp nào",
   restore_failed: "Khôi phục thất bại",

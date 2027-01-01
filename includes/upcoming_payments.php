@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/payment_schedule.php';
+require_once __DIR__ . '/budget_period_calculations.php';
+require_once __DIR__ . '/currency_rates.php';
 
 const UPCOMING_PAYMENTS_LIMITS = [3, 5, 10, 20];
 
@@ -27,6 +29,29 @@ function parse_upcoming_payments_limit($limit)
 function normalize_upcoming_payments_limit($limit)
 {
     return parse_upcoming_payments_limit($limit) ?? 3;
+}
+
+/**
+ * The price of a dashboard card converted to the main currency, or null when the
+ * card shows the price as it will be charged, which is the default (#1142).
+ *
+ * @param array   $subscription
+ * @param int     $mainCurrencyId
+ * @param array   $settings
+ * @param SQLite3 $db
+ * @param int     $userId
+ * @return float|null
+ */
+function get_converted_dashboard_price($subscription, $mainCurrencyId, $settings, $db, $userId)
+{
+    if (($settings['convertCurrency'] ?? 'false') !== 'true'
+        || empty($settings['convert_dashboard_prices'])
+        || $subscription['currency_id'] == $mainCurrencyId
+        || !hasExchangeRate($subscription['currency_id'], $db, $userId)) {
+        return null;
+    }
+
+    return wallos_convert_price($subscription['price'], $subscription['currency_id'], $db, $userId);
 }
 
 /**
@@ -65,4 +90,12 @@ function get_upcoming_payments($db, $userId, $limit)
     }
 
     return $subscriptions;
+}
+
+/** What is still due from the reference date to the end of its calendar month. */
+function get_calendar_month_renewal_total(array $subscriptions, DateTime $referenceDate, SQLite3 $db, $userId): float
+{
+    $today = createDateAtMidnight($referenceDate);
+
+    return computeAmountNeededInPeriod($subscriptions, $today, (clone $today)->modify('last day of this month'), $db, $userId);
 }

@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Aanbeveling verwijderen mislukt",
   failed_save_user: "Gebruikersgegevens opslaan mislukt",
   failed_regenerate_api_key: "API-sleutel opnieuw genereren mislukt",
+  current_password: "Huidig wachtwoord",
   backup_failed: "Back-up mislukt",
   no_file_selected: "Geen bestand geselecteerd",
   restore_failed: "Herstellen mislukt",

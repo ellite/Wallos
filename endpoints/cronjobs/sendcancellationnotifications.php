@@ -271,7 +271,8 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
             if ($emailNotificationsEnabled) {
                 // Re-validate at send time: a save-time check alone is bypassable via
                 // DNS rebinding between when the host was saved and when the cron fires.
-                if (!validate_smtp_host($email['smtpAddress'], (int) $email['smtpPort'], $db)) {
+                $smtpHost = validate_smtp_host($email['smtpAddress'], (int) $email['smtpPort'], $db, $userId);
+                if (!$smtpHost) {
                     echo "SSRF attempt detected for SMTP host. Email notifications not sent.<br />";
                 } else {
                     $stmt = $db->prepare('SELECT * FROM user WHERE id = :user_id');
@@ -291,7 +292,8 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         $mail->isSMTP();
                         $mail->Timeout = 15;
 
-                        $mail->Host = $email['smtpAddress'];
+                        $mail->Host = $smtpHost;
+                        $mail->SMTPOptions = ['ssl' => ['peer_name' => rtrim($email['smtpAddress'], '.')]];
                         $mail->SMTPAuth = $smtpAuth;
                         if ($smtpAuth) {
                             $mail->Username = $email['smtpUsername'];
@@ -356,10 +358,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                 if (!$ssrf) {
                     echo "Discord notification skipped: URL failed SSRF validation.<br />";
                 } else {
-                    foreach ($notify as $userId => $perUser) {
+                    foreach ($notify as $payerUserId => $perUser) {
                         // Get name of user from household table
                         $stmt = $db->prepare('SELECT * FROM household WHERE id = :userId');
-                        $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+                        $stmt->bindValue(':userId', $payerUserId, SQLITE3_INTEGER);
                         $result = $stmt->execute();
                         $user = $result->fetchArray(SQLITE3_ASSOC);
 
@@ -394,9 +396,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
                         wallos_configure_proxy_for($ch);
                         $response = curl_exec($ch);
+                        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                         
-                        if ($response === false) {
-                            echo "Error sending notifications: " . curl_error($ch) . "<br />";
+                        if ($response === false || $httpCode < 200 || $httpCode >= 300) {
+                            echo "Error sending notifications: " . ($response === false ? curl_error($ch) : $httpCode) . "<br />";
                         } else {
                             echo "Discord Notifications sent<br />";
                         }
@@ -412,10 +415,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                 if (!$ssrf) {
                     echo "Gotify notification skipped: URL failed SSRF validation.<br />";
                 } else {
-                    foreach ($notify as $userId => $perUser) {
+                    foreach ($notify as $payerUserId => $perUser) {
                         // Get name of user from household table
                         $stmt = $db->prepare('SELECT * FROM household WHERE id = :userId');
-                        $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+                        $stmt->bindValue(':userId', $payerUserId, SQLITE3_INTEGER);
                         $result = $stmt->execute();
                         $user = $result->fetchArray(SQLITE3_ASSOC);
 
@@ -451,8 +454,9 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
                         wallos_configure_proxy_for($ch);
                         $result = curl_exec($ch);
-                        if ($result === false) {
-                            echo "Error sending notifications: " . curl_error($ch) . "<br />";
+                        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                        if ($result === false || $httpCode < 200 || $httpCode >= 300) {
+                            echo "Error sending notifications: " . ($result === false ? curl_error($ch) : $httpCode) . "<br />";
                         } else {
                             echo "Gotify Notifications sent<br />";
                         }
@@ -462,10 +466,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
             // Telegram notifications if enabled
             if ($telegramNotificationsEnabled) {
-                foreach ($notify as $userId => $perUser) {
+                foreach ($notify as $payerUserId => $perUser) {
                     // Get name of user from household table
                     $stmt = $db->prepare('SELECT * FROM household WHERE id = :userId');
-                    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+                    $stmt->bindValue(':userId', $payerUserId, SQLITE3_INTEGER);
                     $result = $stmt->execute();
                     $user = $result->fetchArray(SQLITE3_ASSOC);
 
@@ -495,8 +499,9 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
                     wallos_configure_proxy_for($ch);
                     $result = curl_exec($ch);
-                    if ($result === false) {
-                        echo "Error sending notifications: " . curl_error($ch) . "<br />";
+                    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                    if ($result === false || $httpCode < 200 || $httpCode >= 300) {
+                        echo "Error sending notifications: " . ($result === false ? curl_error($ch) : $httpCode) . "<br />";
                     } else {
                         echo "Telegram Notifications sent<br />";
                     }
@@ -505,10 +510,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
             // Pushover notifications if enabled
             if ($pushoverNotificationsEnabled) {
-                foreach ($notify as $userId => $perUser) {
+                foreach ($notify as $payerUserId => $perUser) {
                     // Get name of user from household table
                     $stmt = $db->prepare('SELECT * FROM household WHERE id = :userId');
-                    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+                    $stmt->bindValue(':userId', $payerUserId, SQLITE3_INTEGER);
                     $result = $stmt->execute();
                     $user = $result->fetchArray(SQLITE3_ASSOC);
 
@@ -528,9 +533,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
                     wallos_configure_proxy_for($ch);
                     $result = curl_exec($ch);
+                    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-                    if ($result === false) {
-                        echo "Error sending notifications: " . curl_error($ch) . "<br />";
+                    if ($result === false || $httpCode < 200 || $httpCode >= 300) {
+                        echo "Error sending notifications: " . ($result === false ? curl_error($ch) : $httpCode) . "<br />";
                     } else {
                         echo "Pushover Notifications sent<br />";
                     }
@@ -545,10 +551,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                 if (!$ssrf) {
                     echo "Ntfy notification skipped: URL failed SSRF validation.<br />";
                 } else {
-                    foreach ($notify as $userId => $perUser) {
+                    foreach ($notify as $payerUserId => $perUser) {
                         // Get name of user from household table
                         $stmt = $db->prepare('SELECT * FROM household WHERE id = :userId');
-                        $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+                        $stmt->bindValue(':userId', $payerUserId, SQLITE3_INTEGER);
                         $result = $stmt->execute();
                         $user = $result->fetchArray(SQLITE3_ASSOC);
 
@@ -577,9 +583,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
                         wallos_configure_proxy_for($ch);
                         $response = curl_exec($ch);
+                        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                         
-                        if ($response === false) {
-                            echo "Error sending notifications: " . curl_error($ch) . "<br />";
+                        if ($response === false || $httpCode < 200 || $httpCode >= 300) {
+                            echo "Error sending notifications: " . ($response === false ? curl_error($ch) : $httpCode) . "<br />";
                         } else {
                             echo "Ntfy Notifications sent<br />";
                         }
@@ -595,10 +602,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                 if (!$ssrf) {
                     echo "Webhook notification skipped: URL failed SSRF validation.<br />";
                 } else {
-                    foreach ($notify as $userId => $perUser) {
+                    foreach ($notify as $payerUserId => $perUser) {
                         // Get name of user from household table
                         $stmt = $db->prepare('SELECT * FROM household WHERE id = :userId');
-                        $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+                        $stmt->bindValue(':userId', $payerUserId, SQLITE3_INTEGER);
                         $result = $stmt->execute();
                         $user = $result->fetchArray(SQLITE3_ASSOC);
                 

@@ -13,6 +13,7 @@ It returns a downloadable VCAL file with the active subscriptions
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/currency_rates.php';
 require_once '../../includes/ical_helper.php';
+require_once '../../includes/instance_config.php';
 require_once '../../includes/subscription_payers.php';
 require_once '../../includes/subscription_categories.php';
 
@@ -169,6 +170,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
     header('Content-Type: text/calendar; charset=utf-8');
     header('Content-Disposition: attachment; filename="subscriptions.ics"');
 
+    $urlLine = icalInstanceUrlLine(wallos_get_admin_settings($db));
+
     $icsContent = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Wallos//iCalendar//EN\nNAME:Wallos\nX-WR-CALNAME:Wallos\n";
 
     foreach ($subscriptionsToReturn as $subscription) {
@@ -179,7 +182,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $subscription['category'] = $subscription['category_name'];
         $subscription['payment_method'] = $subscription['payment_method_name'];
         $subscription['currency'] = isset($currencies[$subscription['currency_id']]) ? $currencies[$subscription['currency_id']]['symbol'] : '';
-        $subscription['trigger'] = ($subscription['notify_days_before'] == -1) ? $globalNotificationDays : ($subscription['notify_days_before'] ?: 1);
         $subscription['price'] = number_format($subscription['price'], 2);
 
         $uid = 'wallos-subscription-' . $subscription['id'] . '@wallos';
@@ -194,7 +196,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $dtstart = (new DateTime($subscription['next_payment']))->format('Ymd');
         $dtend = (new DateTime($subscription['next_payment']))->format('Ymd');
         $location = icalEscape(isset($subscription['url']) ? $subscription['url'] : '');
-        $alarm_trigger = '-P' . $subscription['trigger'] . 'D';
+        $alarm_trigger = icalAlarmTrigger($subscription['notify_days_before'], $globalNotificationDays);
 
         // Notes can now be multi-paragraph Markdown, so these lines
         // (especially DESCRIPTION) can genuinely exceed the RFC 5545
@@ -202,7 +204,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $summaryLine = icalFold('SUMMARY:' . $summary);
         $descriptionLine = icalFold('DESCRIPTION:' . $description);
         $locationLine = icalFold('LOCATION:' . $location);
-
         $icsContent .= <<<ICS
         BEGIN:VEVENT
         UID:$uid
@@ -211,7 +212,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $descriptionLine
         DTSTART;VALUE=DATE:$dtstart
         DTEND;VALUE=DATE:$dtend
-        $locationLine
+        {$locationLine}{$urlLine}
         STATUS:CONFIRMED
         TRANSP:OPAQUE
         BEGIN:VALARM

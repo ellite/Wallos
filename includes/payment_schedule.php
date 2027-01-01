@@ -115,9 +115,9 @@ function wallos_billing_period($nextPayment, $cycle, $frequency, $anchorDate, Da
     ];
 }
 
-function isPaidThisCycle($paidAt, $cycle, $frequency, $nextPayment, $anchorDate = null)
+function isPaidThisCycle($paidAt, $cycle, $frequency, $nextPayment, $anchorDate = null, ?DateTime $today = null)
 {
-    $today = new DateTime('today');
+    $today ??= new DateTime('today');
     $period = $paidAt ? wallos_billing_period($nextPayment, $cycle, $frequency, $anchorDate, $today) : null;
     if ($period === null) {
         return false;

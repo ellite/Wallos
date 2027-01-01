@@ -378,6 +378,7 @@ $i18n = [
     "save_custom_css" => "कस्टम CSS सहेजें",
     "calculate_monthly_price" => "सभी सब्सक्रिप्शन की मासिक कीमत निकालें और दिखाएं",
     "convert_prices" => "कीमतें हमेशा मेरी मुख्य मुद्रा में बदलकर दिखाएं (धीमा)",
+    "convert_dashboard_prices" => "डैशबोर्ड की कीमतें भी बदलें",
     "show_original_price" => "बदलाव या गणना होने पर मूल कीमत भी दिखाएं",
     "experience" => "अनुभव",
     "show_subscription_progress" => "सब्सक्रिप्शन की प्रगति दिखाएं",

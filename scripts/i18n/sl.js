@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Brisanje priporočila ni uspelo",
   failed_save_user: "Shranjevanje podatkov uporabnika ni uspelo",
   failed_regenerate_api_key: "Ponovna ustvaritev ključa API ni uspela",
+  current_password: "Trenutno geslo",
   backup_failed: "Varnostno kopiranje ni uspelo",
   no_file_selected: "Nobena datoteka ni izbrana",
   restore_failed: "Obnovitev ni uspela",

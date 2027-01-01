@@ -6,7 +6,7 @@ require_once WALLOS_ROOT . '/includes/subscription_payers.php';
 require_once WALLOS_ROOT . '/includes/subscription_categories.php';
 
 $mode = $argv[1] ?? 'final-day';
-if (!in_array($mode, ['final-day', 'ended'], true)) {
+if (!in_array($mode, ['final-day', 'ended', 'paid'], true)) {
     throw new InvalidArgumentException('Unknown statistics integration case');
 }
 $db = wallos_test_open_database();
@@ -23,6 +23,9 @@ $stmt->bindValue(':today', $today, SQLITE3_TEXT);
 $stmt->bindValue(':final', $finalDate, SQLITE3_TEXT);
 $stmt->execute();
 $subscriptionId = (int) $db->lastInsertRowID();
+if ($mode === 'paid') {
+    $db->exec("UPDATE subscriptions SET paid_at = next_payment WHERE id = $subscriptionId");
+}
 saveSubscriptionPayers($db, $subscriptionId, [10000, 10001]);
 saveSubscriptionCategories($db, $subscriptionId, [10000, 10001]);
 
@@ -38,7 +41,7 @@ $expectedTotal = $mode === 'ended' ? 0 : 25;
 $expectedShare = $mode === 'ended' ? 0 : 50;
 $checks = [
     'filtered monthly cost' => abs($totalCostPerMonth - $expectedTotal) < 0.00001,
-    'amount due respects the filtered share' => abs($amountDueThisMonth - $expectedTotal) < 0.00001,
+    'amount due excludes paid charges' => abs($amountDueThisMonth - ($mode === 'paid' ? 0 : $expectedTotal)) < 0.00001,
     'payer breakdown uses the full effective amount' => abs($memberCost[10000]['cost'] - $expectedShare) < 0.00001,
     'category breakdown uses the full effective amount' => abs($categoryCost[10000]['cost'] - $expectedShare) < 0.00001,
     'active count' => $activeSubscriptions === ($mode === 'ended' ? 0 : 1),

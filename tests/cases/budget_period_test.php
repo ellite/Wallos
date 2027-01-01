@@ -454,3 +454,30 @@ wallos_test('the calendar walks occurrences with the shared helper, not strtotim
     assert_not_contains('months", $date)', $calendar,
         'the overflowing strtotime walk is gone');
 });
+
+wallos_test('every amount due leaves out what is paid and counts one-time purchases', function () {
+    require_once WALLOS_ROOT . '/includes/budget_period_calculations.php';
+    $today = new DateTime('2028-02-10');
+    $weekly = ['next_payment' => '2028-02-15', 'cycle' => 2, 'frequency' => 1, 'inactive' => 0, 'auto_renew' => 1];
+    $due = function (array $subscription) use ($today) {
+        return array_values(array_map(
+            fn($occurrence) => $occurrence->format('m-d'),
+            array_filter(
+                getSubscriptionOccurrencesInRange($subscription, $today, new DateTime('2028-02-29')),
+                fn($occurrence) => isPaymentStillDue($subscription, $occurrence, $today)
+            )
+        ));
+    };
+
+    assert_same(['02-15', '02-22', '02-29'], $due($weekly), 'from the next payment on');
+    assert_same(['02-22', '02-29'], $due(['paid_at' => '2028-02-09'] + $weekly), 'without the paid one');
+    assert_same(['02-29'], $due(['next_payment' => '2028-02-29'] + $weekly), 'nothing reconstructed before the next payment');
+    assert_same(['02-20'], $due(['next_payment' => '2028-02-20', 'cycle' => 5] + $weekly), 'one-time purchase');
+});
+
+wallos_test('the dashboard, statistics, calendar and pay period share the amount due rule', function () {
+    foreach (['includes/stats_calculations.php' => 'isPaymentStillDue(', 'calendar.php' => 'isPaymentStillDue(',
+              'includes/upcoming_payments.php' => 'computeAmountNeededInPeriod('] as $file => $call) {
+        assert_contains($call, file_get_contents(WALLOS_ROOT . '/' . $file), $file);
+    }
+});
