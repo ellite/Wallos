@@ -4,6 +4,7 @@ require_once __DIR__ . '/currency_rates.php';
 require_once __DIR__ . '/default_names.php';
 require_once __DIR__ . '/subscription_payers.php';
 require_once __DIR__ . '/subscription_categories.php';
+require_once __DIR__ . '/payment_schedule.php';
 
 function getPricePerMonth($cycle, $frequency, $price)
 {
@@ -99,6 +100,7 @@ while ($row = $r->fetchArray(SQLITE3_ASSOC)) {
 }
 
 $activeSubscriptions = 0;
+$trialSubscriptions = 0;
 $inactiveSubscriptions = 0;
 // Calculate total monthly price
 $mostExpensiveSubscription = array();
@@ -109,7 +111,7 @@ $totalSavingsPerMonth = 0;
 $totalCostsInReplacementsPerMonth = 0;
 
 $statsSubtitleParts = [];
-$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew, anchor_date, paid_at FROM subscriptions";
+$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew, anchor_date, paid_at, trial_end_date FROM subscriptions";
 $conditions = [];
 $params = [];
 
@@ -209,7 +211,9 @@ if ($result) {
             $inactive = $subscription['inactive'];
             $replacementSubscriptionId = $subscription['replacement_subscription_id'];
             $originalSubscriptionPrice = getPriceConverted($price, $currency, $db, $userId);
-            $fullPrice = getPricePerMonth($cycle, $frequency, $originalSubscriptionPrice);
+            // A free trial costs nothing until it ends
+            $inTrial = wallos_in_trial($subscription);
+            $fullPrice = $inTrial ? 0 : getPricePerMonth($cycle, $frequency, $originalSubscriptionPrice);
 
             // Filtering by member counts only that member's share of a shared
             // subscription, the same share the per-member breakdown uses.
@@ -227,6 +231,7 @@ if ($result) {
             if ($inactive == 0) {
                 if ($cycle != 5) {
                     $activeSubscriptions++;
+                    $trialSubscriptions += $inTrial ? 1 : 0;
                     if (isset($paymentMethodsCount[$paymentMethodId])) {
                         $paymentMethodsCount[$paymentMethodId]['count'] += 1;
                     }
@@ -268,13 +273,13 @@ if ($result) {
 
                 // Check if it has a replacement subscription and if it was not already counted
                 if ($replacementSubscriptionId && !in_array($replacementSubscriptionId, $replacementSubscriptions)) {
-                    $query = "SELECT price, currency_id, cycle, frequency FROM subscriptions WHERE id = :replacementSubscriptionId AND user_id = :userId";
+                    $query = "SELECT price, currency_id, cycle, frequency, trial_end_date FROM subscriptions WHERE id = :replacementSubscriptionId AND user_id = :userId";
                     $stmt = $db->prepare($query);
                     $stmt->bindValue(':replacementSubscriptionId', $replacementSubscriptionId, SQLITE3_INTEGER);
                     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
                     $result = $stmt->execute();
                     $replacementSubscription = $result->fetchArray(SQLITE3_ASSOC);
-                    if ($replacementSubscription) {
+                    if ($replacementSubscription && !wallos_in_trial($replacementSubscription)) {
                         $replacementSubscriptionPrice = getPriceConverted($replacementSubscription['price'], $replacementSubscription['currency_id'], $db, $userId);
                         $replacementSubscriptionPrice = getPricePerMonth($replacementSubscription['cycle'], $replacementSubscription['frequency'], $replacementSubscriptionPrice);
                         $totalCostsInReplacementsPerMonth += $replacementSubscriptionPrice;
@@ -292,9 +297,9 @@ if ($result) {
         // Calculate yearly price
         $totalCostPerYear = $totalCostPerMonth * 12;
 
-        // Calculate average subscription monthly cost
-        if ($activeSubscriptions > 0) {
-            $averageSubscriptionCost = $totalCostPerMonth / $activeSubscriptions;
+        // Calculate average subscription monthly cost, of those that cost something
+        if ($activeSubscriptions > $trialSubscriptions) {
+            $averageSubscriptionCost = $totalCostPerMonth / ($activeSubscriptions - $trialSubscriptions);
         } else {
             $totalCostPerYear = 0;
             $averageSubscriptionCost = 0;

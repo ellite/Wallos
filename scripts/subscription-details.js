@@ -190,6 +190,9 @@ function renderSubscriptionDetails(subscription) {
   if (!isOneTime && !subscription.inactive && detailsIsPaidThisCycle(subscription)) {
     detailsAddChip(chips, strings.paid || 'Paid', 'ok');
   }
+  if (subscription.in_trial) {
+    detailsAddChip(chips, strings.free_trial, 'ok');
+  }
   if (isOneTime) {
     detailsAddChip(chips, strings.one_time, 'muted');
   } else if (Number(subscription.auto_renew) === 1) {
@@ -212,6 +215,8 @@ function renderSubscriptionDetails(subscription) {
 
   document.querySelector('#details-next-payment').textContent = detailsFormatDate(subscription.next_payment);
   document.querySelector('#details-start-date').textContent = detailsFormatDate(subscription.start_date) || strings.none;
+  document.querySelector('#details-trial-item').classList.toggle('hide', !subscription.trial_end_date);
+  document.querySelector('#details-trial').textContent = detailsFormatDate(subscription.trial_end_date);
   const categoryIds = subscription.category_ids && subscription.category_ids.length > 0 ? subscription.category_ids : [subscription.category_id];
   document.querySelector('#details-category').textContent = categoryIds.map(id => lookups.categories[id]).filter(Boolean).join(', ') || strings.none;
 

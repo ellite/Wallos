@@ -53,6 +53,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         'State' => $row['inactive'] ? 'Disabled' : 'Enabled',
         'Notifications' => $row['notify'] ? 'Enabled' : 'Disabled',
         'Cancellation Date' => $row['cancellation_date'],
+        'Trial End Date' => $row['trial_end_date'] ?? '',
         'Active' => $row['inactive'] ? 'No' : 'Yes',
     );
 

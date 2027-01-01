@@ -53,7 +53,8 @@ if (isset($subscriptions)) {
         $cycle = (int) $subscription['cycle'];
         $frequency = max(1, (int) $subscription['frequency']);
         $convertedPrice = getPriceConverted($subscription['price'], $subscription['currency_id'], $db, $userId);
-        $monthlyPrice = getPricePerMonth($cycle, $frequency, $convertedPrice);
+        $inTrial = wallos_in_trial($subscription);
+        $monthlyPrice = $inTrial ? 0 : getPricePerMonth($cycle, $frequency, $convertedPrice);
 
         // New subscriptions per year (all subscriptions, active or not)
         $startDate = null;
@@ -79,9 +80,11 @@ if (isset($subscriptions)) {
         }
 
         if ($cycle !== 5) {
-            $activeMonthlyPrices[] = $monthlyPrice;
+            if (!$inTrial) {
+                $activeMonthlyPrices[] = $monthlyPrice;
+            }
 
-            if ($cheapestSubscription === null || $monthlyPrice < $cheapestSubscription['price']) {
+            if (!$inTrial && ($cheapestSubscription === null || $monthlyPrice < $cheapestSubscription['price'])) {
                 $cheapestSubscription = [
                     'price' => $monthlyPrice,
                     'name' => $subscription['name'],
@@ -124,12 +127,18 @@ if (isset($subscriptions)) {
                 $daysActive = $startDate->diff($now)->days;
                 $ageYears = $daysActive / 365.25;
                 $subscriptionAges[] = $ageYears;
-                $lifetimeSpend = $monthlyPrice * ($daysActive / 30.44);
-                $totalLifetimeSpend += $lifetimeSpend;
-                $lifetimeSpends[] = [
-                    'label' => html_entity_decode($subscription['name']),
-                    'y' => round($lifetimeSpend, 2),
-                ];
+                if (!$inTrial) {
+                    // The days of a free trial were not paid for
+                    $daysPaid = wallos_in_trial($subscription, $startDate->format('Y-m-d'))
+                        ? (new DateTime($subscription['trial_end_date']))->diff($now)->days
+                        : $daysActive;
+                    $lifetimeSpend = $monthlyPrice * ($daysPaid / 30.44);
+                    $totalLifetimeSpend += $lifetimeSpend;
+                    $lifetimeSpends[] = [
+                        'label' => html_entity_decode($subscription['name']),
+                        'y' => round($lifetimeSpend, 2),
+                    ];
+                }
 
                 if ($oldestSubscription === null || $ageYears > $oldestSubscription['years']) {
                     $oldestSubscription = [

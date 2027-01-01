@@ -141,6 +141,7 @@ function wallos_export_user_data($db, $userId, $logoDir, $embedImages = true)
             'anchor_date' => wallos_data_date($row['anchor_date']),
             'start_date' => wallos_data_date($row['start_date']),
             'cancellation_date' => wallos_data_date($row['cancellation_date']),
+            'trial_end_date' => wallos_data_date($row['trial_end_date']),
             'paid_at' => wallos_data_date($row['paid_at']),
             'auto_renew' => (bool) $row['auto_renew'],
             'inactive' => (bool) $row['inactive'],
@@ -515,6 +516,10 @@ function wallos_import_records($db, $userId, array $data, $logoDir, array &$writ
         $days = $subscription['notify_days_before'] ?? null;
         $textColor = $subscription['logo_text_color'] ?? null;
         $startDate = wallos_import_optional_date($subscription, 'start_date', $where);
+        $trialEnd = $cycle === 5 ? null : wallos_import_optional_date($subscription, 'trial_end_date', $where);
+        if ($trialEnd !== null && !wallos_valid_trial_end($trialEnd, $next)) {
+            throw new WallosImportException("$where.trial_end_date must not be after next_payment.");
+        }
 
         $newId = wallos_import_insert($db, 'subscriptions', [
             'name' => $name,
@@ -527,6 +532,7 @@ function wallos_import_records($db, $userId, array $data, $logoDir, array &$writ
                 ?? wallos_anchor_date($startDate, $next, $cycle, $frequency),
             'start_date' => $startDate,
             'cancellation_date' => wallos_import_optional_date($subscription, 'cancellation_date', $where),
+            'trial_end_date' => $trialEnd,
             'paid_at' => wallos_import_optional_date($subscription, 'paid_at', $where),
             'auto_renew' => $cycle !== 5 && ($subscription['auto_renew'] ?? true) ? 1 : 0,
             'inactive' => !empty($subscription['inactive']) ? 1 : 0,

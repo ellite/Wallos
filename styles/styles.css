@@ -867,6 +867,16 @@ body.light img.logo-theme-variant[data-native-theme="dark"] {
   color: var(--text-muted);
 }
 
+.trial-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: rgba(var(--success-color-rgb), 0.14);
+  color: var(--success-color);
+}
+
 .subscription .actions {
   flex-basis: auto;
 }

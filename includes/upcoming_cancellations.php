@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/payment_schedule.php';
 
 /**
  * Fetch the subscriptions whose cancellation reminder is still ahead of us.
@@ -13,7 +14,7 @@
  */
 function get_upcoming_cancellations($db, $userId)
 {
-    $stmt = $db->prepare("SELECT id, logo, logo_text_color, logo_variant, name, price, currency_id, cycle, frequency, cancellation_date
+    $stmt = $db->prepare("SELECT id, logo, logo_text_color, logo_variant, name, price, currency_id, cycle, frequency, cancellation_date, trial_end_date
         FROM subscriptions
         WHERE user_id = :userId
           AND inactive = 0
@@ -36,6 +37,7 @@ function get_upcoming_cancellations($db, $userId)
 /**
  * Total monthly cost, in the user's main currency, of everything currently
  * flagged for cancellation — what the user would stop spending by cancelling.
+ * A free trial is not in the monthly cost yet, so it is not in this total either.
  *
  * Expects getPricePerMonth() and getPriceConverted() from stats_calculations.php.
  *
@@ -49,6 +51,9 @@ function get_upcoming_cancellations_monthly_value($cancellations, $db, $userId)
     $total = 0;
 
     foreach ($cancellations as $subscription) {
+        if (wallos_in_trial($subscription)) {
+            continue;
+        }
         $perMonth = getPricePerMonth($subscription['cycle'], $subscription['frequency'], $subscription['price']);
         $total += getPriceConverted($perMonth, $subscription['currency_id'], $db, $userId);
     }
