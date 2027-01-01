@@ -368,11 +368,7 @@ if (
         // A new password ends every other remember-me login. The one this
         // browser is using is kept so the person who just changed it is not
         // signed out.
-        $keepToken = (string) ($_SESSION['token'] ?? '');
-        $stmt = $db->prepare("DELETE FROM login_tokens WHERE user_id = :userId AND token != :token");
-        $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
-        $stmt->bindValue(':token', $keepToken, SQLITE3_TEXT);
-        $stmt->execute();
+        wallos_revoke_other_login_tokens($db, $userId);
 
         // Every other signed-in session is ended by the new credential stamp;
         // this one is re-stamped so the person who changed it stays in.

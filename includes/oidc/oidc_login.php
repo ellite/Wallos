@@ -25,11 +25,12 @@ if (isset($tokenData['id_token']) && is_string($tokenData['id_token'])) {
 $cookieExpire = time() + (86400 * 30); // 30 days
 
 // generate remember token
+require_once __DIR__ . '/../login_token_hash.php';
 $token = bin2hex(random_bytes(32));
 $addLoginTokens = "INSERT INTO login_tokens (user_id, token) VALUES (:userId, :token)";
 $addLoginTokensStmt = $db->prepare($addLoginTokens);
 $addLoginTokensStmt->bindParam(':userId', $userId, SQLITE3_INTEGER);
-$addLoginTokensStmt->bindParam(':token', $token, SQLITE3_TEXT);
+$addLoginTokensStmt->bindValue(':token', wallos_hash_login_token($token), SQLITE3_TEXT);
 $addLoginTokensStmt->execute();
 
 $_SESSION['token'] = $token;

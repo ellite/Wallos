@@ -10,7 +10,8 @@ function wallos_app_browser($challenge, $answer, $token = null)
 {
     $app = wallos_http_app();
     copy(WALLOS_ROOT . '/app_login.php', $app['root'] . '/app_login.php');
-    $app['db']->exec("DELETE FROM login_tokens; INSERT INTO login_tokens (user_id, token) VALUES (2, 'remembered')");
+    // Stored as a digest; the browser holds the token.
+    $app['db']->exec("DELETE FROM login_tokens; INSERT INTO login_tokens (user_id, token) VALUES (2, '" . hash('sha256', 'remembered') . "')");
     $cookies = ['wallos_login' => 'bob|remembered|1'];
 
     $send = function ($path, array $options = []) use (&$cookies) {

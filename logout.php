@@ -1,5 +1,6 @@
 <?php
 require_once 'includes/connect.php';
+require_once 'includes/login_token_hash.php';
 require_once 'includes/oidc_settings.php';
 require_once 'includes/oidc/logout_url.php';
 $secondsInMonth = 30 * 24 * 60 * 60;
@@ -43,7 +44,7 @@ if (isset($_SESSION['token'])) {
         error_log('Wallos: could not prepare the login token deletion on logout; '
             . 'any browser still holding the cookie stays signed in');
     } else {
-        $stmt->bindParam(':token', $token, SQLITE3_TEXT);
+        $stmt->bindValue(':token', wallos_hash_login_token($token), SQLITE3_TEXT);
 
         if ($stmt->execute() === false) {
             error_log('Wallos: could not revoke the login token on logout; '
