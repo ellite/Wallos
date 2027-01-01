@@ -457,6 +457,7 @@ $i18n = [
     "disable_password_login" => "Deaktivér adgangskode-login",
     "require_email_verified_linking" => "Kræv verificeret e-mail til kontotilknytning",
     "oidc_email_not_verified" => "Login mislykkedes: din e-mailadresse er ikke verificeret af identitetsudbyderen.",
+    "oidc_link_required" => "For at forbinde single sign-on med din eksisterende konto skal du logge ind én gang med dit Wallos-brugernavn og din adgangskode.",
     "smtp_settings" => "SMTP-indstillinger",
     "security_settings" => "Sikkerhedsindstillinger",
     "ssrf_protection_info" => "For at forhindre Server-Side Request Forgery (SSRF) angreb blokerer Wallos som standard webhook-notifikationer til private eller interne netværksadresser.",

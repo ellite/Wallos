@@ -457,6 +457,7 @@ $i18n = [
     "disable_password_login" => "Desactivar l'inici de sessió amb contrasenya",
     "require_email_verified_linking" => "Requerir correu electrònic verificat per vincular el compte",
     "oidc_email_not_verified" => "Error d'inici de sessió: la vostra adreça de correu electrònic no ha estat verificada pel proveïdor d'identitat.",
+    "oidc_link_required" => "Per connectar l'inici de sessió únic al vostre compte existent, inicieu la sessió una vegada amb el nom d'usuari i la contrasenya de Wallos.",
     "smtp_settings" => "Configuració SMTP",
     "smtp_usage_info" => "S'utilitza per recuperar contrasenyes i enviar altres correus electrònics del sistema.",
     "security_settings" => "Configuració de seguretat",

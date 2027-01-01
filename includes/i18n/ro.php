@@ -457,6 +457,7 @@ $i18n = [
     "disable_password_login" => "Dezactivează logarea cu parolă",
     "require_email_verified_linking" => "Necesită e-mail verificat pentru conectarea contului",
     "oidc_email_not_verified" => "Autentificare eșuată: adresa de e-mail nu a fost verificată de furnizorul de identitate.",
+    "oidc_link_required" => "Pentru a conecta autentificarea unică la contul existent, autentificați-vă o dată cu numele de utilizator și parola Wallos.",
     "smtp_settings" => "Setări SMTP",
     "smtp_usage_info" => "Va fi utilizată pentru recuperarea parolei și alte e-mailuri de sistem.",
     "security_settings" => "Setări de srcuritate",

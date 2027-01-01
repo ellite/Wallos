@@ -523,6 +523,7 @@ $i18n = [
     "disable_password_login" => "Disable password login",
     "require_email_verified_linking" => "Require verified email for account linking",
     "oidc_email_not_verified" => "Login failed: your email address has not been verified by the identity provider.",
+    "oidc_link_required" => "To connect single sign-on to your existing account, sign in once with your Wallos username and password.",
     "smtp_settings" => "SMTP Settings",
     "smtp_usage_info" => "Will be used for password recovery and other system emails.",
     "security_settings" => "Security Settings",

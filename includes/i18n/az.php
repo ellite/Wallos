@@ -484,6 +484,7 @@ $i18n = [
     "disable_password_login" => "Parolla girişi deaktiv et",
     "require_email_verified_linking" => "Hesabların əlaqələndirilməsi üçün təsdiqlənmiş e-poçt tələb et",
     "oidc_email_not_verified" => "Giriş alınmadı: e-poçt ünvanınız kimlik provayderi tərəfindən təsdiqlənməyib.",
+    "oidc_link_required" => "Vahid girişi mövcud hesabınıza qoşmaq üçün bir dəfə Wallos istifadəçi adınız və parolunuzla daxil olun.",
     "smtp_settings" => "SMTP parametrləri",
     "smtp_usage_info" => "Parol bərpası və digər sistem məktubları üçün istifadə olunacaq.",
     "security_settings" => "Təhlükəsizlik parametrləri",

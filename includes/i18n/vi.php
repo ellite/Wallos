@@ -456,6 +456,7 @@ $i18n = [
     "disable_password_login" => "Vô hiệu hóa đăng nhập bằng mật khẩu",
     "require_email_verified_linking" => "Yêu cầu email đã xác minh để liên kết tài khoản",
     "oidc_email_not_verified" => "Đăng nhập thất bại: địa chỉ email của bạn chưa được nhà cung cấp danh tính xác minh.",
+    "oidc_link_required" => "Để liên kết đăng nhập một lần với tài khoản hiện có, hãy đăng nhập một lần bằng tên người dùng và mật khẩu Wallos của bạn.",
     "smtp_settings" => "Cài đặt SMTP",
     "smtp_usage_info" => "Sẽ được sử dụng cho việc khôi phục mật khẩu và các email hệ thống khác.",
     "security_settings" => "Cài đặt bảo mật",

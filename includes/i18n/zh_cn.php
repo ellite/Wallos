@@ -473,6 +473,7 @@ $i18n = [
     "disable_password_login" => "禁用密码登录",
     "require_email_verified_linking" => "账号关联需要已验证的电子邮件",
     "oidc_email_not_verified" => "登录失败：您的电子邮件地址未经身份提供商验证。",
+    "oidc_link_required" => "要将单点登录关联到您的现有账户，请使用 Wallos 用户名和密码登录一次。",
     "smtp_settings" => "SMTP 设置",
     "smtp_usage_info" => "将用于密码恢复和其他系统电子邮件。",
     "security_settings" => "安全设置",
