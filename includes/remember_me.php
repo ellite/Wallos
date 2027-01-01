@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/session_identity.php';
+require_once __DIR__ . '/login_token_hash.php';
 
 const WALLOS_REMEMBER_ME_LIFETIME = 30 * 24 * 60 * 60;
 
@@ -58,7 +59,7 @@ function restoreSessionFromRememberMeCookie($db)
         $sql = "SELECT * FROM login_tokens WHERE user_id = :userId AND token = :token";
         $stmt = $db->prepare($sql);
         $stmt->bindParam(':userId', $userId, SQLITE3_TEXT);
-        $stmt->bindParam(':token', $token, SQLITE3_TEXT);
+        $stmt->bindValue(':token', wallos_hash_login_token($token), SQLITE3_TEXT);
     }
     $result = $stmt->execute();
     $row = $result->fetchArray(SQLITE3_ASSOC);

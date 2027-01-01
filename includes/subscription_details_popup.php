@@ -6,6 +6,7 @@
   Runs no queries of its own — on some pages $db is already closed here.
 */
 require_once __DIR__ . '/getdbkeys.php';
+require_once __DIR__ . '/html_text.php';
 ?>
 
 <div class="details-backdrop" id="details-backdrop" onClick="closeSubscriptionDetails()"></div>
@@ -29,6 +30,11 @@ require_once __DIR__ . '/getdbkeys.php';
       id="details-export-button" title="<?= translate('export_icalendar', $i18n) ?>"
       aria-label="<?= translate('export_icalendar', $i18n) ?>">
       <i class="fa-solid fa-calendar-plus"></i>
+    </button>
+    <button type="button" class="button secondary-button details-action-button" id="details-edit-button"
+      onClick="editFromDetails(event)" title="<?= translate('edit_subscription', $i18n) ?>"
+      aria-label="<?= translate('edit_subscription', $i18n) ?>">
+      <i class="fa-solid fa-pen-to-square"></i>
     </button>
     <a class="button secondary-button details-action-button hide" id="details-url-button" href="#" target="_blank"
       rel="noreferrer" title="<?= translate('external_url', $i18n) ?>"
@@ -126,21 +132,21 @@ $detailsLookups = [
   ],
 ];
 foreach ($categories as $categoryId => $category) {
-  $detailsLookups['categories']->{$categoryId} = $category['name'];
+  $detailsLookups['categories']->{$categoryId} = htmlToText($category['name']);
 }
 foreach ($folders as $folderId => $folder) {
   $detailsLookups['folders']->{$folderId} = [
-    'name' => $folder['name'],
+    'name' => htmlToText($folder['name']),
     'color' => $folder['color'],
   ];
 }
 foreach ($members as $memberId => $member) {
-  $detailsLookups['members']->{$memberId} = $member['name'];
+  $detailsLookups['members']->{$memberId} = htmlToText($member['name']);
 }
 foreach ($payment_methods as $paymentMethodId => $paymentMethod) {
   $paymentIconFolder = (strpos($paymentMethod['icon'], 'images/uploads/icons/') !== false) ? "" : "images/uploads/logos/";
   $detailsLookups['paymentMethods']->{$paymentMethodId} = [
-    'name' => $paymentMethod['name'],
+    'name' => htmlToText($paymentMethod['name']),
     'icon' => $paymentIconFolder . $paymentMethod['icon'],
   ];
 }
@@ -151,7 +157,7 @@ foreach ($currencies as $currencyId => $currency) {
   ];
 }
 foreach ($subscriptions as $detailsSubscription) {
-  $detailsLookups['subscriptionNames']->{$detailsSubscription['id']} = $detailsSubscription['name'];
+  $detailsLookups['subscriptionNames']->{$detailsSubscription['id']} = htmlToText($detailsSubscription['name']);
 }
 ?>
 <script>

@@ -346,7 +346,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         if ($mail->send()) {
                             echo "Email Notifications sent<br />";
                         } else {
-                            echo "Error sending notifications: " . $mail->ErrorInfo . "<br />";
+                            echo "Error sending notifications: " . htmlspecialchars((string) $mail->ErrorInfo, ENT_QUOTES, 'UTF-8', false) . "<br />";
                         }
                     }
                 }
@@ -396,9 +396,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
                         wallos_configure_proxy_for($ch);
                         $response = curl_exec($ch);
+                        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                         
-                        if ($response === false) {
-                            echo "Error sending notifications: " . curl_error($ch) . "<br />";
+                        if ($response === false || $httpCode < 200 || $httpCode >= 300) {
+                            echo "Error sending notifications: " . ($response === false ? curl_error($ch) : $httpCode) . "<br />";
                         } else {
                             echo "Discord Notifications sent<br />";
                         }
@@ -453,8 +454,9 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
                         wallos_configure_proxy_for($ch);
                         $result = curl_exec($ch);
-                        if ($result === false) {
-                            echo "Error sending notifications: " . curl_error($ch) . "<br />";
+                        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                        if ($result === false || $httpCode < 200 || $httpCode >= 300) {
+                            echo "Error sending notifications: " . ($result === false ? curl_error($ch) : $httpCode) . "<br />";
                         } else {
                             echo "Gotify Notifications sent<br />";
                         }
@@ -497,8 +499,9 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
                     wallos_configure_proxy_for($ch);
                     $result = curl_exec($ch);
-                    if ($result === false) {
-                        echo "Error sending notifications: " . curl_error($ch) . "<br />";
+                    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                    if ($result === false || $httpCode < 200 || $httpCode >= 300) {
+                        echo "Error sending notifications: " . ($result === false ? curl_error($ch) : $httpCode) . "<br />";
                     } else {
                         echo "Telegram Notifications sent<br />";
                     }
@@ -530,9 +533,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
                     wallos_configure_proxy_for($ch);
                     $result = curl_exec($ch);
+                    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-                    if ($result === false) {
-                        echo "Error sending notifications: " . curl_error($ch) . "<br />";
+                    if ($result === false || $httpCode < 200 || $httpCode >= 300) {
+                        echo "Error sending notifications: " . ($result === false ? curl_error($ch) : $httpCode) . "<br />";
                     } else {
                         echo "Pushover Notifications sent<br />";
                     }
@@ -579,9 +583,10 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
 
                         wallos_configure_proxy_for($ch);
                         $response = curl_exec($ch);
+                        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                         
-                        if ($response === false) {
-                            echo "Error sending notifications: " . curl_error($ch) . "<br />";
+                        if ($response === false || $httpCode < 200 || $httpCode >= 300) {
+                            echo "Error sending notifications: " . ($response === false ? curl_error($ch) : $httpCode) . "<br />";
                         } else {
                             echo "Ntfy Notifications sent<br />";
                         }
@@ -655,7 +660,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                             if ($response === false || $httpCode >= 400) {
                                 echo "Error sending cancellation notifications: " . curl_error($ch) . "<br />";
                             } else {
-                                echo "Webhook Cancellation Notification sent for subscription: " . $subscription['name'] . "<br />";
+                                echo "Webhook Cancellation Notification sent for subscription: " . htmlspecialchars((string) $subscription['name'], ENT_QUOTES, 'UTF-8', false) . "<br />";
                             }
                             
                             unset($ch);

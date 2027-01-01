@@ -76,11 +76,11 @@ if ($rows) {
 
                 $mail->clearAddresses();
 
-                echo "Password reset email sent to " . $user['email'] . "<br>";
+                echo "Password reset email sent to " . htmlspecialchars((string) $user['email'], ENT_QUOTES, 'UTF-8', false) . "<br>";
 
             }
         } catch (Exception $e) {
-            echo "Message could not be sent. Mailer Error: {$mail->ErrorInfo} <br>";
+            echo "Message could not be sent. Mailer Error: " . htmlspecialchars((string) $mail->ErrorInfo, ENT_QUOTES, 'UTF-8', false) . " <br>";
         }
     } else {
         // There are no SMTP settings

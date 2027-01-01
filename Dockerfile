@@ -4,6 +4,10 @@ FROM php:8.3-fpm-alpine
 # Set working directory to /var/www/html
 WORKDIR /var/www/html
 
+# CI passes the date, so that a cached copy of the layer below is not reused for
+# longer than a day and package security fixes reach the published image
+ARG APK_REFRESH
+
 # Update packages and install dependencies
 RUN apk upgrade --no-cache && \
     apk add --no-cache dumb-init shadow sqlite-dev libpng libpng-dev libjpeg-turbo libjpeg-turbo-dev freetype freetype-dev curl autoconf libgomp icu-dev icu-data-full 'nginx>=1.30.8' dcron tzdata libzip-dev sqlite libwebp-dev && \

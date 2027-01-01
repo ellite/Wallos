@@ -15,6 +15,13 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     $userId = $_SESSION['userId'];
 }
 
+// What the jobs print includes names and replies from other servers, and an
+// administrator can open them in a browser. Nothing there may ever run.
+if (php_sapi_name() !== 'cli' && !headers_sent()) {
+    header("Content-Security-Policy: default-src 'none'; sandbox");
+    header('X-Content-Type-Options: nosniff');
+}
+
 // WALLOS_ADMIN_JOB: the API has already checked the key is the administrator's.
 if (php_sapi_name() !== 'cli' && !defined('WALLOS_ADMIN_JOB')) {
     require_once __DIR__ . '/../../includes/session_identity.php';

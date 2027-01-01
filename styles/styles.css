@@ -3906,7 +3906,7 @@ input[type="radio"]:checked+label::after {
   box-shadow: var(--box-shadow);
   padding: 20px;
   width: 155px;
-  height: 145px;
+  min-height: 145px;
   flex: 0 0 auto;
   /* prevent flex resizing */
   box-sizing: border-box;
@@ -3920,7 +3920,7 @@ input[type="radio"]:checked+label::after {
 }
 
 .dashboard-subscriptions-list>.subscription-item.thin {
-  height: 115px;
+  min-height: 115px;
 }
 
 .dashboard-subscriptions-list>.subscription-item .subscription-item-title {
@@ -3955,6 +3955,13 @@ input[type="radio"]:checked+label::after {
   font-size: 18px;
   font-weight: 600;
   margin: 0px;
+}
+
+.dashboard-subscriptions-list>.subscription-item .subscription-item-price .original_price {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .dashboard-subscriptions-list>.subscription-item .subscription-item-value {
@@ -4588,6 +4595,7 @@ body.details-open {
 
 .details-price-row {
   display: flex;
+  flex-wrap: wrap;
   flex-direction: row;
   align-items: baseline;
   gap: 8px;

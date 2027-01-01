@@ -18,6 +18,7 @@ ini_set('display_errors', '0');
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/api_helpers.php';
 require_once '../../includes/login_throttle.php';
+require_once '../../includes/find_user.php';
 require_once '../../includes/oidc_settings.php';
 require_once '../../includes/totp_verify.php';
 
@@ -52,14 +53,15 @@ if ($oidc['enabled'] == 1 && $oidc['is_configured'] && (int) $oidc['settings']['
     wallos_login_refuse('password_login_disabled', 'Password login disabled', 'This server only allows single sign-on. Use an API key.');
 }
 
+$user = wallos_find_user_by_username($db, $username);
+// Failures count per account, however the name was typed.
+$username = $user['username'] ?? $username;
+
 $ip = wallos_login_client_ip();
 if (wallos_login_is_throttled($db, $username, $ip)) {
     wallos_login_refuse('too_many_attempts', 'Too many attempts', 'Too many failed attempts. Try again later.');
 }
 
-$stmt = $db->prepare('SELECT id, username, password, api_key, totp_enabled FROM user WHERE username = :username');
-$stmt->bindValue(':username', $username, SQLITE3_TEXT);
-$user = $stmt->execute()->fetchArray(SQLITE3_ASSOC);
 if (!$user || !password_verify($password, $user['password'])) {
     wallos_login_record_failure($db, $username, $ip);
     wallos_login_refuse('invalid_login', 'Login failed', 'Wrong username or password.');

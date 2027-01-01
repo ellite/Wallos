@@ -3,6 +3,9 @@ require_once 'includes/connect.php';
 require_once 'includes/checkuser.php';
 require_once 'includes/oidc_settings.php';
 require_once 'includes/login_throttle.php';
+require_once 'includes/find_user.php';
+require_once 'includes/login_token_hash.php';
+require_once 'includes/oidc/pending_link.php';
 
 require_once 'includes/i18n/languages.php';
 require_once 'includes/i18n/getlang.php';
@@ -150,28 +153,37 @@ if ($oidcEnabled) {
 
 $loginFailed = false;
 $loginThrottled = false;
+// A single sign-on waiting to be linked needs the account's password, also
+// where password sign-in is otherwise switched off.
+$linkPending = $oidcEnabled ? wallos_oidc_pending_link() : null;
+$showPasswordForm = !$password_login_disabled || $linkPending !== null;
+$oidcLinkRequired = false;
 $hasSuccessMessage = (isset($_GET['validated']) && $_GET['validated'] == "true") || (isset($_GET['registered']) && $_GET['registered'] == true) ? true : false;
 $userEmailWaitingVerification = false;
 $oidcEmailNotVerified = false;
-if (isset($_POST['username']) && isset($_POST['password']) && $password_login_disabled) {
+if (isset($_POST['username']) && isset($_POST['password']) && !$showPasswordForm) {
     // SSO-only is enforced here, not just by hiding the form: a direct POST
     // must not be able to authenticate with a local password.
     $loginFailed = true;
-} elseif (isset($_POST['username']) && isset($_POST['password']) && wallos_login_is_throttled($db, $_POST['username'], wallos_login_client_ip())) {
-    $loginFailed = true;
-    $loginThrottled = true;
 } elseif (isset($_POST['username']) && isset($_POST['password'])) {
     $username = $_POST['username'];
     $password = $_POST['password'];
     $rememberMe = isset($_POST['remember']) ? true : false;
 
-    $query = "SELECT id, password, main_currency, language FROM user WHERE username = :username";
-    $stmt = $db->prepare($query);
-    $stmt->bindValue(':username', $username, SQLITE3_TEXT);
-    $result = $stmt->execute();
-    $row = $result->fetchArray(SQLITE3_ASSOC);
+    $row = wallos_find_user_by_username($db, $username);
+    // From here on the stored name: failures count per account however the name
+    // was typed, and the session and the cookie are checked against it
+    $username = $row['username'] ?? $username;
 
-    if ($row) {
+    // With password sign-in off, only the account being linked may use one
+    if ($password_login_disabled && $row && (int) $row['id'] !== $linkPending['userId']) {
+        $row = false;
+    }
+
+    if (wallos_login_is_throttled($db, $username, wallos_login_client_ip())) {
+        $loginFailed = true;
+        $loginThrottled = true;
+    } elseif ($row) {
         $hashedPasswordFromDb = $row['password'];
         $userId = $row['id'];
         $main_currency = $row['main_currency'];
@@ -213,7 +225,7 @@ if (isset($_POST['username']) && isset($_POST['password']) && $password_login_di
                     $addLoginTokens = "INSERT INTO login_tokens (user_id, token) VALUES (:userId, :token)";
                     $addLoginTokensStmt = $db->prepare($addLoginTokens);
                     $addLoginTokensStmt->bindParam(':userId', $userId, SQLITE3_INTEGER);
-                    $addLoginTokensStmt->bindParam(':token', $token, SQLITE3_TEXT);
+                    $addLoginTokensStmt->bindValue(':token', wallos_hash_login_token($token), SQLITE3_TEXT);
                     $addLoginTokensStmt->execute();
                     $_SESSION['token'] = $token;
                     $cookieValue = $username . "|" . $token . "|" . $main_currency;
@@ -230,6 +242,7 @@ if (isset($_POST['username']) && isset($_POST['password']) && $password_login_di
                 $_SESSION['main_currency'] = $main_currency;
                 $_SESSION['userId'] = $userId;
                 wallos_session_bind_credentials($db);
+                wallos_oidc_complete_link($db, $userId);
                 setcookie('language', $language, [
                     'expires' => $cookieExpire,
                     'samesite' => 'Lax'
@@ -299,9 +312,10 @@ if (!$password_login_disabled) {
 
 if (isset($_GET['error'])) {
     $oidcError = $_GET['error'];
-    if (in_array($oidcError, ["oidc_user_not_found", "oidc_invalid_state", "oidc_email_not_verified", "oidc_invalid_config"], true)) {
+    if (in_array($oidcError, ["oidc_user_not_found", "oidc_invalid_state", "oidc_email_not_verified", "oidc_invalid_config", "oidc_link_required"], true)) {
         $loginFailed = true;
         $oidcEmailNotVerified = $oidcError === "oidc_email_not_verified";
+        $oidcLinkRequired = $oidcError === "oidc_link_required" && $linkPending !== null;
     }
 }
 
@@ -364,7 +378,7 @@ if (isset($_GET['error'])) {
                 </p>
             </header>
             <form action="login.php" method="post">
-                <?php if (!$password_login_disabled) { ?>
+                <?php if ($showPasswordForm) { ?>
                     <div class="form-group">
                         <label for="username"><?= translate('username', $i18n) ?>:</label>
                         <input type="text" id="username" name="username" autocomplete="username" required>
@@ -417,6 +431,10 @@ if (isset($_GET['error'])) {
                         } elseif ($loginThrottled) {
                             ?>
                             <li><i class="fa-solid fa-triangle-exclamation"></i><?= translate('too_many_login_attempts', $i18n) ?></li>
+                            <?php
+                        } elseif ($oidcLinkRequired) {
+                            ?>
+                            <li><i class="fa-solid fa-triangle-exclamation"></i><?= translate('oidc_link_required', $i18n) ?></li>
                             <?php
                         } elseif ($oidcEmailNotVerified) {
                             ?>

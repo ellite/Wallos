@@ -65,4 +65,38 @@ function icalFold($line)
     return $folded;
 }
 
+/**
+ * The TRIGGER value for a subscription's calendar reminder.
+ *
+ * notify_days_before is -1 for "default value from settings" and 0 for "on
+ * due date", so 0 must not be mistaken for a missing value.
+ *
+ * @param int|null $notifyDaysBefore
+ * @param int      $defaultDays      days from the user's notification settings
+ * @return string
+ */
+function icalAlarmTrigger($notifyDaysBefore, $defaultDays)
+{
+    $days = (int) ($notifyDaysBefore ?? 1);
+
+    return '-P' . ($days === -1 ? (int) $defaultDays : $days) . 'D';
+}
+
+/**
+ * The URL property that links an event to this instance, or nothing when no
+ * server URL is configured. It starts with its own line break, so that not even
+ * a blank line is emitted without one. A URI value is not text-escaped, but
+ * control characters are stripped so that it cannot end the property and add
+ * other calendar content.
+ *
+ * @param array|false $adminSettings as wallos_get_admin_settings() returns them
+ * @return string
+ */
+function icalInstanceUrlLine($adminSettings)
+{
+    $url = preg_replace('/[\x00-\x1F\x7F]/', '', trim((string) ($adminSettings['server_url'] ?? '')));
+
+    return $url === '' ? '' : "\n" . icalFold('URL:' . $url);
+}
+
 ?>

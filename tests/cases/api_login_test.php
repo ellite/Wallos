@@ -40,6 +40,50 @@ wallos_test('API login: gives the key for the right password and nothing else', 
     $db->exec('DELETE FROM login_attempts');
 });
 
+wallos_test('login: failed attempts count per account, however the name is typed', function () {
+    $db = wallos_http_app()['db'];
+    // Every real account has a settings row; the login page reads the theme from it.
+    $db->exec('INSERT INTO settings (user_id) SELECT 2 WHERE NOT EXISTS (SELECT 1 FROM settings WHERE user_id = 2)');
+    copy(WALLOS_ROOT . '/login.php', wallos_http_app()['root'] . '/login.php');
+    $page = function ($username, $password) {
+        [, , $status] = wallos_http_call('login.php', ['form' => http_build_query(['username' => $username, 'password' => $password])]);
+        return $status;
+    };
+
+    wallos_login_call(['password' => 'wrong']);
+    foreach ([' bob', 'bob ', 'b\\ob'] as $name) {
+        wallos_login_call(['username' => $name, 'password' => 'wrong'], false);
+    }
+    assert_same(200, $page("bob\t", 'wrong'), 'refused on the login page, the fifth failure');
+    foreach (['bob', 'bob ', 'b\\ob'] as $name) {
+        [$response] = wallos_login_call(['username' => $name], false);
+        assert_same('too_many_attempts', $response['code'] ?? null, "[$name] throttled in the API");
+        assert_same(200, $page($name, 'secret-bob'), "[$name] throttled on the login page");
+    }
+
+    $db->exec('DELETE FROM login_attempts');
+    assert_same(302, $page('bob ', 'secret-bob'), 'signs in when not throttled');
+
+    // An account from before names were escaped once
+    $db->exec("UPDATE user SET username = 'jos&eacute;' WHERE id = 2");
+    foreach (['josé', 'jos&eacute;', 'josé', 'jos&eacute;'] as $name) {
+        wallos_login_call(['username' => $name, 'password' => 'wrong'], false);
+    }
+    [$response] = wallos_login_call(['username' => 'josé'], false);
+    assert_same('key-bob', $response['api_key'] ?? null, 'four failures are not too many');
+    assert_same(0, $db->querySingle('SELECT COUNT(*) FROM login_attempts'), 'and signing in clears them for every spelling');
+    foreach (['josé', 'jos&eacute;', 'josé', 'jos&eacute;', 'josé'] as $name) {
+        wallos_login_call(['username' => $name, 'password' => 'wrong'], false);
+    }
+    foreach (['josé', 'jos&eacute;'] as $name) {
+        [$response] = wallos_login_call(['username' => $name], false);
+        assert_same('too_many_attempts', $response['code'] ?? null, "[$name] throttled");
+    }
+
+    $db->exec("UPDATE user SET username = 'bob' WHERE id = 2");
+    $db->exec('DELETE FROM login_attempts');
+});
+
 wallos_test('API login: asks for the second factor, and takes each code once', function () {
     require_once WALLOS_ROOT . '/includes/totp_verify.php';
     $db = wallos_http_app()['db'];
@@ -91,4 +135,18 @@ wallos_test('API login: refused where only single sign-on is allowed', function 
 
     assert_same('password_login_disabled', $response['code'] ?? null, 'no password sign-in');
     assert_same(false, isset($response['api_key']), 'no key');
+});
+
+wallos_test('login throttle: signing in to a case variant leaves the other account its failures', function () {
+    require_once WALLOS_ROOT . '/includes/login_throttle.php';
+    $db = wallos_test_open_database();
+    for ($i = 0; $i < 4; $i++) {
+        wallos_login_record_failure($db, 'alice', '192.0.2.1');
+    }
+    wallos_login_clear_failures($db, 'Alice', '192.0.2.1');
+    assert_same(4, $db->querySingle('SELECT COUNT(*) FROM login_attempts'), 'nothing of alice is cleared');
+    wallos_login_record_failure($db, 'alice', '192.0.2.1');
+    assert_same(true, wallos_login_is_throttled($db, 'alice', '192.0.2.1'), 'the fifth failure locks alice');
+    assert_same(false, wallos_login_is_throttled($db, 'Alice', '192.0.2.1'), 'and not the other account');
+    $db->close();
 });

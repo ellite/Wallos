@@ -23,6 +23,7 @@ Example response:
     "hide_disabled": 0,
     "disabled_to_bottom": 1,
     "show_original_price": 0,
+    "convert_dashboard_prices": 0,
     "mobile_nav": 1,
     "show_subscription_progress": 0,
     "week_starts_sunday": 0,

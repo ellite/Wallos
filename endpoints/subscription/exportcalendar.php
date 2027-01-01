@@ -5,6 +5,7 @@ require_once '../../includes/getdbkeys.php';
 require_once '../../includes/subscription_payers.php';
 require_once '../../includes/subscription_categories.php';
 require_once '../../includes/ical_helper.php';
+require_once '../../includes/instance_config.php';
 
 $postData = file_get_contents("php://input");
 $data = json_decode($postData, true);
@@ -30,8 +31,13 @@ if ($subscription) {
     $subscription['category'] = payerNamesLabel(getCategoriesBySubscription($db, [$subscription])[$subscription['id']] ?? [], array_map(fn($c) => $c['name'] ?? '', $categories));
     $subscription['payment_method'] = $payment_methods[$subscription['payment_method_id']]['name'];
     $subscription['currency'] = $currencies[$subscription['currency_id']]['symbol'];
-    $subscription['trigger'] = $subscription['notify_days_before'] ? $subscription['notify_days_before'] : 1;
     $subscription['price'] = number_format($subscription['price'], 2);
+
+    // Get notification settings
+    $stmt = $db->prepare('SELECT days FROM notification_settings WHERE user_id = :userId');
+    $stmt->bindValue(':userId', $subscription['user_id'], SQLITE3_INTEGER);
+    $notificationSettings = $stmt->execute()->fetchArray(SQLITE3_ASSOC);
+    $globalNotificationDays = $notificationSettings['days'] ?? 1;
 
     // Create ICS from subscription information
     $uid = 'wallos-subscription-' . $subscription['id'] . '@wallos';
@@ -47,13 +53,14 @@ if ($subscription) {
     $dtstart = (new DateTime($subscription['next_payment']))->format('Ymd');
     $dtend = (new DateTime($subscription['next_payment']))->format('Ymd');
     $location = icalEscape(isset($subscription['url']) ? $subscription['url'] : '');
-    $alarm_trigger = '-P' . $subscription['trigger'] . 'D';
+    $alarm_trigger = icalAlarmTrigger($subscription['notify_days_before'], $globalNotificationDays);
 
     // Notes can now be multi-paragraph Markdown, so these lines (especially
     // DESCRIPTION) can genuinely exceed the RFC 5545 75-octet limit.
     $summaryLine = icalFold('SUMMARY:' . $summary);
     $descriptionLine = icalFold('DESCRIPTION:' . $description);
     $locationLine = icalFold('LOCATION:' . $location);
+    $urlLine = icalInstanceUrlLine(wallos_get_admin_settings($db));
 
     $icsContent = <<<ICS
         BEGIN:VCALENDAR
@@ -68,7 +75,7 @@ if ($subscription) {
         $descriptionLine
         DTSTART;VALUE=DATE:$dtstart
         DTEND;VALUE=DATE:$dtend
-        $locationLine
+        {$locationLine}{$urlLine}
         STATUS:CONFIRMED
         TRANSP:OPAQUE
         BEGIN:VALARM

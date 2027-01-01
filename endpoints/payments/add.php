@@ -13,6 +13,8 @@ if (!file_exists('../../images/uploads/logos')) {
     mkdir('../../images/uploads/logos/avatars', 0777, true);
 }
 
+require_once __DIR__ . '/../../includes/upload_filename.php';
+
 function sanitizeFilename($filename)
 {
     $filename = preg_replace("/[^a-zA-Z0-9\s]/", "", $filename);
@@ -35,7 +37,7 @@ function getLogoFromUrl($url, $uploadDir, $name, $i18n, $settings)
         return ["success" => false, "message" => $messages[$fetch['error']] ?? "Failed to fetch image."];
     }
 
-    $fileName = time() . '-payments-' . sanitizeFilename($name) . '.png';
+    $fileName = wallos_upload_filename(sanitizeFilename($name), 'png', 'payments');
     $uploadFile = rtrim($uploadDir, '/') . '/' . $fileName;
 
     if (saveLogo($fetch['data'], $uploadFile, $name, $settings)) {
@@ -80,11 +82,10 @@ function resizeAndUploadLogo($uploadedFile, $uploadDir, $name)
     $targetWidth = 70;
     $targetHeight = 48;
 
-    $timestamp = time();
     $originalFileName = $uploadedFile['name'];
     $fileExtension = pathinfo($originalFileName, PATHINFO_EXTENSION);
     $fileExtension = validateFileExtension($fileExtension) ? $fileExtension : 'png';
-    $fileName = $timestamp . '-payments-' . sanitizeFilename($name) . '.' . $fileExtension;
+    $fileName = wallos_upload_filename(sanitizeFilename($name), $fileExtension, 'payments');
     $uploadFile = $uploadDir . $fileName;
 
     if (move_uploaded_file($uploadedFile['tmp_name'], $uploadFile)) {

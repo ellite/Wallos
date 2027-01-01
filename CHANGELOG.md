@@ -1,5 +1,60 @@
 # Changelog
 
+## [6.3.4](https://github.com/ellite/Wallos/compare/v6.3.3...v6.3.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** link single sign-on to an existing account only after its password (reported by MAYASEVEN Netwalker) ([f1ea463](https://github.com/ellite/Wallos/commit/f1ea463f53fffe6fc337e3dcf48d61400d194f44))
+* **security:** never run scripts from the cron pages and escape what they print (GHSA-q6f3-m4gp-5q4q, reported by tuananh1704) ([0e2bd5e](https://github.com/ellite/Wallos/commit/0e2bd5ea502ec82e47e6e08a353fa9d5e3a6ad01))
+
+## [6.3.3](https://github.com/ellite/Wallos/compare/v6.3.2...v6.3.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** keep login failures apart for usernames that differ only in case ([e8a04f3](https://github.com/ellite/Wallos/commit/e8a04f329d718fa5d5c7a9245eebb38f42545cf7))
+
+## [6.3.2](https://github.com/ellite/Wallos/compare/v6.3.1...v6.3.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** give every uploaded picture a unique name so one account cannot overwrite another's (reported by Chester Lin) ([2a89473](https://github.com/ellite/Wallos/commit/2a894734bd080a943f3e830c43f3cee61638c37d))
+
+## [6.3.1](https://github.com/ellite/Wallos/compare/v6.3.0...v6.3.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** stop serving the database directory, including SQLite's journal (GHSA-xm63-h555-wm8r, reported by skybleak333) ([98ab068](https://github.com/ellite/Wallos/commit/98ab06893695f2b08816ce48ce506aef62315ec2))
+* **security:** store only a digest of stay-logged-in tokens and end the ones stored readable ([16064d5](https://github.com/ellite/Wallos/commit/16064d548b6af9a9bfa4266de3afbea059202cb4))
+
+## [6.3.0](https://github.com/ellite/Wallos/compare/v6.2.1...v6.3.0) (2026-12-31)
+
+
+### Features
+
+* **dashboard:** add an option to convert the prices to the main currency ([550aed2](https://github.com/ellite/Wallos/commit/550aed2ea246df85c88290a00ccc4030e11a531f)), closes [#1142](https://github.com/ellite/Wallos/issues/1142)
+* include the server URL in single subscription calendar exports too ([88c2a12](https://github.com/ellite/Wallos/commit/88c2a1263ad1e9af5b61868bd41faa3c479bd8dc))
+* show the amount still due this calendar month on the dashboard ([#1362](https://github.com/ellite/Wallos/issues/1362), by davidcelekli) ([39c6d20](https://github.com/ellite/Wallos/commit/39c6d20a28685e6218cd538bfd36e9036bf928e9))
+
+
+### Bug Fixes
+
+* **ai:** treat one-time purchases as lifetime in on-demand recommendations ([164073c](https://github.com/ellite/Wallos/commit/164073cd6b496d6b50aa5cee0679e7021aad2342))
+* apply the category total rule to folder cards ([29d75e0](https://github.com/ellite/Wallos/commit/29d75e00c9d91bae30f5dd8b79bb0288a14dfaba))
+* **ci:** refresh the image's system packages daily instead of reusing a cached layer ([842f824](https://github.com/ellite/Wallos/commit/842f82419ffaf988186594bf7d5e4f76505bdd22))
+* **i18n:** add the current password and login limit strings to the other languages ([16c298c](https://github.com/ellite/Wallos/commit/16c298ce47be51a05bacc9a37f87d92ddf3b8c4b))
+* keep a price in its own currency when there is no exchange rate to convert it ([de634ff](https://github.com/ellite/Wallos/commit/de634ffdce15d93245317c7326912efe802f510e))
+* leave a category total off when its currencies cannot be converted ([2b2fbd8](https://github.com/ellite/Wallos/commit/2b2fbd8121a40815be5cf05aeee5d68bde65fdad))
+* **notifications:** report a refused notification as failed, not sent ([98538bb](https://github.com/ellite/Wallos/commit/98538bbc9a2ea1322dcaf13ebb4408ee0b52738c))
+* rewrite account names that were stored escaped twice ([2cc34d2](https://github.com/ellite/Wallos/commit/2cc34d23d9fb12d709ff458a9e6eec0c6522ed1b))
+* **settings:** keep the convert prices setting usable with keyless providers ([a1c8691](https://github.com/ellite/Wallos/commit/a1c8691001e6c87b51c5071f52ccd93ce9737b15))
+* stop escaping stored names twice on the settings, profile, admin and dashboard pages ([a00ab63](https://github.com/ellite/Wallos/commit/a00ab63cefe1b30fda5ac47b3f45c9d895b3ebef))
+* translate the dashboard price conversion setting ([069e357](https://github.com/ellite/Wallos/commit/069e3571212285b30b43cf962b95a3d1f8d4d0d4))
+* use one amount due rule everywhere, counting one-time purchases and leaving out paid payments ([8c8f8bf](https://github.com/ellite/Wallos/commit/8c8f8bfd99261936d713f46e0dff4b362a4cdfb7))
+
 ## [6.2.1](https://github.com/ellite/Wallos/compare/v6.2.0...v6.2.1) (2026-12-25)
 
 
