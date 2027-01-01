@@ -3897,7 +3897,6 @@ input[type="radio"]:checked+label::after {
 }
 
 #dashboard-widget-editor {
-  max-width: 38rem;
   margin-top: 16px;
 }
 
@@ -3934,16 +3933,29 @@ input[type="radio"]:checked+label::after {
   touch-action: none;
 }
 
-.dashboard-widget-visibility {
+.dashboard-widget-title {
   flex: 1;
   min-width: 0;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
-.dashboard-widget-visibility label {
-  box-sizing: border-box;
-  width: 100%;
+.dashboard-widget-visibility {
+  display: flex;
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
+/* Only the switch: the padding is its width, with no text after it */
+.dashboard-widget-visibility input[type="checkbox"]+label {
   min-height: 44px;
-  overflow-wrap: anywhere;
+  padding-left: 44px;
+}
+
+#edit-dashboard-widgets {
+  width: 44px;
+  height: 44px;
 }
 
 .dashboard-widget-list button.image-button {

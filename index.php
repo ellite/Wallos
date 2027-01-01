@@ -175,9 +175,11 @@ $dashboardWidgets = dashboard_widget_layout($settings['dashboard_widget_layout']
     ?>
     <div class="dashboard-heading">
         <h1><?= translate('hello', $i18n) ?> <?= htmlSafe($first_name) ?></h1>
-        <button type="button" class="button secondary-button" id="edit-dashboard-widgets"
+        <button type="button" class="image-button" id="edit-dashboard-widgets"
+                title="<?= htmlSafe(translate('edit_dashboard_widgets', $i18n)) ?>"
+                aria-label="<?= htmlSafe(translate('edit_dashboard_widgets', $i18n)) ?>"
                 aria-controls="dashboard-widget-editor" aria-expanded="false" hidden>
-            <?= htmlSafe(translate('edit_dashboard_widgets', $i18n)) ?>
+            <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
         </button>
     </div>
     <form id="dashboard-widget-editor" aria-labelledby="edit-dashboard-widgets"
@@ -195,9 +197,10 @@ $dashboardWidgets = dashboard_widget_layout($settings['dashboard_widget_layout']
                     ?>
                     <li data-widget-id="<?= $widgetId ?>">
                         <span class="drag-icon" aria-hidden="true" hidden><i class="fa-solid fa-grip-vertical"></i></span>
+                        <label class="dashboard-widget-title" for="dashboard-widget-<?= $widgetId ?>"><?= htmlSafe($title) ?></label>
                         <div class="dashboard-widget-visibility">
                             <input type="checkbox" id="dashboard-widget-<?= $widgetId ?>" <?= $enabled ? 'checked' : '' ?>>
-                            <label for="dashboard-widget-<?= $widgetId ?>"><?= htmlSafe($title) ?></label>
+                            <label for="dashboard-widget-<?= $widgetId ?>"></label>
                         </div>
                         <button type="button" class="image-button" data-move="up"
                                 aria-label="<?= htmlSafe(sprintf(translate('move_dashboard_widget_up', $i18n), $title)) ?>">
