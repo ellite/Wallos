@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../../includes/variable_pricing.php";
 /*
 This API Endpoint accepts POST requests only.
 It receives the following parameters:
@@ -29,6 +30,7 @@ For 'add' and 'edit' actions (all optional for 'edit'):
 - notify / notifications: whether to send payment notifications (1 or 0).
 - notify_days_before: how many days before to send notification (integer).
 - inactive: whether the subscription is inactive (1 or 0).
+- price_history_fallback: previous (default) or base; omitted edit preserves the setting.
 - cancellation_date: the cancellation date (YYYY-MM-DD).
 - replacement_subscription_id: the ID of the replacement subscription (integer).
 
@@ -380,6 +382,7 @@ switch ($action) {
         $inactive = $_POST['inactive'] ?? '0';
         $inactive = ($inactive === '1' || $inactive === 1) ? 1 : 0;
         
+        $priceHistoryFallback = $_POST['price_history_fallback'] ?? 'previous';
         $cancellationDate = $_POST['cancellation_date'] ?? null;
         if ($cancellationDate === '') {
             $cancellationDate = null;
@@ -424,6 +427,12 @@ switch ($action) {
 
         if ($cycle === 5) {
             $autoRenew = 0;
+        }
+        try {
+            $priceHistoryFallback = validate_price_history_fallback($priceHistoryFallback);
+        } catch (InvalidArgumentException $error) {
+            echo json_encode(['success' => false, 'title' => 'Invalid price fallback', 'message' => 'Expected previous or base.']);
+            exit;
         }
 
         // Validate Dates
@@ -550,12 +559,12 @@ switch ($action) {
                             name, logo, price, currency_id, next_payment, cycle, frequency, notes,
                             payment_method_id, payer_user_id, category_id, notify, inactive, url,
                             notify_days_before, user_id, cancellation_date, replacement_subscription_id,
-                            auto_renew, start_date, logo_text_color, logo_variant, folder_id
+                            auto_renew, start_date, logo_text_color, logo_variant, folder_id, price_history_fallback
                         ) VALUES (
                             :name, :logo, :price, :currencyId, :nextPayment, :cycle, :frequency, :notes,
                             :paymentMethodId, :payerUserId, :categoryId, :notify, :inactive, :url,
                             :notifyDaysBefore, :userId, :cancellationDate, :replacement_subscription_id,
-                            :autoRenew, :startDate, :logoTextColor, :logoVariant, :folderId
+                            :autoRenew, :startDate, :logoTextColor, :logoVariant, :folderId, :priceHistoryFallback
                         )";
         $stmtInsert = $db->prepare($sqlInsert);
         $stmtInsert->bindParam(':name', $name, SQLITE3_TEXT);
@@ -576,6 +585,7 @@ switch ($action) {
         $stmtInsert->bindParam(':url', $url, SQLITE3_TEXT);
         $stmtInsert->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_INTEGER);
         $stmtInsert->bindParam(':userId', $userId, SQLITE3_INTEGER);
+        $stmtInsert->bindValue(':priceHistoryFallback', $priceHistoryFallback, SQLITE3_TEXT);
         $stmtInsert->bindParam(':cancellationDate', $cancellationDate, SQLITE3_TEXT);
         $stmtInsert->bindParam(':replacement_subscription_id', $replacementSubscriptionId, SQLITE3_INTEGER);
         $stmtInsert->bindParam(':autoRenew', $autoRenew, SQLITE3_INTEGER);
@@ -707,6 +717,7 @@ switch ($action) {
             $inactive = ($_POST['inactive'] === '1' || $_POST['inactive'] === 1) ? 1 : 0;
         }
 
+        $priceHistoryFallback = $_POST['price_history_fallback'] ?? $subscription['price_history_fallback'];
         $cancellationDate = $subscription['cancellation_date'];
         if (isset($_POST['cancellation_date'])) {
             $cancellationDate = $_POST['cancellation_date'] === '' ? null : $_POST['cancellation_date'];
@@ -742,6 +753,12 @@ switch ($action) {
 
         if ($cycle === 5) {
             $autoRenew = 0;
+        }
+        try {
+            $priceHistoryFallback = validate_price_history_fallback($priceHistoryFallback);
+        } catch (InvalidArgumentException $error) {
+            echo json_encode(['success' => false, 'title' => 'Invalid price fallback', 'message' => 'Expected previous or base.']);
+            exit;
         }
 
         // Validate Dates
@@ -898,6 +915,7 @@ switch ($action) {
                             inactive = :inactive,
                             url = :url,
                             notify_days_before = :notifyDaysBefore,
+                            price_history_fallback = :priceHistoryFallback,
                             cancellation_date = :cancellationDate,
                             replacement_subscription_id = :replacement_subscription_id,
                             folder_id = :folderId
@@ -923,6 +941,7 @@ switch ($action) {
         $stmtUpdate->bindParam(':inactive', $inactive, SQLITE3_INTEGER);
         $stmtUpdate->bindParam(':url', $url, SQLITE3_TEXT);
         $stmtUpdate->bindParam(':notifyDaysBefore', $notifyDaysBefore, SQLITE3_INTEGER);
+        $stmtUpdate->bindValue(':priceHistoryFallback', $priceHistoryFallback, SQLITE3_TEXT);
         $stmtUpdate->bindParam(':cancellationDate', $cancellationDate, SQLITE3_TEXT);
         $stmtUpdate->bindParam(':replacement_subscription_id', $replacementSubscriptionId, SQLITE3_INTEGER);
         $stmtUpdate->bindParam(':folderId', $folderId, SQLITE3_INTEGER);

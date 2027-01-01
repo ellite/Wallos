@@ -16,6 +16,7 @@ require_once '../../includes/getdbkeys.php';
 require_once '../../includes/logo_theme_variant.php';
 
 include_once '../../includes/list_subscriptions.php';
+require_once '../../includes/variable_pricing.php';
 require_once '../../includes/subscription_payers.php';
 require_once '../../includes/subscription_categories.php';
 
@@ -181,6 +182,7 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     }
   }
 
+  $priceHistoryIndex = load_price_history_index($db, (int) $userId);
   $payersBySubscription = getPayersBySubscription($db, $subscriptions);
   $categoriesBySubscription = getCategoriesBySubscription($db, $subscriptions);
   $paidStatusFilter = isset($_GET['paidStatus']) && in_array($_GET['paidStatus'], ['paid', 'unpaid']) ? $_GET['paidStatus'] : '';
@@ -223,8 +225,12 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     $print[$id]['category_ids'] = $categoriesBySubscription[$id] ?? [];
     $print[$id]['folder_id'] = $subscription['folder_id'] ?? null;
     $print[$id]['payer_user_id'] = $subscription['payer_user_id'];
+    $hasVariablePrice = subscription_has_variable_price($subscription);
+    $effectivePrice = effective_subscription_price($subscription, date('Y-m'), $priceHistoryIndex);
+    $print[$id]['price'] = $effectivePrice;
+    $print[$id]['has_variable_price'] = $hasVariablePrice ? 1 : 0;
     $print[$id]['payer_user_ids'] = $payersBySubscription[$id] ?? [];
-    $print[$id]['price'] = floatval($subscription['price']);
+    $subscription['price'] = $effectivePrice;
     if ($sort === 'category_id') {
       addCategoryMonthlyCost($categories, $subscription, $print[$id]['category_ids'], $mainCurrencyId, $db);
     } else {
@@ -242,9 +248,9 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
       $print[$id]['price'] = getPriceConverted($print[$id]['price'], $currencyId, $db);
       $print[$id]['currency_code'] = $currencies[$mainCurrencyId]['code'];
     }
-    $print[$id]['price'] = getDisplayPrice($print[$id]['price'], $cycle, $frequency, $settings);
+    $print[$id]['price'] = $hasVariablePrice ? $print[$id]['price'] : getDisplayPrice($print[$id]['price'], $cycle, $frequency, $settings);
     if (isset($settings['showOriginalPrice']) && $settings['showOriginalPrice'] === 'true') {
-      $print[$id]['original_price'] = floatval($subscription['price']);
+      $print[$id]['original_price'] = $effectivePrice;
       $print[$id]['original_currency_code'] = $currencies[$subscription['currency_id']]['code'];
     }
   }

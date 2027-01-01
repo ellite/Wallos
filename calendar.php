@@ -1,6 +1,7 @@
 <?php
 require_once 'includes/header.php';
 require_once 'includes/currency_rates.php';
+require_once 'includes/variable_pricing.php';
 require_once 'includes/ical_token.php';
 require_once 'includes/html_text.php';
 require_once 'includes/budget_period_calculations.php';
@@ -265,11 +266,13 @@ if ($weekStartsSunday) {
       $rangeEnd = (clone $rangeStart)->modify('last day of this month');
     }
 
-    $today = strtotime(date('Y-m-d'));
     $firstDayOfWeek = (int) $rangeStart->format('N') - 1;
     if ($weekStartsSunday) {
       $firstDayOfWeek = ($firstDayOfWeek + 1) % 7;
     }
+    $priceHistoryIndex = load_price_history_index($db, (int) $userId);
+    // A variable price is one amount per month, however many occurrences fall in it.
+    $variableMonthCounted = [];
 
     // Occurrences come from the same helper the statistics use. calendar.php
     // used to walk dates with strtotime('+1 months'), which overflows a
@@ -286,11 +289,36 @@ if ($weekStartsSunday) {
           continue;
         }
 
-        $paymentsByDate[$occurrence->format('Y-m-d')][] = $subscription;
-        $convertedPrice = getPriceConverted($subscription['price'], $subscription['currency_id'], $db, $userId);
-        $totalCostThisMonth += $convertedPrice;
+        $occurrenceMonth = $occurrence->format('Y-m');
+        $variable = subscription_has_variable_price($subscription);
+        $rawPrice = $variable
+          ? effective_subscription_price($subscription, $occurrenceMonth, $priceHistoryIndex)
+          : (float) $subscription['price'];
+        $payment = $subscription;
+        $payment['has_price_override'] = subscription_has_monthly_price_override($subscription, $occurrenceMonth, $priceHistoryIndex);
+        if ($payment['has_price_override']) {
+          $payment['override_price_label'] = CurrencyFormatter::format(getPriceConverted($rawPrice, $subscription['currency_id'], $db, $userId), $code);
+        }
+        $paymentsByDate[$occurrence->format('Y-m-d')][] = $payment;
+        $convertedPrice = getPriceConverted($rawPrice, $subscription['currency_id'], $db, $userId);
         $paidSubscriptionIds[$subscription['id']] = true;
-        if (isPaymentStillDue($subscription, $occurrence, new DateTime('today'))) {
+        $isDue = isPaymentStillDue($subscription, $occurrence, $todayDate);
+
+        if ($variable) {
+          $countedKey = (int) $subscription['id'] . '|' . $occurrenceMonth;
+          if (empty($variableMonthCounted[$countedKey]['total'])) {
+            $totalCostThisMonth += $convertedPrice;
+            $variableMonthCounted[$countedKey]['total'] = true;
+          }
+          if ($isDue && empty($variableMonthCounted[$countedKey]['due'])) {
+            $amountDueThisMonth += $convertedPrice;
+            $variableMonthCounted[$countedKey]['due'] = true;
+          }
+          continue;
+        }
+
+        $totalCostThisMonth += $convertedPrice;
+        if ($isDue) {
           $amountDueThisMonth += $convertedPrice;
         }
       }
@@ -359,6 +387,13 @@ if ($weekStartsSunday) {
                         <span class="calendar-event-name"><?= htmlSafe($payment['name']) ?></span>
                       </span>
                       <span class="calendar-event-price"><?= formatCalendarPrice($payment['price'], $payment['currency_id'], $calendarCurrencies) ?></span>
+                      <?php if (!empty($payment['has_price_override'])) { ?>
+                        <span class="calendar-price-adjustment"
+                          title="<?= htmlspecialchars(translate('price_adjustment_recorded', $i18n), ENT_QUOTES, 'UTF-8') ?>">
+                          <?= htmlspecialchars(translate('price_adjustment', $i18n)) ?>:
+                          <?= htmlspecialchars($payment['override_price_label']) ?>
+                        </span>
+                      <?php } ?>
                     </div>
                   <?php } ?>
                 </div>

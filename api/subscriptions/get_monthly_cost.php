@@ -30,6 +30,7 @@ Example response:
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/variable_pricing.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -114,7 +115,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         }
     }
 
-    // Calculate the monthly cost based on the next_payment_date, payment cycle, and payment frequency
+    // Calculate the monthly cost based on the next_payment_date, payment cycle, and payment frequency.
+    // A variable-price subscription contributes its actual for this month once,
+    // even when more than one renewal falls in the month.
+    $priceHistoryIndex = load_price_history_index($db, (int) $userId);
+    $yearMonth = $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT);
     foreach ($subscriptions as $subscription) {
         if (!wallos_valid_payment_date($subscription['next_payment'])) {
             continue;
@@ -151,9 +156,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $rowCost = 0;
         $safety = 0;
         // Calculate the monthly cost
+        $addedVariableMonth = false;
         for ($date = $startDate; $date < $endOfMonth;) {
-            if (date('Y-m', $date) == $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT)) {
-                $price = $subscription['price'];
+            if (date('Y-m', $date) == $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT) && !(subscription_has_variable_price($subscription) && $addedVariableMonth)) {
+                if (subscription_has_variable_price($subscription)) {
+                    // A variable price is one amount for the whole month, however many charges fall in it.
+                    $addedVariableMonth = true;
+                    $price = effective_subscription_price($subscription, date('Y-m', $date), $priceHistoryIndex);
+                } else {
+                    $price = $subscription['price'];
+                }
                 if (
                     $userCurrencyId !== $subscription['currency_id']
                     && $canConvertCurrency
