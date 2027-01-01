@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.3.4](https://github.com/ellite/Wallos/compare/v6.3.3...v6.3.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** link single sign-on to an existing account only after its password (reported by MAYASEVEN Netwalker) ([f1ea463](https://github.com/ellite/Wallos/commit/f1ea463f53fffe6fc337e3dcf48d61400d194f44))
+* **security:** never run scripts from the cron pages and escape what they print (GHSA-q6f3-m4gp-5q4q, reported by tuananh1704) ([0e2bd5e](https://github.com/ellite/Wallos/commit/0e2bd5ea502ec82e47e6e08a353fa9d5e3a6ad01))
+
 ## [6.3.3](https://github.com/ellite/Wallos/compare/v6.3.2...v6.3.3) (2027-01-01)
 
 
