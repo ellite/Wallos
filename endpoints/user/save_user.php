@@ -143,6 +143,8 @@ $row = $result->fetchArray(SQLITE3_ASSOC);
 $mainCurrencyId = $row['main_currency'];
 $storedLanguage = $row['language'] ?? 'en';
 
+require_once __DIR__ . '/../../includes/upload_filename.php';
+
 function sanitizeFilename($filename)
 {
     $filename = preg_replace("/[^a-zA-Z0-9\s]/", "", $filename);
@@ -162,11 +164,10 @@ function resizeAndUploadAvatar($uploadedFile, $uploadDir, $name)
     $targetWidth = 80;
     $targetHeight = 80;
 
-    $timestamp = time();
     $originalFileName = $uploadedFile['name'];
     $fileExtension = strtolower(pathinfo($originalFileName, PATHINFO_EXTENSION));
     $fileExtension = validateFileExtension($fileExtension) ? $fileExtension : 'png';
-    $fileName = $timestamp . '-avatars-' . sanitizeFilename($name) . '.' . $fileExtension;
+    $fileName = wallos_upload_filename(sanitizeFilename($name), $fileExtension, 'avatars');
     $uploadFile = $uploadDir . $fileName;
 
     if (move_uploaded_file($uploadedFile['tmp_name'], $uploadFile)) {
