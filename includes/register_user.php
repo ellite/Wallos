@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/default_names.php';
+require_once __DIR__ . '/find_user.php';
 
 /** The currencies every account starts with. */
 function wallos_registration_currencies()
@@ -47,15 +48,6 @@ function wallos_registration_currencies()
     ];
 }
 
-function wallos_registration_clean($value)
-{
-    $value = trim((string) $value);
-    $value = stripslashes($value);
-    $value = htmlspecialchars($value);
-    $value = htmlentities($value);
-    return $value;
-}
-
 /**
  * Whether anyone may register now: the first account always can, later ones
  * while registrations are open and the user limit is not reached.
@@ -85,10 +77,10 @@ function wallos_registration_is_open($db)
 function wallos_register_user($db, $fields)
 {
     $currencies = wallos_registration_currencies();
-    $username = wallos_registration_clean($fields['username'] ?? '');
-    $firstname = wallos_registration_clean($fields['firstname'] ?? '');
-    $lastname = wallos_registration_clean($fields['lastname'] ?? '');
-    $email = wallos_registration_clean($fields['email'] ?? '');
+    $username = validate((string) ($fields['username'] ?? ''));
+    $firstname = validate((string) ($fields['firstname'] ?? ''));
+    $lastname = validate((string) ($fields['lastname'] ?? ''));
+    $email = validate((string) ($fields['email'] ?? ''));
     $password = (string) ($fields['password'] ?? '');
     $confirm_password = (string) ($fields['confirm_password'] ?? '');
     $main_currency = (string) ($fields['main_currency'] ?? '');
@@ -107,15 +99,14 @@ function wallos_register_user($db, $fields)
         $errors[] = 'password_mismatch';
     }
 
-    $stmtEmail = $db->prepare("SELECT * FROM user WHERE email = :email");
+    $stmtEmail = $db->prepare("SELECT * FROM user WHERE email IN (:email, :escapedTwice)");
     $stmtEmail->bindValue(':email', $email, SQLITE3_TEXT);
+    $stmtEmail->bindValue(':escapedTwice', htmlentities($email), SQLITE3_TEXT); // as older accounts have it
     if ($stmtEmail->execute()->fetchArray()) {
         $errors[] = 'email_exists';
     }
 
-    $stmtUsername = $db->prepare("SELECT * FROM user WHERE username = :username");
-    $stmtUsername->bindValue(':username', $username, SQLITE3_TEXT);
-    if ($stmtUsername->execute()->fetchArray()) {
+    if (wallos_find_user_by_username($db, $fields['username'] ?? '')) {
         $errors[] = 'username_exists';
     }
 

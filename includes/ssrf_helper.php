@@ -140,22 +140,36 @@ function wallos_ip_is_private_or_reserved($ip) {
     return false;
 }
 
-/**
- * Discord webhooks go to Discord's own hosts. When Wallos is told to use an
- * outbound proxy, the proxy resolves the name (socks5h), so a host without
- * local DNS (an isolated Docker network) must not be rejected for failing to
- * resolve here. The pin below is a placeholder from the TEST-NET-1 range:
- * curl does not resolve the target itself when it goes through a proxy.
- */
-function wallos_discord_via_proxy($url)
-{
-    require_once __DIR__ . '/http_client.php';
-    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
-    $isDiscord = $host === 'discord.com' || $host === 'discordapp.com'
-        || substr($host, -12) === '.discord.com' || substr($host, -15) === '.discordapp.com';
-    return $isDiscord && wallos_proxy_for_url($url) !== '';
-}
-
+/**
+ * Discord webhooks go to Discord's own hosts. When Wallos is told to use an
+ * outbound proxy, the proxy resolves the name (socks5h), so a host without
+ * local DNS (an isolated Docker network) must not be rejected for failing to
+ * resolve here. The pin below is a placeholder from the TEST-NET-1 range:
+ * curl does not resolve the target itself when it goes through a proxy.
+ */
+function wallos_discord_via_proxy($url)
+{
+    require_once __DIR__ . '/http_client.php';
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    $isDiscord = $host === 'discord.com' || $host === 'discordapp.com'
+        || substr($host, -12) === '.discord.com' || substr($host, -15) === '.discordapp.com';
+    return $isDiscord
+        && strtolower((string) parse_url($url, PHP_URL_SCHEME)) === 'https'
+        && in_array(parse_url($url, PHP_URL_PORT), [null, 443], true)
+        && wallos_proxy_for_url($url) !== '';
+}
+
+/**
+ * libcurl percent-decodes and IDN-normalises a host name before resolving it,
+ * so "%6cocalhost" would be checked here as one name and requested as another,
+ * past the CURLOPT_RESOLVE pin. Only hosts both read the same way are allowed:
+ * plain ASCII names and addresses, or a bracketed IPv6 literal.
+ */
+function wallos_url_host_is_literal($host)
+{
+    return preg_match('/^(?:[A-Za-z0-9._-]+|\[[0-9A-Fa-f:.]+\])$/D', (string) $host) === 1;
+}
+
 /**
  * Validates a webhook URL against SSRF attacks and checks the admin allowlist.
  * If validation fails, it kills the script and outputs a JSON error response.
@@ -166,12 +180,21 @@ function wallos_discord_via_proxy($url)
  */
 function validate_webhook_url_for_ssrf($url, $db, $i18n, $userId = null) {
     $parsedUrl = parse_url($url);
-    
+
     // Fallback if parse_url fails completely
-    if (!$parsedUrl || !isset($parsedUrl['host'])) {
+    if (!$parsedUrl || !isset($parsedUrl['host']) || !wallos_url_host_is_literal($parsedUrl['host'])) {
         die(json_encode([
             "success" => false,
             "message" => translate("error", $i18n)
+        ]));
+    }
+
+    require_once __DIR__ . '/http_client.php';
+    // A proxy that resolves the destination independently bypasses CURLOPT_RESOLVE.
+    if (wallos_proxy_uses_remote_dns($url) && !wallos_discord_via_proxy($url)) {
+        die(json_encode([
+            "success" => false,
+            "message" => "Security Block: The target IP/Port is private and not present in the Webhook Allowlist."
         ]));
     }
 
@@ -237,38 +260,41 @@ function validate_webhook_url_for_ssrf($url, $db, $i18n, $userId = null) {
 /**
  * Validates an SMTP hostname against SSRF.
  * Private/reserved IPs (RFC-1918, link-local, loopback, CGNAT) are only
- * allowed if the host or IP appears in the admin Security Settings allowlist
+ * allowed if the host or IP appears in the admin Security Settings allowlist,
+ * and for anyone but the administrator only if standard users may use it.
  *
  * @param string  $host Hostname or IP
  * @param int     $port SMTP port (used for allowlist host:port matching)
  * @param SQLite3 $db
- * @return bool
+ * @param int|null $userId Whose request or settings these are
+ * Returns the validated address(es) to connect to, in the form PHPMailer's Host
+ * takes. Connect to that and not to the name: a second lookup may answer
+ * differently (DNS rebinding, or an AAAA record that was never checked).
+ * Verify the TLS certificate against the name (SMTPOptions ssl peer_name).
+ *
+ * @return string|false
  */
-function validate_smtp_host($host, $port, $db) {
-    $ip = gethostbyname($host);
-
-    // DNS failure — gethostbyname returns the input unchanged on failure
-    if ($ip === $host && filter_var($host, FILTER_VALIDATE_IP) === false) return false;
-
-    $is_private = wallos_ip_is_private_or_reserved($ip);
-
-    if ($is_private) {
-        $allowlist = wallos_get_effective_ssrf_allowlist($db)['allowlist'];
-
-        $hostWithPort = $host . ':' . $port;
-        $ipWithPort   = $ip   . ':' . $port;
-
-        if (
-            !in_array($host,         $allowlist) &&
-            !in_array($ip,           $allowlist) &&
-            !in_array($hostWithPort, $allowlist) &&
-            !in_array($ipWithPort,   $allowlist)
-        ) {
-            return false;
-        }
+function validate_smtp_host($host, $port, $db, $userId = null) {
+    if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+        $ips = [$host];
+    } else {
+        $ips = gethostbynamel($host);
+        if (!$ips) return false; // DNS failure
     }
 
-    return true;
+    $ssrfConfiguration = null; // read only if a private address is seen
+    $validIps = [];
+
+    foreach ($ips as $ip) {
+        if (wallos_ip_is_private_or_reserved($ip)) {
+            $ssrfConfiguration ??= wallos_get_effective_ssrf_allowlist($db);
+            if ($userId != 1 && !$ssrfConfiguration['allow_standard_users']) continue;
+            if (!array_intersect([$host, $ip, $host . ':' . $port, $ip . ':' . $port], $ssrfConfiguration['allowlist'])) continue;
+        }
+        $validIps[] = strpos($ip, ':') !== false ? '[' . $ip . ']' : $ip;
+    }
+
+    return $validIps ? implode(';', array_unique($validIps)) : false;
 }
 
 /**
@@ -292,10 +318,14 @@ function validate_smtp_host($host, $port, $db) {
  */
 function validate_oidc_endpoint_url($url, $db) {
     $parsed = parse_url($url);
-    if (!$parsed || !isset($parsed['host'])) return false;
+    if (!$parsed || !isset($parsed['host']) || !wallos_url_host_is_literal($parsed['host'])) return false;
 
     $scheme = strtolower($parsed['scheme'] ?? '');
     if (!in_array($scheme, ['http', 'https'], true)) return false;
+
+    require_once __DIR__ . '/http_client.php';
+    // Remote proxy resolution cannot be constrained to the validated IP set.
+    if (wallos_proxy_uses_remote_dns($url)) return false;
 
     $host = $parsed['host'];
     $port = $parsed['port'] ?? '';
@@ -359,10 +389,14 @@ function validate_oidc_endpoint_url($url, $db) {
  */
 function is_url_safe_for_ssrf($url, $db, $userId = null) {
     $parsedUrl = parse_url($url);
-    if (!$parsedUrl || !isset($parsedUrl['host'])) return false;
+    if (!$parsedUrl || !isset($parsedUrl['host']) || !wallos_url_host_is_literal($parsedUrl['host'])) return false;
 
     $scheme = strtolower($parsedUrl['scheme'] ?? '');
     if (!in_array($scheme, ['http', 'https'])) return false;
+
+    require_once __DIR__ . '/http_client.php';
+    // Revalidate saved URLs against the proxy selected at delivery time.
+    if (wallos_proxy_uses_remote_dns($url) && !wallos_discord_via_proxy($url)) return false;
 
     $urlHost = $parsedUrl['host'];
     $port    = $parsedUrl['port'] ?? '';

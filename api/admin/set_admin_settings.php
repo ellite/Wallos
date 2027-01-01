@@ -199,7 +199,7 @@ if (!empty($smtp_address) && !empty($smtp_port)) {
         exit;
     }
 
-    if (!validate_smtp_host($smtp_address, $smtp_port_int, $db)) {
+    if (!validate_smtp_host($smtp_address, $smtp_port_int, $db, $userId)) {
         echo json_encode([
             'success' => false,
             'title' => 'Security Block',

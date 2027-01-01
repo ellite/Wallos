@@ -5,7 +5,6 @@ require_once __DIR__ . '/default_names.php';
 require_once __DIR__ . '/variable_pricing.php';
 require_once __DIR__ . '/subscription_payers.php';
 require_once __DIR__ . '/subscription_categories.php';
-require_once __DIR__ . '/payments_due.php';
 
 function getPricePerMonth($cycle, $frequency, $price)
 {
@@ -111,7 +110,7 @@ $totalSavingsPerMonth = 0;
 $totalCostsInReplacementsPerMonth = 0;
 
 $statsSubtitleParts = [];
-$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew, anchor_date, has_variable_price, price_history_fallback FROM subscriptions";
+$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew, anchor_date, has_variable_price, price_history_fallback, paid_at FROM subscriptions";
 $conditions = [];
 $params = [];
 
@@ -264,22 +263,11 @@ if ($result) {
                     $mostExpensiveSubscription['logo_variant'] = $subscription['logo_variant'] ?? null;
                 }
 
-                if ($cycle != 5) {
-                    // Calculate ammount due this month
-                    $nextPaymentDate = DateTime::createFromFormat('Y-m-d', trim($next_payment));
-                    $todayVal = new DateTime('today');
-                    $endOfMonth = new DateTime('last day of this month');
-
-                    if ($nextPaymentDate >= $todayVal && $nextPaymentDate <= $endOfMonth) {
-                        if ($variable) {
-                            $amountDueThisMonth += $originalSubscriptionPrice;
-                        } else {
-                            // Whole payments only: the next payment is inside the month,
-                            // so it always counts, plus any later ones before the month ends.
-                            $daysRemaining = $endOfMonth->diff($nextPaymentDate)->days + 1;
-                            $timesToPay = getPaymentsDueInRemainingDays($cycle, $frequency, $daysRemaining);
-                            $amountDueThisMonth += $originalSubscriptionPrice * $timesToPay;
-                        }
+                // What is still to be paid this calendar month
+                $todayVal = new DateTime('today');
+                foreach (getSubscriptionOccurrencesInRange($subscription, $todayVal, new DateTime('last day of this month')) as $occurrence) {
+                    if (isPaymentStillDue($subscription, $occurrence, $todayVal)) {
+                        $amountDueThisMonth += $originalSubscriptionPrice;
                     }
                 }
             } else {

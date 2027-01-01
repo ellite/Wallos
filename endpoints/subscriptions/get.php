@@ -187,6 +187,7 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
   $categoriesBySubscription = getCategoriesBySubscription($db, $subscriptions);
   $paidStatusFilter = isset($_GET['paidStatus']) && in_array($_GET['paidStatus'], ['paid', 'unpaid']) ? $_GET['paidStatus'] : '';
 
+  $print = [];
   foreach ($subscriptions as $subscription) {
     if ($subscription['inactive'] == 1 && isset($settings['hideDisabledSubscriptions']) && $settings['hideDisabledSubscriptions'] === 'true') {
       continue;
@@ -229,7 +230,12 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     $print[$id]['price'] = $effectivePrice;
     $print[$id]['has_variable_price'] = $hasVariablePrice ? 1 : 0;
     $print[$id]['payer_user_ids'] = $payersBySubscription[$id] ?? [];
-    $print[$id]['sort_price'] = getSortPrice($effectivePrice, $subscription['currency_id'], $mainCurrencyId, $cycle, $frequency, $settings, $db);
+    $subscription['price'] = $effectivePrice;
+    if ($sort === 'category_id') {
+      addCategoryMonthlyCost($categories, $subscription, $print[$id]['category_ids'], $mainCurrencyId, $db);
+    } else {
+      $print[$id]['sort_price'] = getSortPrice($subscription['price'], $subscription['currency_id'], $mainCurrencyId, $cycle, $frequency, $settings, $db);
+    }
     $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
     $print[$id]['inactive'] = $subscription['inactive'];
     $print[$id]['paid_this_cycle'] = $paidThisCycle;
@@ -237,13 +243,12 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     $print[$id]['notes'] = $subscription['notes'] ?? "";
     $print[$id]['replacement_subscription_id'] = $subscription['replacement_subscription_id'];
 
-    if (isset($settings['convertCurrency']) && $settings['convertCurrency'] === 'true' && $currencyId != $mainCurrencyId) {
+    if (isset($settings['convertCurrency']) && $settings['convertCurrency'] === 'true' && $currencyId != $mainCurrencyId
+        && hasExchangeRate($currencyId, $db, $userId)) {
       $print[$id]['price'] = getPriceConverted($print[$id]['price'], $currencyId, $db);
       $print[$id]['currency_code'] = $currencies[$mainCurrencyId]['code'];
     }
-    if (isset($settings['showMonthlyPrice']) && $settings['showMonthlyPrice'] === 'true' && !$hasVariablePrice) {
-      $print[$id]['price'] = getPricePerMonth($cycle, $frequency, $print[$id]['price']);
-    }
+    $print[$id]['price'] = $hasVariablePrice ? $print[$id]['price'] : getDisplayPrice($print[$id]['price'], $cycle, $frequency, $settings);
     if (isset($settings['showOriginalPrice']) && $settings['showOriginalPrice'] === 'true') {
       $print[$id]['original_price'] = $effectivePrice;
       $print[$id]['original_currency_code'] = $currencies[$subscription['currency_id']]['code'];
@@ -300,7 +305,7 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     'total' => count($subscriptions),
     'mobile_navigation' => $mobileNavigation,
     'subscriptions' => buildSubscriptionsPayload(
-      $print ?? [],
+      $print,
       $sort,
       $categories,
       $folders,
@@ -309,7 +314,8 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
       $settings['disabledToBottom'],
       $settings['showSubscriptionProgress'],
       $currencies,
-      $lang
+      $lang,
+      $mainCurrencyId
     ),
     'folders' => buildFolderStats($db, $userId, $folders ?? [], $mainCurrencyId, $currencies, $i18n),
     'labels' => $labels,

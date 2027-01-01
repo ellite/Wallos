@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Smazání doporučení se nezdařilo",
   failed_save_user: "Uložení údajů uživatele se nezdařilo",
   failed_regenerate_api_key: "Opětovné vygenerování klíče API se nezdařilo",
+  current_password: "Současné heslo",
   backup_failed: "Zálohování se nezdařilo",
   no_file_selected: "Nebyl vybrán žádný soubor",
   restore_failed: "Obnovení se nezdařilo",

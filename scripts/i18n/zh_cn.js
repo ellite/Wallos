@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "删除推荐失败",
   failed_save_user: "保存用户数据失败",
   failed_regenerate_api_key: "重新生成 API 密钥失败",
+  current_password: "当前密码",
   backup_failed: "备份失败",
   no_file_selected: "未选择文件",
   restore_failed: "恢复失败",

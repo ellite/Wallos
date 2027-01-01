@@ -93,11 +93,13 @@ if ($case === 'list') {
     $db->exec("INSERT INTO settings (user_id, dark_theme, color_theme, monthly_price, convert_currency, show_original_price)
                VALUES (1, 0, 'blue', 0, 1, 1)");
 }
+require_once $sandbox . '/includes/session_identity.php';
+session_start();
+$_SESSION = ['loggedin' => true, 'userId' => 1, 'username' => 'owner', 'csrf_token' => 'integration-csrf'];
+wallos_session_bind_credentials($db);
 $db->close();
 copy($databaseFile, $sandbox . '/db/wallos.db');
 chdir($sandbox . '/endpoints/subscription');
-session_start();
-$_SESSION = ['loggedin' => true, 'userId' => 1, 'csrf_token' => 'integration-csrf'];
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_FILES = [];
 $_POST = [

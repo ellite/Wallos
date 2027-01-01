@@ -1300,6 +1300,13 @@ function setConvertCurrency() {
   storeSettingsOnDB('convert_currency', value);
 }
 
+function setConvertDashboardPrices() {
+  const convertDashboardPricesCheckbox = document.querySelector("#convertdashboardprices");
+  const value = convertDashboardPricesCheckbox.checked;
+
+  storeSettingsOnDB('convert_dashboard_prices', value);
+}
+
 function setRemoveBackground() {
   const removeBackgroundCheckbox = document.querySelector("#removebackground");
   const value = removeBackgroundCheckbox.checked;

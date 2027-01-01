@@ -622,6 +622,43 @@ wallos_test('an empty key on the keyless provider counts as a configured provide
     $db->close();
 });
 
+/**
+ * The "convert prices" checkbox as settings.php prints it for one account.
+ *
+ * @param SQLite3 $db
+ * @param int     $userId
+ * @return string
+ */
+function frankfurter_convert_checkbox($db, $userId)
+{
+    $source = frankfurter_source('settings.php');
+    $settings = ['convert_currency' => 0];
+
+    $lookup = strpos($source, '$apiKey = "";');
+    eval(substr($source, $lookup, strpos($source, '?>', $lookup) - $lookup));
+
+    $checkbox = strpos($source, '<input type="checkbox" id="convertcurrency"');
+    ob_start();
+    eval('?>' . substr($source, $checkbox, strpos($source, '<label', $checkbox) - $checkbox));
+
+    return ob_get_clean();
+}
+
+wallos_test('the convert prices setting stays usable with a keyless provider', function () {
+    $db = wallos_test_open_database();
+    wallos_test_create_user($db, 1, 'alice');
+
+    assert_contains(' disabled', frankfurter_convert_checkbox($db, 1),
+        'without a provider there are no rates to convert with');
+
+    frankfurter_save_provider($db, 1);
+
+    assert_not_contains(' disabled', frankfurter_convert_checkbox($db, 1),
+        'a saved provider is enough, also when it has no key');
+
+    $db->close();
+});
+
 wallos_test('the keyless provider is offered and named', function () {
     assert_contains('<option value="2"', frankfurter_source('settings.php'),
         'the settings page offers the third provider');

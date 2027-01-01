@@ -3,6 +3,8 @@ require_once 'includes/header.php';
 require_once 'includes/currency_rates.php';
 require_once 'includes/variable_pricing.php';
 require_once 'includes/ical_token.php';
+require_once 'includes/html_text.php';
+require_once 'includes/budget_period_calculations.php';
 
 // The export URL carries a calendar-only token, not the API key: the feed is
 // read-only, while the API key also authenticates every write endpoint.
@@ -110,7 +112,7 @@ if ($periodView) {
 }
 
 $currenciesInUse = [];
-$numberOfSubscriptionsToPayThisMonth = 0;
+$paidSubscriptionIds = [];
 $totalCostThisMonth = 0;
 $amountDueThisMonth = 0;
 
@@ -264,7 +266,6 @@ if ($weekStartsSunday) {
       $rangeEnd = (clone $rangeStart)->modify('last day of this month');
     }
 
-    $today = strtotime(date('Y-m-d'));
     $firstDayOfWeek = (int) $rangeStart->format('N') - 1;
     if ($weekStartsSunday) {
       $firstDayOfWeek = ($firstDayOfWeek + 1) % 7;
@@ -300,13 +301,13 @@ if ($weekStartsSunday) {
         }
         $paymentsByDate[$occurrence->format('Y-m-d')][] = $payment;
         $convertedPrice = getPriceConverted($rawPrice, $subscription['currency_id'], $db, $userId);
-        $isDue = $occurrence->getTimestamp() >= $today;
+        $paidSubscriptionIds[$subscription['id']] = true;
+        $isDue = isPaymentStillDue($subscription, $occurrence, $todayDate);
 
         if ($variable) {
           $countedKey = (int) $subscription['id'] . '|' . $occurrenceMonth;
           if (empty($variableMonthCounted[$countedKey]['total'])) {
             $totalCostThisMonth += $convertedPrice;
-            $numberOfSubscriptionsToPayThisMonth++;
             $variableMonthCounted[$countedKey]['total'] = true;
           }
           if ($isDue && empty($variableMonthCounted[$countedKey]['due'])) {
@@ -317,7 +318,6 @@ if ($weekStartsSunday) {
         }
 
         $totalCostThisMonth += $convertedPrice;
-        $numberOfSubscriptionsToPayThisMonth++;
         if ($isDue) {
           $amountDueThisMonth += $convertedPrice;
         }
@@ -376,7 +376,7 @@ if ($weekStartsSunday) {
                 <div class="calendar-cell-content">
                   <?php foreach ($paymentsByDate[$dateKey] as $payment) { ?>
                     <div class="calendar-event" onClick="showSubscriptionDetails(event, <?= $payment['id'] ?>)"
-                      title="<?= htmlspecialchars($payment['name']) ?>">
+                      title="<?= htmlSafe($payment['name']) ?>">
                       <span class="calendar-event-title">
                         <?php if ($payment['cycle'] != 5) { ?>
                           <span class="calendar-event-renewal"
@@ -384,7 +384,7 @@ if ($weekStartsSunday) {
                             <?php include $payment['auto_renew'] ? 'images/siteicons/svg/automatic.php' : 'images/siteicons/svg/manual.php'; ?>
                           </span>
                         <?php } ?>
-                        <span class="calendar-event-name"><?= htmlspecialchars($payment['name']) ?></span>
+                        <span class="calendar-event-name"><?= htmlSafe($payment['name']) ?></span>
                       </span>
                       <span class="calendar-event-price"><?= formatCalendarPrice($payment['price'], $payment['currency_id'], $calendarCurrencies) ?></span>
                       <?php if (!empty($payment['has_price_override'])) { ?>
@@ -436,7 +436,7 @@ if ($weekStartsSunday) {
       <div class="statistics">
         <div class="statistic">
           <span>
-            <?= $numberOfSubscriptionsToPayThisMonth ?></span>
+            <?= count($paidSubscriptionIds) ?></span>
           <div class="title"><?= translate("active_subscriptions", $i18n) ?></div>
         </div>
         <div class="statistic">

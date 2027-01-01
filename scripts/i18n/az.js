@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Tövsiyənin silinməsi alınmadı",
   failed_save_user: "İstifadəçi məlumatlarının saxlanması alınmadı",
   failed_regenerate_api_key: "API açarının yenidən yaradılması alınmadı",
+  current_password: "Cari şifrə",
   backup_failed: "Ehtiyat nüsxə alınmadı",
   no_file_selected: "Fayl seçilməyib",
   restore_failed: "Bərpa alınmadı",

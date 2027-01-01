@@ -287,7 +287,7 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
             $selectedClass = ' selected';
           }
         }
-        $folderMonthlyTotal = $folderStats[$folder['id']]['monthly_total'] ?? 0;
+        $folderTotal = categoryMonthlyTotal($folderStats[$folder['id']] ?? [], $mainCurrencyId);
         ?>
         <button type="button" class="folder-card<?= $selectedClass ?>" data-folderid="<?= $folder['id'] ?>"
           style="--folder-color: <?= htmlspecialchars($folder['color']) ?>">
@@ -296,8 +296,8 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
             <span class="folder-card-check"><i class="fa-solid fa-circle-check"></i></span>
           </span>
           <span class="folder-card-meta"><?= $folderStats[$folder['id']]['count'] ?? 0 ?> <?= translate('subscriptions', $i18n) ?></span>
-          <span class="folder-card-total">
-            <?= formatPrice($folderMonthlyTotal, $currencies[$mainCurrencyId]['code'], $currencies) ?>
+          <span class="folder-card-total" <?= $folderTotal === null ? 'hidden' : '' ?>>
+            <?= $folderTotal === null ? '' : formatPrice($folderTotal[0], $currencies[$folderTotal[1]]['code'], $currencies) ?>
             <span class="folder-card-total-period">/ <?= translate('per_month', $i18n) ?></span>
           </span>
         </button>
@@ -356,7 +356,12 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
       $print[$id]['price'] = $effectivePrice;
       $print[$id]['has_variable_price'] = $hasVariablePrice ? 1 : 0;
       $print[$id]['payer_user_ids'] = $payersBySubscription[$id] ?? [];
-      $print[$id]['sort_price'] = getSortPrice($effectivePrice, $subscription['currency_id'], $mainCurrencyId, $cycle, $frequency, $settings, $db);
+      $subscription['price'] = $effectivePrice;
+      if ($sort === 'category_id') {
+        addCategoryMonthlyCost($categories, $subscription, $print[$id]['category_ids'], $mainCurrencyId, $db);
+      } else {
+        $print[$id]['sort_price'] = getSortPrice($subscription['price'], $subscription['currency_id'], $mainCurrencyId, $cycle, $frequency, $settings, $db);
+      }
       $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
       $print[$id]['inactive'] = $subscription['inactive'];
       $print[$id]['paid_this_cycle'] = isPaidThisCycle($subscription['paid_at'] ?? null, $cycle, $frequency, $subscription['next_payment'], $subscription['anchor_date']);
@@ -364,13 +369,12 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
       $print[$id]['notes'] = $subscription['notes'];
       $print[$id]['replacement_subscription_id'] = $subscription['replacement_subscription_id'];
 
-      if (isset($settings['convertCurrency']) && $settings['convertCurrency'] === 'true' && $currencyId != $mainCurrencyId) {
+      if (isset($settings['convertCurrency']) && $settings['convertCurrency'] === 'true' && $currencyId != $mainCurrencyId
+          && hasExchangeRate($currencyId, $db, $userId)) {
         $print[$id]['price'] = getPriceConverted($print[$id]['price'], $currencyId, $db);
         $print[$id]['currency_code'] = $currencies[$mainCurrencyId]['code'];
       }
-      if (isset($settings['showMonthlyPrice']) && $settings['showMonthlyPrice'] === 'true' && !$hasVariablePrice) {
-        $print[$id]['price'] = getPricePerMonth($cycle, $frequency, $print[$id]['price']);
-      }
+      $print[$id]['price'] = $hasVariablePrice ? $print[$id]['price'] : getDisplayPrice($print[$id]['price'], $cycle, $frequency, $settings);
       if (isset($settings['showOriginalPrice']) && $settings['showOriginalPrice'] === 'true') {
         $print[$id]['original_price'] = $effectivePrice;
         $print[$id]['original_currency_code'] = $currencies[$subscription['currency_id']]['code'];
@@ -389,7 +393,7 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
     }
 
     if (isset($print)) {
-      printSubscriptions($print, $sort, $categories, $folders, $members, $i18n, $colorTheme, "", $settings['disabledToBottom'], $settings['mobileNavigation'], $settings['showSubscriptionProgress'], $currencies, $lang);
+      printSubscriptions($print, $sort, $categories, $folders, $members, $i18n, $colorTheme, "", $settings['disabledToBottom'], $settings['mobileNavigation'], $settings['showSubscriptionProgress'], $currencies, $lang, $mainCurrencyId);
     }
 
     $googleSearchEnabled = false;
@@ -751,7 +755,7 @@ $subscriptionsView = (isset($_COOKIE['subscriptionsView']) && $_COOKIE['subscrip
         foreach ($orderedSubscriptions as $sub) {
           if ($sub['inactive'] == 0) {
             ?>
-            <option value="<?= htmlspecialchars($sub['id']) ?>"><?= htmlspecialchars($sub['name']) ?>
+            <option value="<?= htmlspecialchars($sub['id']) ?>"><?= htmlSafe($sub['name']) ?>
             </option>
             <?php
           }

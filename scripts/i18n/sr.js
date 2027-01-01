@@ -48,6 +48,7 @@ let i18n = {
   failed_delete_ai_recommendation: "Није успело брисање препоруке",
   failed_save_user: "Није успело чување корисничких података",
   failed_regenerate_api_key: "Није успело поновно генерисање API кључа",
+  current_password: "Тренутна лозинка",
   backup_failed: "Прављење резервне копије није успело",
   no_file_selected: "Ниједна датотека није изабрана",
   restore_failed: "Враћање података није успело",

@@ -76,6 +76,9 @@ $postData = file_get_contents("php://input");
 $data = json_decode($postData, true);
 
 if (isset($data['totpCode']) && $data['totpCode'] != "") {
+    require_once __DIR__ . '/../../includes/local_password.php';
+    wallos_require_current_password($db, $userId, (string) ($data['current_password'] ?? ''), $i18n);
+
     require_once __DIR__ . '/../../libs/OTPHP/FactoryInterface.php';
     require_once __DIR__ . '/../../libs/OTPHP/Factory.php';
     require_once __DIR__ . '/../../libs/OTPHP/ParameterTrait.php';
@@ -114,6 +117,7 @@ if (isset($data['totpCode']) && $data['totpCode'] != "") {
                 "message" => translate('error', $i18n)
             ]));
         }
+        wallos_revoke_other_login_tokens($db, $userId);
 
         die(json_encode([
             "success" => true,
@@ -140,6 +144,7 @@ if (isset($data['totpCode']) && $data['totpCode'] != "") {
                     "message" => translate('error', $i18n)
                 ]));
             }
+            wallos_revoke_other_login_tokens($db, $userId);
 
             die(json_encode([
                 "success" => true,

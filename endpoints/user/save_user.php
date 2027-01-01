@@ -275,6 +275,13 @@ if (
         }
     }
 
+    // The address is what a password reset is sent to, so changing it takes
+    // the current password like changing the password does.
+    $emailChanged = $oldEmail != $email;
+    if ($emailChanged) {
+        wallos_require_current_password($db, $userId, (string) ($_POST['current_password'] ?? ''), $i18n);
+    }
+
     $avatar = filter_var($_POST['avatar'], FILTER_SANITIZE_URL);
     $main_currency = $_POST['main_currency'];
     $language = $_POST['language'];
@@ -308,18 +315,7 @@ if (
         // Changing the password takes the current one, so a session or a
         // remember-me cookie that someone else got hold of cannot be turned
         // into a permanent takeover.
-        $currentPassword = (string) ($_POST['current_password'] ?? '');
-        $stmt = $db->prepare("SELECT password, local_password_set FROM user WHERE id = :userId");
-        $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
-        $storedRow = $stmt->execute()->fetchArray(SQLITE3_ASSOC);
-        $passwordError = wallos_profile_password_error($storedRow, $currentPassword);
-        if ($passwordError !== null) {
-            echo json_encode([
-                "success" => false,
-                "message" => translate($passwordError, $i18n)
-            ]);
-            exit();
-        }
+        wallos_require_current_password($db, $userId, (string) ($_POST['current_password'] ?? ''), $i18n);
 
         if (isset($_POST['confirm_password'])) {
             $confirm = $_POST['confirm_password'];
@@ -362,6 +358,11 @@ if (
     }
 
     $result = $stmt->execute();
+
+    if ($result && $emailChanged && !(isset($_POST['password']) && $_POST['password'] != "" && !$demoMode)) {
+        wallos_revoke_other_login_tokens($db, $userId);
+        wallos_session_bind_credentials($db);
+    }
 
     if ($result && isset($_POST['password']) && $_POST['password'] != "" && !$demoMode) {
         // A new password ends every other remember-me login. The one this
