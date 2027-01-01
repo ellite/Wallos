@@ -109,7 +109,7 @@ $totalSavingsPerMonth = 0;
 $totalCostsInReplacementsPerMonth = 0;
 
 $statsSubtitleParts = [];
-$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew, anchor_date, paid_at FROM subscriptions";
+$query = "SELECT id, name, price, logo, logo_text_color, logo_variant, frequency, cycle, currency_id, next_payment, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, start_date, auto_renew, anchor_date, paid_at, final_payment_date FROM subscriptions";
 $conditions = [];
 $params = [];
 
@@ -224,7 +224,7 @@ if ($result) {
             $originalSubscriptionPrice *= $memberShare;
             $price = $fullPrice * $memberShare;
 
-            if ($inactive == 0) {
+            if ($inactive == 0 && !wallos_subscription_ended($subscription)) {
                 if ($cycle != 5) {
                     $activeSubscriptions++;
                     if (isset($paymentMethodsCount[$paymentMethodId])) {
@@ -262,7 +262,7 @@ if ($result) {
                         $amountDueThisMonth += $originalSubscriptionPrice;
                     }
                 }
-            } else {
+            } elseif ($inactive != 0) {
                 $inactiveSubscriptions++;
                 $totalSavingsPerMonth += $price;
 

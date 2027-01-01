@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/includes/final_payment.php';
 require_once 'includes/header.php';
 require_once 'includes/currency_rates.php';
 require_once 'includes/ical_token.php';

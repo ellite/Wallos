@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/final_payment.php';
 require_once __DIR__ . "/../../includes/inputvalidation.php";
 require_once __DIR__ . "/../../includes/payment_schedule.php";
 /*
@@ -152,7 +153,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $safety = 0;
         // Calculate the monthly cost
         for ($date = $startDate; $date < $endOfMonth;) {
-            if (date('Y-m', $date) == $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT)) {
+            if (date('Y-m', $date) == $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT) && wallos_payment_within_final_date($subscription, date('Y-m-d', $date))) {
                 $price = $subscription['price'];
                 if (
                     $userCurrencyId !== $subscription['currency_id']
