@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.3.1](https://github.com/ellite/Wallos/compare/v6.3.0...v6.3.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** stop serving the database directory, including SQLite's journal (GHSA-xm63-h555-wm8r, reported by skybleak333) ([98ab068](https://github.com/ellite/Wallos/commit/98ab06893695f2b08816ce48ce506aef62315ec2))
+* **security:** store only a digest of stay-logged-in tokens and end the ones stored readable ([16064d5](https://github.com/ellite/Wallos/commit/16064d548b6af9a9bfa4266de3afbea059202cb4))
+
 ## [6.3.0](https://github.com/ellite/Wallos/compare/v6.2.1...v6.3.0) (2026-12-31)
 
 
