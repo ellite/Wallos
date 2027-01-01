@@ -277,12 +277,8 @@ if ($weekStartsSunday) {
     // entirely and then drifted to the 1st for good.
     $paymentsByDate = [];
     foreach ($subscriptions as $subscription) {
-      $subscriptionStart = !empty($subscription['start_date'])
-        ? DateTime::createFromFormat('!Y-m-d', trim($subscription['start_date']))
-        : null;
-
       foreach (getSubscriptionOccurrencesInRange($subscription, $rangeStart, $rangeEnd) as $occurrence) {
-        if ($subscriptionStart instanceof DateTime && $occurrence < $subscriptionStart) {
+        if (wallos_before_start($subscription, $occurrence->format('Y-m-d'))) {
           continue;
         }
 

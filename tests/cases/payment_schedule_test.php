@@ -81,6 +81,27 @@ wallos_test('monthly cost skips poisoned schedules and counts one-time purchases
     assert_same(310, $monthlyCost, '30 daily payments plus one purchase');
 });
 
+wallos_test('API costs leave out payments before the start date', function () {
+    $weekly = ['frequency'=>1,'cycle'=>2,'auto_renew'=>1,'next_payment'=>'2026-07-01','start_date'=>'2026-06-17','price'=>10,'currency_id'=>1];
+
+    $source = file_get_contents(WALLOS_ROOT . '/api/subscriptions/get_monthly_cost.php');
+    $start = strpos($source, '    foreach ($subscriptions as $subscription) {');
+    $end = strpos($source, '    $formatter =', $start);
+    $year = 2026; $userCurrencyId = 1; $canConvertCurrency = false;
+    foreach ([5 => 0, 6 => 20, 7 => 50] as $month => $expected) {
+        $monthlyCost = 0;
+        $subscriptions = [$weekly];
+        eval(substr($source, $start, $end - $start));
+        assert_same($expected, $monthlyCost, "cost of month $month");
+    }
+
+    [$file, $db] = wallos_api_fixture();
+    wallos_api_add_subscription($file, array_diff_key($weekly, ['price' => 0, 'currency_id' => 0]));
+    $db->exec("UPDATE user SET budget_period_type='monthly', budget_period_anchor_date='2020-01-01' WHERE id=1");
+    $period = wallos_api_call($file, 'subscriptions/get_period_budget.php', ['api_key' => 'key-alice', 'reference_date' => '2026-06-20']);
+    assert_equals(20, $period['amount_needed_full_period'] ?? null, 'only 17 and 24 June in the whole period');
+});
+
 wallos_test('form write validation rejects forged schedules and normalizes one-time purchases', function () {
     $source = file_get_contents(WALLOS_ROOT . '/endpoints/subscription/add.php');
     $start = strpos($source, 'if (!validate_frequency($cycle, 1, 5))');
