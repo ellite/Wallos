@@ -10,6 +10,7 @@ It returns a downloadable VCAL file with the active subscriptions
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/api_helpers.php';
 require_once '../../includes/currency_rates.php';
 require_once '../../includes/ical_helper.php';
 require_once '../../includes/instance_config.php';
@@ -22,7 +23,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
     // if the parameters are not set, return an error
 
     $icalToken = $_REQUEST['token'] ?? null;
-    $apiKey = $_REQUEST['api_key'] ?? $_REQUEST['apiKey'] ?? null;
+    $apiKey = wallos_api_key_from_headers() ?? $_REQUEST['api_key'] ?? $_REQUEST['apiKey'] ?? null;
 
     if (!is_string($icalToken) || $icalToken === '') {
         $icalToken = null;

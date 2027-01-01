@@ -19,6 +19,7 @@ Example response:
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/api_helpers.php';
 require_once '../../includes/demo_mode.php';
 wallos_api_refuse_in_demo_mode();
 require_once '../../includes/oidc_settings.php';
@@ -34,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$apiKey = $_POST['api_key'] ?? null;
+$apiKey = wallos_api_key_from_headers() ?? $_POST['api_key'] ?? null;
 
 // Authenticate user first
 if (!$apiKey) {

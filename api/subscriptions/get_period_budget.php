@@ -28,6 +28,7 @@ It returns:
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/api_helpers.php';
 require_once '../../includes/budget_period_calculations.php';
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -44,7 +45,7 @@ $rawBody = file_get_contents('php://input');
 $jsonData = json_decode($rawBody, true);
 $payload = is_array($jsonData) ? $jsonData : [];
 
-$apiKey = $_REQUEST['api_key']
+$apiKey = wallos_api_key_from_headers() ?? $_REQUEST['api_key']
     ?? $_REQUEST['apiKey']
     ?? $payload['api_key']
     ?? $payload['apiKey']
