@@ -1,5 +1,20 @@
 # Changelog
 
+## [6.4.0](https://github.com/ellite/Wallos/compare/v6.3.4...v6.4.0) (2027-01-01)
+
+
+### Features
+
+* **api:** read and save the dashboard widget order ([b23a7b8](https://github.com/ellite/Wallos/commit/b23a7b82a4f0cb92d48a1981bfde14e124d58233))
+
+
+### Bug Fixes
+
+* **api:** let a Bearer header count only when the request has no key of its own ([a3d7739](https://github.com/ellite/Wallos/commit/a3d773982c722a11df6549cdd8fcb1a2344e7b44))
+* **dashboard:** compact the widget editor's button and toggles and let it fill the page ([423d9e5](https://github.com/ellite/Wallos/commit/423d9e52513de3379b35f15d07ad09e7d0b9cdd3))
+* **dashboard:** translate the widget editor and number its migration after the security fix ([965da52](https://github.com/ellite/Wallos/commit/965da52b801d2374b48e7970afd1ec93e15bf914))
+* nothing is still due before a subscription's start date ([b285855](https://github.com/ellite/Wallos/commit/b2858553934ccf1e3a51b6ced9528e5aaee6f2de))
+
 ## [6.3.4](https://github.com/ellite/Wallos/compare/v6.3.3...v6.3.4) (2027-01-01)
 
 
