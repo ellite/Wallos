@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.3.2](https://github.com/ellite/Wallos/compare/v6.3.1...v6.3.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** give every uploaded picture a unique name so one account cannot overwrite another's (reported by Chester Lin) ([2a89473](https://github.com/ellite/Wallos/commit/2a894734bd080a943f3e830c43f3cee61638c37d))
+
 ## [6.3.1](https://github.com/ellite/Wallos/compare/v6.3.0...v6.3.1) (2027-01-01)
 
 
