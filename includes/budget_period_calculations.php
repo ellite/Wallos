@@ -375,7 +375,7 @@ if (!function_exists('isPaymentStillDue')) {
     {
         $date = $occurrence->format('Y-m-d');
         $nextPayment = trim($subscription['next_payment'] ?? '');
-        if ($date < $today->format('Y-m-d') || $date < $nextPayment) {
+        if ($date < $today->format('Y-m-d') || $date < $nextPayment || wallos_before_start($subscription, $date)) {
             return false;
         }
 

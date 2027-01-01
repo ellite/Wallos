@@ -152,3 +152,11 @@ wallos_test('clone clamps corrupt schedules and disables one-time renewal', func
         if ($cycle === 5) { assert_same(0, $subscriptionToClone['auto_renew'], 'one-time clone cannot renew'); }
     }
 });
+
+wallos_test('nothing is still due before a subscription has started', function () {
+    require_once WALLOS_ROOT . '/includes/budget_period_calculations.php';
+    $subscription = ['next_payment' => '2030-01-05', 'start_date' => '2030-01-20', 'cycle' => 2, 'frequency' => 1];
+    $today = new DateTime('2030-01-01');
+    assert_same(false, isPaymentStillDue($subscription, new DateTime('2030-01-12'), $today), 'before the start date');
+    assert_same(true, isPaymentStillDue($subscription, new DateTime('2030-01-26'), $today), 'after it');
+});
