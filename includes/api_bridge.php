@@ -31,7 +31,8 @@ header('Content-Type: application/json; charset=UTF-8');
 $apiBody = json_decode((string) file_get_contents('php://input'), true);
 $apiBody = is_array($apiBody) ? $apiBody : [];
 
-$headerApiKey = wallos_api_key_from_headers();
+// Where the body's "api_key" is a third party's, it does not count as ours
+$headerApiKey = wallos_api_key_from_headers(!empty($apiKeyOutsideBodyOnly) ? $_GET : null);
 if ($headerApiKey !== null) {
     $apiKeyParams = ['api_key' => $headerApiKey];
 } elseif (!empty($apiKeyOutsideBodyOnly)) {

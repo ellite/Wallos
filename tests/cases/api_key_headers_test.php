@@ -43,11 +43,16 @@ wallos_test('API key headers: Bearer and X-API-Key work on the older endpoints t
     assert_same(false, $response['success'] ?? null, 'a non-admin Bearer key is still refused');
 });
 
-wallos_test('API key headers: a header key wins, and a malformed one is not a key', function () {
-    // A wrong header key must not fall back to a right one in the query:
-    // the header is the credential the client chose to send.
-    [$response] = wallos_http_call('api/categories/get_categories.php?api_key=key-bob', ['headers' => ['Authorization: Bearer wrong']]);
-    assert_same(false, $response['success'] ?? null, 'wrong Bearer key refused despite a valid query key');
+wallos_test('API key headers: which key counts, and a malformed header is not one', function () {
+    // A login proxy's own Bearer token must not displace the key a client sends
+    [$response] = wallos_http_call('api/categories/get_categories.php?api_key=key-bob', ['headers' => ['Authorization: Bearer proxy.jwt.token']]);
+    assert_same(true, $response['success'] ?? null, 'the query key counts beside a Bearer token');
+    [$response] = wallos_http_call('api/categories/set_categories.php', [
+        'form' => ['api_key' => 'key-bob', 'action' => 'add', 'name' => 'Proxy category'],
+        'headers' => ['Authorization: Bearer proxy.jwt.token'],
+    ]);
+    assert_same(true, $response['success'] ?? null, 'and so does the form key');
+    // X-API-Key is meant for us, so a wrong one is refused
     [$response] = wallos_http_call('api/categories/get_categories.php?api_key=key-bob', ['headers' => ['X-API-Key: wrong']]);
     assert_same(false, $response['success'] ?? null, 'wrong X-API-Key refused despite a valid query key');
 

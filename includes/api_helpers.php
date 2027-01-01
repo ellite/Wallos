@@ -10,16 +10,28 @@ function wallos_api_respond($success, $title, $extra = [])
 /**
  * The API key sent in a header, or null when neither header carries one.
  *
- * X-API-Key wins over Authorization, matching what the bridge endpoints
- * already accepted. A Bearer value with spaces in it is not a key, so it is
+ * X-API-Key wins over everything, as on the bridge endpoints before. A Bearer
+ * token only counts when the request has no key parameter: login proxies add
+ * their own, which must not displace the key a client already sends. $sent is
+ * where to look for that parameter, by default the query, form and JSON body.
+ *
+ * A Bearer value with spaces in it is not a key, so it is
  * ignored rather than truncated. Some SAPIs only expose the Authorization
  * header under the REDIRECT_ name.
  */
-function wallos_api_key_from_headers()
+function wallos_api_key_from_headers($sent = null)
 {
     $headerKey = $_SERVER['HTTP_X_API_KEY'] ?? null;
     if (is_string($headerKey) && trim($headerKey) !== '') {
         return trim($headerKey);
+    }
+
+    if ($sent === null) {
+        $body = json_decode((string) file_get_contents('php://input'), true);
+        $sent = $_GET + $_POST + (is_array($body) ? $body : []);
+    }
+    if (isset($sent['api_key']) || isset($sent['apiKey'])) {
+        return null;
     }
 
     $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
