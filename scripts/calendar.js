@@ -37,7 +37,8 @@ function currentMoth() {
 }
 
 function showExportPopup() {
-  const host = window.location.href;
+  // Leave out ?month=, ?year= and ?period=, or the link gets a second "?".
+  const host = window.location.href.split(/[?#]/)[0];
   const apiPath = "api/subscriptions/get_ical_feed.php";
   const icalToken = document.getElementById('icalToken').value;
   const queryParams = `?token=${encodeURIComponent(icalToken)}`;

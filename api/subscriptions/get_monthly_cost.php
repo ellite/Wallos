@@ -30,13 +30,14 @@ Example response:
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/api_helpers.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
 if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET") {
     // if the parameters are not set, return an error
 
-    $apiKey = $_REQUEST['api_key'] ?? $_REQUEST['apiKey'] ?? null;
+    $apiKey = wallos_api_key_from_headers() ?? $_REQUEST['api_key'] ?? $_REQUEST['apiKey'] ?? null;
 
     if (!$apiKey || !isset($_REQUEST['month']) || !isset($_REQUEST['year'])) {
         $response = [
@@ -152,9 +153,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $safety = 0;
         // Calculate the monthly cost
         for ($date = $startDate; $date < $endOfMonth;) {
-            // Nothing is paid before a free trial ends.
-            if (date('Y-m', $date) == $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT)
-                && !wallos_in_trial($subscription, date('Y-m-d', $date))) {
+            // Nothing is paid before the start date, or before a free trial ends.
+            if (
+                date('Y-m', $date) == $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT)
+                && !wallos_before_start($subscription, date('Y-m-d', $date))
+                && !wallos_in_trial($subscription, date('Y-m-d', $date))
+            ) {
                 $price = $subscription['price'];
                 if (
                     $userCurrencyId !== $subscription['currency_id']

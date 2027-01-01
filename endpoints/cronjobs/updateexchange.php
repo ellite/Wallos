@@ -133,7 +133,7 @@ while ($userToUpdateExchange = $usersToUpdateExchange->fetchArray(SQLITE3_ASSOC)
                     $updateStmt->reset();
 
                     if (!$updateResult) {
-                        echo "Error updating rate for currency: $currencyCode <br />";
+                        echo "Error updating rate for currency: " . htmlspecialchars((string) $currencyCode, ENT_QUOTES, 'UTF-8', false) . " <br />";
                         $updateFailed = true;
                         break;
                     }

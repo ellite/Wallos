@@ -130,9 +130,15 @@ See instructions to run Wallos below.
 ```
 
 5. If your web root is not `/var/www/html/` adjust the cronjobs above accordingly.
-6. **Apache only:** the repo ships a `.htaccess` that denies access to `db/` and `.tmp/` and to `*.db` files. Make sure your virtual host has `AllowOverride All` so it is honored, and check that `https://your-host/db/wallos.db` returns 403. Without it the whole database, including password hashes, can be downloaded. NGINX users get the same protection from the shipped `nginx.conf`.
+6. **Check that the database is not served.** It lives in `db/` inside the web root, and while Wallos writes to it SQLite keeps a journal beside it with the same data. Nothing under `db/` may be reachable over HTTP, or account data and password hashes can be downloaded.
+    - **NGINX:** include the `location` rules for `/db/` and database files from `nginx.default.conf` in your virtual host.
+    - **Apache:** the repo ships a `.htaccess` for this. Make sure your virtual host has `AllowOverride All` so it is honored.
+    - Either way, both `https://your-host/db/wallos.db` and `https://your-host/db/wallos.db-journal` must return 403, not 404.
 
 #### Updating
+
+> [!IMPORTANT]
+> **Updating from 6.3.0 or older:** those versions could serve the database journal ([GHSA-xm63-h555-wm8r](https://github.com/ellite/Wallos/security/advisories/GHSA-xm63-h555-wm8r)). If you run your own NGINX, updating Wallos does not change its configuration: add the rules from `nginx.default.conf` yourself. "Stay logged in" sessions end with the update. If people you do not trust could reach your instance, also regenerate API keys and change passwords, including the mail and notification credentials stored in Wallos.
 
 1. Re-download the repo and move the files into the correct folder or do `git pull` (if you used git clone before)
 2. Check the [Prerequisites](#baremetal) and install / enable the missing ones, if any.

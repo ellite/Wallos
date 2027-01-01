@@ -481,9 +481,9 @@ wallos_test('the migration adds the column once and leaves what is there without
     $db = new SQLite3(':memory:');
     $db->enableExceptions(true);
     $db->exec("CREATE TABLE subscriptions (id INTEGER, name TEXT); INSERT INTO subscriptions VALUES (1, 'Old')");
-    require WALLOS_ROOT . '/migrations/000081.php';
+    require WALLOS_ROOT . '/migrations/000083.php';
     $db->exec("UPDATE subscriptions SET trial_end_date = '2027-01-15'");
-    require WALLOS_ROOT . '/migrations/000081.php';
+    require WALLOS_ROOT . '/migrations/000083.php';
     assert_same('2027-01-15', $db->querySingle('SELECT trial_end_date FROM subscriptions'), 'running it again changes nothing');
     $db->exec("INSERT INTO subscriptions (id) VALUES (2)");
     assert_same(null, $db->querySingle('SELECT trial_end_date FROM subscriptions WHERE id = 2'), 'empty unless set');

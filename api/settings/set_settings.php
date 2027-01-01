@@ -37,6 +37,7 @@ Example response:
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/api_helpers.php';
 require_once '../../includes/inputvalidation.php';
 require_once '../../includes/upcoming_payments.php';
 
@@ -51,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$apiKey = $_POST['api_key'] ?? $_POST['apiKey'] ?? null;
+$apiKey = wallos_api_key_from_headers() ?? $_POST['api_key'] ?? $_POST['apiKey'] ?? null;
 
 // Authenticate user first
 if (!$apiKey) {

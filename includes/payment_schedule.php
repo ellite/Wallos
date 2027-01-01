@@ -129,6 +129,14 @@ function wallos_shift_cycles(DateTimeInterface $nextPayment, $cycles, $cycle, $f
     return DateTime::createFromInterface($nextPayment)->modify(($step * ((int) $cycle === 2 ? 7 : 1)) . ' days');
 }
 
+/** Whether a date, as YYYY-MM-DD, comes before the day the subscription started. */
+function wallos_before_start(array $subscription, $date)
+{
+    $start = trim($subscription['start_date'] ?? '');
+
+    return wallos_valid_payment_date($start) && $date < $start;
+}
+
 /**
  * The billing period measured against today: the one containing it, or the one
  * that ended on the next payment date when that is already past.

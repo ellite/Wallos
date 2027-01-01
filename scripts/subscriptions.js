@@ -166,8 +166,6 @@ function resetForm() {
   submitButton.disabled = false;
   const autoRenew = document.querySelector("#auto_renew");
   autoRenew.checked = true;
-  const startDate = document.querySelector("#start_date");
-  startDate.value = new Date().toISOString().split('T')[0];
   const notifyDaysBefore = document.querySelector("#notify_days_before");
   notifyDaysBefore.disabled = true;
   const replacementSubscriptionIdSelect = document.querySelector("#replacement_subscription_id");
@@ -321,7 +319,7 @@ function addSubscription() {
   const modal = document.getElementById('subscription-form');
   
   const startDate = document.querySelector("#start_date");
-  startDate.value = new Date().toISOString().split('T')[0];
+  startDate.value = toISOStringWithTimezone(new Date()).substring(0, 10);
 
   modal.classList.add("is-open");
   const body = document.querySelector('body');

@@ -1,16 +1,7 @@
 <?php
 
-// The day a free trial turns into a paid subscription. Empty for everything
-// that is not, and was not, a trial.
+// "Stay logged in" tokens were stored readable, and the Docker image served the
+// journal SQLite writes them to (GHSA-xm63-h555-wm8r). Any of them may have
+// been copied, and from now on only a digest is stored, so all of them end.
 
-$columns = [];
-$result = $db->query('PRAGMA table_info(subscriptions)');
-while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
-    $columns[] = $row['name'];
-}
-
-if (!in_array('trial_end_date', $columns, true)) {
-    $db->exec('ALTER TABLE subscriptions ADD COLUMN trial_end_date TEXT');
-}
-
-?>
+$db->exec('DELETE FROM login_tokens');

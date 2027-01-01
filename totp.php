@@ -1,6 +1,8 @@
 <?php
 require_once 'includes/connect.php';
 require_once 'includes/checkuser.php';
+require_once 'includes/login_token_hash.php';
+require_once 'includes/oidc/pending_link.php';
 
 require_once 'includes/i18n/languages.php';
 require_once 'includes/i18n/getlang.php';
@@ -70,13 +72,14 @@ if (isset($_POST['one-time-code'])) {
         $_SESSION['main_currency'] = $user['main_currency'];
         $_SESSION['userId'] = $user['id'];
         wallos_session_bind_credentials($db);
+        wallos_oidc_complete_link($db, $user['id']);
 
         if (!empty($_SESSION['pending_remember_me'])) {
             $token = bin2hex(random_bytes(32));
             $addLoginTokens = "INSERT INTO login_tokens (user_id, token) VALUES (:userId, :token)";
             $addLoginTokensStmt = $db->prepare($addLoginTokens);
             $addLoginTokensStmt->bindParam(':userId', $user['id'], SQLITE3_INTEGER);
-            $addLoginTokensStmt->bindParam(':token', $token, SQLITE3_TEXT);
+            $addLoginTokensStmt->bindValue(':token', wallos_hash_login_token($token), SQLITE3_TEXT);
             $addLoginTokensStmt->execute();
             $_SESSION['token'] = $token;
             $cookieExpire = time() + (30 * 24 * 60 * 60);

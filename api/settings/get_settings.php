@@ -43,13 +43,15 @@ Example response:
 */
 
 require_once '../../includes/connect_endpoint.php';
+require_once '../../includes/dashboard_widget_layout.php';
+require_once '../../includes/api_helpers.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
 if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET") {
     // if the parameters are not set, return an error
 
-    $apiKey = $_REQUEST['api_key'] ?? $_REQUEST['apiKey'] ?? null;
+    $apiKey = wallos_api_key_from_headers() ?? $_REQUEST['api_key'] ?? $_REQUEST['apiKey'] ?? null;
 
     if (!$apiKey) {
         $response = [
@@ -87,7 +89,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
     $settings = $result->fetchArray(SQLITE3_ASSOC);
 
     if ($settings) {
-        unset($settings['user_id']);
+        // Null until the account has saved a dashboard order of its own
+        $layout = $settings['dashboard_widget_layout'] ?? null;
+        unset($settings['user_id'], $settings['dashboard_widget_layout']);
+        $settings['dashboard_widgets'] = null;
+        if ($layout !== null) {
+            foreach (dashboard_widget_layout($layout) as $widgetId => $enabled) {
+                $settings['dashboard_widgets'][] = ['widget_id' => $widgetId, 'enabled' => $enabled];
+            }
+        }
     }
 
     $sql = "SELECT * FROM custom_colors WHERE user_id = :userId";

@@ -380,7 +380,7 @@ if (!function_exists('isPaymentStillDue')) {
     {
         $date = $occurrence->format('Y-m-d');
         $nextPayment = trim($subscription['next_payment'] ?? '');
-        if ($date < $today->format('Y-m-d') || $date < $nextPayment) {
+        if ($date < $today->format('Y-m-d') || $date < $nextPayment || wallos_before_start($subscription, $date)) {
             return false;
         }
 
@@ -411,7 +411,10 @@ if (!function_exists('computeAmountNeededInPeriod')) {
                 continue;
             }
 
-            $occurrences = getSubscriptionOccurrencesInRange($subscription, $rangeStart, $periodEnd);
+            $occurrences = array_filter(
+                getSubscriptionOccurrencesInRange($subscription, $rangeStart, $periodEnd),
+                fn($occurrence) => !wallos_before_start($subscription, $occurrence->format('Y-m-d'))
+            );
             if ($onlyStillDue) {
                 $occurrences = array_filter($occurrences, fn($occurrence) => isPaymentStillDue($subscription, $occurrence, $rangeStart));
             }

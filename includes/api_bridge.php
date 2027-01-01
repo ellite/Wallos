@@ -7,7 +7,8 @@
 
   at the top level of the API file, where the web endpoint expects to run.
 
-  The API key is read from the X-API-Key header, or from "api_key" in the query,
+  The API key is read from the X-API-Key or Authorization: Bearer header, or
+  from "api_key" in the query,
   form or JSON body. Where a web endpoint has its own "api_key" field (a third
   party's key), set $apiKeyOutsideBodyOnly first: otherwise a request without the
   header would authenticate with that field and then pass the Wallos key on to
@@ -30,8 +31,10 @@ header('Content-Type: application/json; charset=UTF-8');
 $apiBody = json_decode((string) file_get_contents('php://input'), true);
 $apiBody = is_array($apiBody) ? $apiBody : [];
 
-if (isset($_SERVER['HTTP_X_API_KEY'])) {
-    $apiKeyParams = ['api_key' => $_SERVER['HTTP_X_API_KEY']];
+// Where the body's "api_key" is a third party's, it does not count as ours
+$headerApiKey = wallos_api_key_from_headers(!empty($apiKeyOutsideBodyOnly) ? $_GET : null);
+if ($headerApiKey !== null) {
+    $apiKeyParams = ['api_key' => $headerApiKey];
 } elseif (!empty($apiKeyOutsideBodyOnly)) {
     $apiKeyParams = $_GET;
 } else {

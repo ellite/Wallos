@@ -2,13 +2,20 @@
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
 require_once '../../includes/ssrf_helper.php';
+require_once '../../includes/instance_config.php';
 
 
 $postData = file_get_contents("php://input");
 $data = json_decode($postData, true);
 
+// An empty server URL means the instance server, if the deployment
+// configured one, the same as it does to the test button and the cron. The
+// application token stays personal and required. Validate the resolved
+// server, but store the submitted URL so a later instance change applies.
+$serverUrl = wallos_gotify_server($db, $data["gotify_url"] ?? "");
+
 if (
-    !isset($data["gotify_url"]) || $data["gotify_url"] == "" ||
+    $serverUrl === "" ||
     !isset($data["token"]) || $data["token"] == ""
 ) {
     $response = [
@@ -18,16 +25,16 @@ if (
     echo json_encode($response);
 } else {
     $enabled = $data["enabled"];
-    $url = $data["gotify_url"];
+    $url = $data["gotify_url"] ?? "";
     $token = $data["token"];
     $ignore_ssl = $data["ignore_ssl"];
 
     // Validate URL scheme
-    $parsedUrl = parse_url($url);
+    $parsedUrl = parse_url($serverUrl);
     if (
         !isset($parsedUrl['scheme']) ||
         !in_array(strtolower($parsedUrl['scheme']), ['http', 'https']) ||
-        !filter_var($url, FILTER_VALIDATE_URL)
+        !filter_var($serverUrl, FILTER_VALIDATE_URL)
     ) {
         die(json_encode([
             "success" => false,
@@ -35,7 +42,7 @@ if (
         ]));
     }
 
-    validate_webhook_url_for_ssrf($url, $db, $i18n, $userId);
+    validate_webhook_url_for_ssrf($serverUrl, $db, $i18n, $userId);
 
     $query = "SELECT COUNT(*) FROM gotify_notifications WHERE user_id = :userId";
     $stmt = $db->prepare($query);
