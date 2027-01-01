@@ -6,6 +6,7 @@ require_once 'includes/logo_theme_variant.php';
 require_once 'includes/html_text.php';
 require_once 'includes/upcoming_payments.php';
 require_once 'includes/upcoming_cancellations.php';
+require_once 'includes/dashboard_widget_layout.php';
 
 function formatPrice($price, $currencyCode, $currencies)
 {
@@ -129,6 +130,8 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     $aiRecommendations[] = $row;
 }
 
+$dashboardWidgets = dashboard_widget_layout($settings['dashboard_widget_layout'] ?? null);
+
 ?>
 
 <section class="contain dashboard">
@@ -170,11 +173,62 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
             <?php
         }
     ?>
-    <h1><?= translate('hello', $i18n) ?> <?= htmlSafe($first_name) ?></h1>
+    <div class="dashboard-heading">
+        <h1><?= translate('hello', $i18n) ?> <?= htmlSafe($first_name) ?></h1>
+        <button type="button" class="button secondary-button" id="edit-dashboard-widgets"
+                aria-controls="dashboard-widget-editor" aria-expanded="false" hidden>
+            <?= htmlSafe(translate('edit_dashboard_widgets', $i18n)) ?>
+        </button>
+    </div>
+    <form id="dashboard-widget-editor" aria-labelledby="edit-dashboard-widgets"
+          data-save-error="<?= htmlSafe(translate('dashboard_widget_save_failed', $i18n)) ?>" hidden>
+        <fieldset>
+            <p><?= htmlSafe(translate('dashboard_widget_editor_help', $i18n)) ?></p>
+            <ul class="dashboard-widget-list sortable-list">
+                <?php foreach ($dashboardWidgets as $widgetId => $enabled) {
+                    $titleKey = $widgetId === 'period_budget' && !(isset($periodBudget) && $periodBudget > 0)
+                        ? 'payment_period' : DASHBOARD_WIDGET_TITLES[$widgetId];
+                    $title = translate($titleKey, $i18n);
+                    if ($widgetId === 'upcoming') {
+                        $title .= ' / ' . translate('upcoming_cancellations', $i18n);
+                    }
+                    ?>
+                    <li data-widget-id="<?= $widgetId ?>">
+                        <span class="drag-icon" aria-hidden="true" hidden><i class="fa-solid fa-grip-vertical"></i></span>
+                        <div class="dashboard-widget-visibility">
+                            <input type="checkbox" id="dashboard-widget-<?= $widgetId ?>" <?= $enabled ? 'checked' : '' ?>>
+                            <label for="dashboard-widget-<?= $widgetId ?>"><?= htmlSafe($title) ?></label>
+                        </div>
+                        <button type="button" class="image-button" data-move="up"
+                                aria-label="<?= htmlSafe(sprintf(translate('move_dashboard_widget_up', $i18n), $title)) ?>">
+                            <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="image-button" data-move="down"
+                                aria-label="<?= htmlSafe(sprintf(translate('move_dashboard_widget_down', $i18n), $title)) ?>">
+                            <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
+                        </button>
+                    </li>
+                <?php } ?>
+            </ul>
+            <span class="sr-only" role="status"
+                  data-announcement="<?= htmlSafe(translate('dashboard_widget_position', $i18n)) ?>"></span>
+            <div class="dashboard-widget-actions">
+                <button type="button" class="button secondary-button" data-cancel><?= htmlSafe(translate('cancel', $i18n)) ?></button>
+                <button type="submit" class="button"><?= htmlSafe(translate('save', $i18n)) ?></button>
+            </div>
+        </fieldset>
+    </form>
+
+    <?php foreach ($dashboardWidgets as $widgetId => $enabled) {
+        if (!$enabled) {
+            continue;
+        }
+
+    ?>
 
     <?php
     // If there are overdue subscriptions, display them
-    if ($hasOverdueSubscriptions) {
+    if ($widgetId === 'overdue' && $hasOverdueSubscriptions) {
         ?>
         <div class="overdue-subscriptions">
             <h2><?= translate('overdue_renewals', $i18n) ?></h2>
@@ -217,6 +271,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
     }
     ?>
 
+    <?php if ($widgetId === 'upcoming') { ?>
     <div class="upcoming-subscriptions">
         <h2><?= translate('upcoming_payments', $i18n) ?></h2>
         <div class="dashboard-subscriptions-container">
@@ -294,8 +349,11 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                 </div>
             </div>
         <?php } ?>
+    </div>
 
-        <?php if (!empty($aiRecommendations)) { ?>
+    <?php } ?>
+
+        <?php if ($widgetId === 'ai' && !empty($aiRecommendations)) { ?>
             <div class="ai-recommendations">
                 <h2><?= translate('ai_recommendations', $i18n) ?></h2>
                 <div class="ai-recommendations-container">
@@ -328,7 +386,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
 
         <?php } ?>
 
-        <?php if (isset($totalCostPerMonth)) { ?>
+        <?php if ($widgetId === 'monthly_budget' && isset($totalCostPerMonth)) { ?>
             <div class="budget-subscriptions">
                 <h2><?= translate('monthly_budget', $i18n) ?></h2>
                 <div class="dashboard-subscriptions-container">
@@ -398,7 +456,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         // whether or not they also set an amount to compare it against. The
         // second arm keeps the block for anyone who had a period budget before
         // the opt-in existed.
-        if ($periodScopesStatistics || (isset($periodBudget) && $periodBudget > 0)) { ?>
+        if ($widgetId === 'period_budget' && ($periodScopesStatistics || (isset($periodBudget) && $periodBudget > 0))) { ?>
             <div class="budget-subscriptions">
                 <h2><?= translate(isset($periodBudget) && $periodBudget > 0 ? 'period_budget' : 'payment_period', $i18n) ?></h2>
                 <?php if (isset($budgetPeriodLabel)) { ?>
@@ -458,9 +516,8 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                 </div>
             </div>
         <?php } ?>
-    </div>
 
-    <?php if (isset($activeSubscriptions) && $activeSubscriptions > 0) { ?>
+    <?php if ($widgetId === 'subscriptions' && isset($activeSubscriptions) && $activeSubscriptions > 0) { ?>
         <div class="current-subscriptions">
             <h2><?= translate('your_subscriptions', $i18n) ?></h2>
             <div class="dashboard-subscriptions-container">
@@ -498,7 +555,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         </div>
     <?php } ?>
 
-    <?php if (isset($inactiveSubscriptions) && $inactiveSubscriptions > 0) { ?>
+    <?php if ($widgetId === 'savings' && isset($inactiveSubscriptions) && $inactiveSubscriptions > 0) { ?>
         <div class="savings-subscriptions">
             <h2><?= translate('your_savings', $i18n) ?></h2>
             <div class="dashboard-subscriptions-container">
@@ -533,6 +590,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
             </div>
         </div>
     <?php } ?>
+    <?php } ?>
 
 </section>
 
@@ -549,6 +607,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
 require_once 'includes/subscription_details_popup.php';
 ?>
 
+<script src="scripts/libs/sortable.min.js"></script>
 <script src="scripts/dashboard.js?<?= $version ?>"></script>
 
 <?php
