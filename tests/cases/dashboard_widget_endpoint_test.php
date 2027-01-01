@@ -82,3 +82,21 @@ wallos_test('dashboard widget endpoint validates requests and saves only for the
         'the API response excludes the internal layout');
     assert_same($widgets, json_decode($saved(1), true), 'settings API writes preserve the dashboard layout');
 });
+
+wallos_test('the dashboard layout can be read and saved with an API key', function () {
+    $db = wallos_http_app()['db'];
+    $db->exec('UPDATE settings SET dashboard_widget_layout = NULL');
+    $read = fn($key) => wallos_http_call('api/settings/get_settings.php', ['form' => ['api_key' => $key]])[0]['settings']['dashboard_widgets'] ?? 'unset';
+    assert_same('unset', $read('key-bob'), 'null until one is saved');
+
+    $widgets = [];
+    foreach (array_reverse(array_keys(DASHBOARD_WIDGET_TITLES)) as $id) {
+        $widgets[] = ['widget_id' => $id, 'enabled' => $id !== 'ai'];
+    }
+    [$response] = wallos_http_call('api/settings/set_dashboard_widgets.php', ['json' => ['api_key' => 'key-bob', 'widgets' => $widgets]]);
+    assert_same(true, $response['success'] ?? null, 'saved');
+    assert_same($widgets, $read('key-bob'), 'read back in the saved order');
+    assert_same('unset', $read('key-admin'), 'and only for that account');
+    [$response] = wallos_http_call('api/settings/set_dashboard_widgets.php', ['json' => ['api_key' => 'wrong', 'widgets' => $widgets]]);
+    assert_same(false, $response['success'] ?? null, 'a wrong key saves nothing');
+});
