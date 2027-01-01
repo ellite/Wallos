@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.3.3](https://github.com/ellite/Wallos/compare/v6.3.2...v6.3.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** keep login failures apart for usernames that differ only in case ([e8a04f3](https://github.com/ellite/Wallos/commit/e8a04f329d718fa5d5c7a9245eebb38f42545cf7))
+
 ## [6.3.2](https://github.com/ellite/Wallos/compare/v6.3.1...v6.3.2) (2027-01-01)
 
 
