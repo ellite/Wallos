@@ -58,7 +58,7 @@ function ai_validate_providers($data, $db, $i18n, $userId)
         $ids[] = $id;
         $provider['id'] = $id;
         $type = $provider['ai_type'];
-        if (!in_array($type, ['chatgpt', 'gemini', 'openrouter', 'ollama', 'openai-compatible'], true)) {
+        if (!in_array($type, ['chatgpt', 'gemini', 'openrouter', 'martllm', 'ollama', 'openai-compatible'], true)) {
             $fail('error');
         }
         if ($provider['model'] === '') {
@@ -67,7 +67,7 @@ function ai_validate_providers($data, $db, $i18n, $userId)
         if ($keepKey && $id) {
             $provider['api_key'] = ai_stored_key($db, $userId, $id, $type, $provider['ollama_host']);
         }
-        if (in_array($type, ['chatgpt', 'gemini', 'openrouter'], true) && $provider['api_key'] === '') {
+        if (in_array($type, ['chatgpt', 'gemini', 'openrouter', 'martllm'], true) && $provider['api_key'] === '') {
             $fail('invalid_api_key');
         }
         if (in_array($type, ['ollama', 'openai-compatible'], true)) {
